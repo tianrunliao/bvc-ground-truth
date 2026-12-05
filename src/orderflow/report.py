@@ -1,10 +1,13 @@
-"""Pre-registered evaluation of the predictions written by orderflow.run predict (plan sections 7-9)."""
+"""Pre-registered evaluation of the predictions written by orderflow.run predict (plan
+sections 7-9)."""
 
 from __future__ import annotations
 
 import glob
 import json
 import os
+from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -24,13 +27,14 @@ SECONDARY = [("S", r, a, "M4b_bvc_tfit") for r in ob.RULES for a in ("M5_bvc_cal
 
 
 def load(rule: str) -> pd.DataFrame:
-    files = sorted(glob.glob(os.path.join(OUT, f"pred_{rule}", "*.parquet")))
+    # glob.glob kept: unlike Path.glob it skips dotfiles (e.g. macOS "._*.parquet" metadata files)
+    files = sorted(glob.glob(os.path.join(OUT, f"pred_{rule}", "*.parquet")))  # noqa: PTH118, PTH207
     return pd.concat([pd.read_parquet(f) for f in files])
 
 
-def main():
-    res = {"metrics": {}, "tests": {}, "downstream": {}}
-    preds = {}
+def main() -> None:
+    res: dict[str, Any] = {"metrics": {}, "tests": {}, "downstream": {}}
+    preds: dict[str, pd.DataFrame] = {}
     for rule in ob.RULES:
         p = load(rule)
         p = p[p["M0_const"].notna()]
@@ -41,7 +45,7 @@ def main():
             | {"n_symbols": int(g["symbol"].nunique())}
             for s, g in p.groupby("set")
         }
-    pvals = {}
+    pvals: dict[str, float] = {}
     for h, rule, a, b in HYPOTHESES:
         g = preds[rule][preds[rule]["set"] == "main"]
         ea, eb = (g[a] - g["y"]).abs().to_numpy(), (g[b] - g["y"]).abs().to_numpy()
@@ -53,7 +57,7 @@ def main():
         key = f"{h}_{rule}_{a}_vs_{b}"
         res["tests"][key] = r
         pvals[key] = r["p_one_sided"]
-    for h, rule, a, b in SECONDARY:
+    for _h, rule, a, b in SECONDARY:
         g = preds[rule][preds[rule]["set"] == "main"]
         ea, eb = (g[a] - g["y"]).abs().to_numpy(), (g[b] - g["y"]).abs().to_numpy()
         r = ev.one_sided_less(ev.daily_differential(ea, eb, g["date"], g["symbol"]))
@@ -66,9 +70,9 @@ def main():
             }
         )
         res.setdefault("secondary", {})[f"{rule}_{a}_vs_{b}"] = r
-    for k, v in ev.holm(pvals).items():
-        res["tests"][k]["p_holm"] = v
-        res["tests"][k]["reject_5pct"] = bool(v < 0.05)
+    for k, p_adj in ev.holm(pvals).items():
+        res["tests"][k]["p_holm"] = p_adj
+        res["tests"][k]["reject_5pct"] = bool(p_adj < 0.05)
         res["tests"][k]["economically_small"] = bool(res["tests"][k]["pct_reduction"] < 0.02)
     # D1 daily order imbalance from 5-minute bars, main set
     g = preds["5min"][preds["5min"]["set"] == "main"]
@@ -89,10 +93,10 @@ def main():
         }
     res["downstream"]["daily_oi_5min"] = d1
     # D2 VPIN on 5-minute bars, main set
-    corr = {m: [] for m in VPIN_METHODS[1:]}
-    bias = {m: [] for m in VPIN_METHODS[1:]}
-    level_true = []
-    for s, x in g.groupby("symbol"):
+    corr: dict[str, list[float]] = {m: [] for m in VPIN_METHODS[1:]}
+    bias: dict[str, list[float]] = {m: [] for m in VPIN_METHODS[1:]}
+    level_true: list[float] = []
+    for _s, x in g.groupby("symbol"):
         x = x.sort_index()
         x = x[x["bucket"].notna() & (x["bucket"] > 0)]
         if len(x) < 2000 or not all(m in x for m in VPIN_METHODS[1:]):
@@ -116,7 +120,8 @@ def main():
             for m in VPIN_METHODS[1:]
         },
     }
-    json.dump(res, open(os.path.join(OUT, "report.json"), "w"), indent=1)
+    with (Path(OUT) / "report.json").open("w") as fh:
+        json.dump(res, fh, indent=1)
     lines = [
         "# orderflow report",
         "",
@@ -127,7 +132,8 @@ def main():
     ]
     for k, r in res["tests"].items():
         lines.append(
-            f"| {k} | {r['mae_a']:.4f} | {r['mae_b']:.4f} | {r['pct_reduction']:.1%} | {r['t']:.2f} | {r['p_holm']:.2g} | {r['symbol_win_share']:.2f} |"
+            f"| {k} | {r['mae_a']:.4f} | {r['mae_b']:.4f} | {r['pct_reduction']:.1%} "
+            f"| {r['t']:.2f} | {r['p_holm']:.2g} | {r['symbol_win_share']:.2f} |"
         )
     for rule in ob.RULES:
         for s, mm in res["metrics"][rule].items():
@@ -142,9 +148,10 @@ def main():
                 if m in mm:
                     x = mm[m]
                     lines.append(
-                        f"| {m} | {x['mae']:.4f} | {x['corr']:.3f} | {x['dir_acc']:.3f} | {x['bias']:+.4f} |"
+                        f"| {m} | {x['mae']:.4f} | {x['corr']:.3f} | {x['dir_acc']:.3f} "
+                        f"| {x['bias']:+.4f} |"
                     )
-    open(os.path.join(OUT, "report.md"), "w").write("\n".join(lines) + "\n")
+    (Path(OUT) / "report.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines[:20]))
 
 

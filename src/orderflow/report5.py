@@ -1,16 +1,18 @@
 """Analysis addendum B (JFM long version; added after the analysis plan). Spec: ANALYSIS_ADDENDUM.md
 
-B0 descriptive statistics, B1 aggregation elasticity of the dispersion of true and estimated shares, B2 coin-day
-panel regressions of the loss differentials on moderators (coin fixed effects, Driscoll-Kraay standard errors),
-B3 heterogeneity of the main comparisons by coin groups, years, training coins and funding times.
-Every result here was added after the analysis plan and must be labelled so in the paper.
+B0 descriptive statistics, B1 aggregation elasticity of the dispersion of true and estimated
+shares, B2 coin-day panel regressions of the loss differentials on moderators (coin fixed effects,
+Driscoll-Kraay standard errors), B3 heterogeneity of the main comparisons by coin groups, years,
+training coins and funding times. Every result here was added after the analysis plan and must be
+labelled so in the paper.
 
 Reads the existing per-bar predictions (runs/orderflow/pred2_*), the local USD-M one-minute klines
 (data/minute_um/parquet, with ``count`` and ``quote_volume``), the local spot one-minute klines
-(data/minute_spot/parquet) and the rank table data/broad_universe/volume_ranks.csv; trains nothing, downloads
-nothing, uses no data after 2026-08-31.  Before any result a sanity gate recomputes the pooled MAE of M10_bvc1m and
-M0b_median (5-minute and hourly test bars) and compares it with runs/orderflow/report2.json; if they differ in the
-first four significant digits it writes runs/orderflow/report5_gate_failed.txt and stops.
+(data/minute_spot/parquet) and the rank table data/broad_universe/volume_ranks.csv; trains
+nothing, downloads nothing, uses no data after 2026-08-31.  Before any result a sanity gate
+recomputes the pooled MAE of M10_bvc1m and M0b_median (5-minute and hourly test bars) and compares
+it with runs/orderflow/report2.json; if they differ in the first four significant digits it writes
+runs/orderflow/report5_gate_failed.txt and stops.
 
 Writes (merging) runs/orderflow/report5.json and appends to runs/orderflow/report5.log.
 Usage: python -m orderflow.report5 [B0 B1 B2 B3]      (default: all four)"""
@@ -23,8 +25,12 @@ import math
 import os
 import sys
 import time
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any, cast
 
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 from scipy import stats as sps
 
@@ -35,13 +41,13 @@ from selectivity.stats import newey_west_t
 
 SPEC = "docs/plans/ANALYSIS_ADDENDUM.md"
 REPO = ob.ROOT
-SPOT_PQ_DIR = os.path.join(REPO, "data", "minute_spot", "parquet")
-RANKS_PATH = os.path.join(REPO, "data", "broad_universe", "volume_ranks.csv")
+SPOT_PQ_DIR = str(Path(REPO, "data", "minute_spot", "parquet"))  # str like ob.PQ_DIR
+RANKS_PATH = Path(REPO, "data", "broad_universe", "volume_ranks.csv")
 SPOT_COINS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "ADAUSDT"]  # = report3.EASLEY_COINS
 SPOT_START, SPOT_END = "2021-01-01", "2023-07-31 23:59"  # = FRL appendix / report4.A19
-RESULT = os.path.join(OUT, "report5.json")
-LOG = os.path.join(OUT, "report5.log")
-GATE_FAIL = os.path.join(OUT, "report5_gate_failed.txt")
+RESULT = Path(OUT, "report5.json")
+LOG = Path(OUT, "report5.log")
+GATE_FAIL = Path(OUT, "report5_gate_failed.txt")
 
 NW_LAGS = 7  # the paper: Newey-West with seven lags
 RULES2 = ("5min", "1h")
@@ -69,33 +75,36 @@ LAST_MINUTE = ob.LAST_DAY + pd.Timedelta(hours=23, minutes=59)
 
 CHOICES = {
     "common": {
-        "sample": 'test coins = rows of runs/orderflow/pred2_<scale>/ with set == "main" (predict2 already kept only '
-        "universe days; the gate also checks every main coin-day against selectivity.data.load_membership); "
-        'training coins = set == "dev".',
-        "nw_lags": "Newey-West / Driscoll-Kraay with 7 Bartlett lags everywhere (selectivity.stats.newey_west_t called "
-        "with lags=7; its default floor(4 (T/100)^(2/9)) also gives 7 for the 1,339 full-sample days but "
-        "fewer for one-year subsamples).",
-        "p_values": "normal reference distribution for all t statistics (as selectivity.stats.newey_west_t).",
+        "sample": 'test coins = rows of runs/orderflow/pred2_<scale>/ with set == "main" (predict2 '
+        "already kept only universe days; the gate also checks every main coin-day against "
+        'selectivity.data.load_membership); training coins = set == "dev".',
+        "nw_lags": "Newey-West / Driscoll-Kraay with 7 Bartlett lags everywhere "
+        "(selectivity.stats.newey_west_t called with lags=7; its default floor(4 (T/100)^(2/9)) "
+        "also gives 7 for the 1,339 full-sample days but fewer for one-year subsamples).",
+        "p_values": "normal reference distribution for all t statistics (as "
+        "selectivity.stats.newey_west_t).",
         "errors": "absolute errors computed in float64 from the stored float32 predictions.",
-        "gate": "pooled MAE of M10_bvc1m and M0b_median over all pred2 main rows (the report2.metrics sample) at 5min "
-        'and 1h must equal report2.json metrics[rule][m]["mae"] after formatting both with %.4g, and the row '
-        "count must equal report2 n_rows; the share of main coin-days in load_membership is recorded only.",
-        "bar_trades_volume": "n (trades per bar) and quote volume per bar = sums of the one-minute count and "
-        "quote_volume over the minutes of the bar, aggregated exactly like orderflow.bars.aggregate "
-        "(UTC bins); the bar volume and y recomputed this way are checked against pred2.",
+        "gate": "pooled MAE of M10_bvc1m and M0b_median over all pred2 main rows (the "
+        'report2.metrics sample) at 5min and 1h must equal report2.json metrics[rule][m]["mae"] '
+        "after formatting both with %.4g, and the row count must equal report2 n_rows; the share "
+        "of main coin-days in load_membership is recorded only.",
+        "bar_trades_volume": "n (trades per bar) and quote volume per bar = sums of the one-minute "
+        "count and quote_volume over the minutes of the bar, aggregated exactly like "
+        "orderflow.bars.aggregate (UTC bins); the bar volume and y recomputed this way are checked "
+        "against pred2.",
     }
 }
 
 
-# ---------------------------------------------------------------------------------------------- logging, json
-def log(*args):
+# ------------------------------------------------------------------------------------ logging, json
+def log(*args: object) -> None:
     msg = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()) + " " + " ".join(str(a) for a in args)
     print(msg, flush=True)
-    with open(LOG, "a") as fh:
+    with LOG.open("a") as fh:
         fh.write(msg + "\n")
 
 
-def clean(o):
+def clean(o: Any) -> Any:
     """JSON-safe copy: numpy scalars to python, NaN/inf to None."""
     if isinstance(o, dict):
         return {str(k): clean(v) for k, v in o.items()}
@@ -110,8 +119,8 @@ def clean(o):
     return o
 
 
-# ---------------------------------------------------------------------------------------------- statistics
-def _demean(a, codes):
+# --------------------------------------------------------------------------------------- statistics
+def _demean(a: npt.ArrayLike, codes: npt.NDArray[np.intp]) -> npt.NDArray[np.float64]:
     """Subtract the mean of each group (codes = 0..G-1) from a 1-d or 2-d array."""
     a = np.asarray(a, dtype=float)
     G = int(codes.max()) + 1
@@ -124,12 +133,19 @@ def _demean(a, codes):
     return out
 
 
-def driscoll_kraay(y, X, time_index, entity=None, lags: int = NW_LAGS) -> dict:
+def driscoll_kraay(
+    y: npt.ArrayLike,
+    X: npt.ArrayLike,
+    time_index: npt.ArrayLike,
+    entity: npt.ArrayLike | None = None,
+    lags: int = NW_LAGS,
+) -> dict[str, Any]:
     """OLS of y on X with Driscoll-Kraay (1998) standard errors.
 
-    With ``entity`` the regression has entity fixed effects: y and X are demeaned within entity (X must then not
-    contain a constant).  Residuals e_it; h_t = sum_i x_it e_it per period (periods = sorted unique values of
-    ``time_index``); S = sum_t h_t h_t' + sum_{l=1..lags} (1 - l/(lags+1)) sum_t (h_t h_{t-l}' + h_{t-l} h_t');
+    With ``entity`` the regression has entity fixed effects: y and X are demeaned within entity
+    (X must then not contain a constant).  Residuals e_it; h_t = sum_i x_it e_it per period
+    (periods = sorted unique values of ``time_index``);
+    S = sum_t h_t h_t' + sum_{l=1..lags} (1 - l/(lags+1)) sum_t (h_t h_{t-l}' + h_{t-l} h_t');
     V = (X'X)^{-1} S (X'X)^{-1}.  No small-sample factor."""
     y = np.asarray(y, dtype=float)
     X = np.asarray(X, dtype=float).reshape(len(y), -1)
@@ -162,7 +178,7 @@ def driscoll_kraay(y, X, time_index, entity=None, lags: int = NW_LAGS) -> dict:
     }
 
 
-def white_ols(y, X) -> dict:
+def white_ols(y: npt.ArrayLike, X: npt.ArrayLike) -> dict[str, Any]:
     """OLS with White (HC0) standard errors (used only in the tests as a reference)."""
     y = np.asarray(y, dtype=float)
     X = np.asarray(X, dtype=float).reshape(len(y), -1)
@@ -173,9 +189,12 @@ def white_ols(y, X) -> dict:
     return {"beta": beta, "se": np.sqrt(np.diag(V))}
 
 
-def fe_ols_cluster(y, X, cluster) -> dict:
-    """OLS with fixed effects for ``cluster`` (within-demeaned) and standard errors clustered by the same unit,
-    multiplied by G/(G-1).  Clusters with a single observation carry no within variation and are dropped."""
+def fe_ols_cluster(
+    y: npt.NDArray[Any], X: npt.NDArray[Any], cluster: npt.ArrayLike
+) -> dict[str, Any]:
+    """OLS with fixed effects for ``cluster`` (within-demeaned) and standard errors clustered by the
+    same unit, multiplied by G/(G-1).  Clusters with a single observation carry no within variation
+    and are dropped."""
     y = np.asarray(y, dtype=float)
     X = np.asarray(X, dtype=float).reshape(len(y), -1)
     cl = np.asarray(cluster)
@@ -195,8 +214,9 @@ def fe_ols_cluster(y, X, cluster) -> dict:
     return {"beta": beta, "se": se, "t": beta / se, "n": len(y), "clusters": G}
 
 
-def nw(series: pd.Series, lags: int = NW_LAGS) -> dict:
-    """Newey-West t (selectivity.stats.newey_west_t, 7 lags) of the mean of a daily series; one-sided p for mean < 0."""
+def nw(series: pd.Series, lags: int = NW_LAGS) -> dict[str, Any]:
+    """Newey-West t (selectivity.stats.newey_west_t, 7 lags) of the mean of a daily series;
+    one-sided p for mean < 0."""
     t, p_two = newey_west_t(series, lags=lags)
     p = p_two / 2.0 if t < 0 else 1.0 - p_two / 2.0
     return {
@@ -216,13 +236,18 @@ def p_two_sided(t: float) -> float:
     return float(2.0 * sps.norm.sf(abs(t)))
 
 
-# ---------------------------------------------------------------------------------------------- B1 elasticity
+# ------------------------------------------------------------------------------------ B1 elasticity
 def elasticity_cells(
-    size, coin, values: dict, groups: int = B1_GROUPS, min_cell: int = B1_MIN_CELL
+    size: npt.ArrayLike,
+    coin: npt.ArrayLike,
+    values: Mapping[str, npt.ArrayLike],
+    groups: int = B1_GROUPS,
+    min_cell: int = B1_MIN_CELL,
 ) -> pd.DataFrame:
-    """Within each coin, sort bars by ``size`` into ``groups`` equal-frequency groups (ties broken by row order);
-    per (coin, group) cell: number of bars, mean of log(size) and the standard deviation (ddof=1) of each series in
-    ``values``.  Cells with fewer than ``min_cell`` bars are dropped."""
+    """Within each coin, sort bars by ``size`` into ``groups`` equal-frequency groups (ties broken
+    by row order); per (coin, group) cell: number of bars, mean of log(size) and the standard
+    deviation (ddof=1) of each series in ``values``.  Cells with fewer than ``min_cell`` bars are
+    dropped."""
     size = np.asarray(size, dtype=float)
     codes = pd.factorize(np.asarray(coin))[0]
     rank = pd.Series(size).groupby(codes).rank(method="first").to_numpy()
@@ -233,17 +258,28 @@ def elasticity_cells(
     )
     for k, v in values.items():
         df[k] = np.asarray(v, dtype=float)
-    agg = {"coin": ("coin", "first"), "n": ("coin", "size"), "logsize": ("logsize", "mean")}
+    # dict[str, Any]: pandas-stubs do not model named aggregation passed through ** unpacking
+    agg: dict[str, Any] = {
+        "coin": ("coin", "first"),
+        "n": ("coin", "size"),
+        "logsize": ("logsize", "mean"),
+    }
     agg.update({f"sd_{k}": (k, "std") for k in values})
     cells = df.groupby("cell").agg(**agg)
     return cells[cells["n"] >= min_cell]
 
 
-def elasticity(size, coin, values: dict, groups: int = B1_GROUPS, min_cell: int = B1_MIN_CELL):
-    """B1: slope gamma of log sd on the cell mean of log size with coin fixed effects, coin-clustered SE.
-    Returns ({series: fit dict}, cells)."""
+def elasticity(
+    size: npt.ArrayLike,
+    coin: npt.ArrayLike,
+    values: Mapping[str, npt.ArrayLike],
+    groups: int = B1_GROUPS,
+    min_cell: int = B1_MIN_CELL,
+) -> tuple[dict[str, dict[str, Any]], pd.DataFrame]:
+    """B1: slope gamma of log sd on the cell mean of log size with coin fixed effects,
+    coin-clustered SE. Returns ({series: fit dict}, cells)."""
     cells = elasticity_cells(size, coin, values, groups, min_cell)
-    fits = {}
+    fits: dict[str, dict[str, Any]] = {}
     for k in values:
         sd = cells[f"sd_{k}"].to_numpy()
         ly = np.where(sd > 0, np.log(np.where(sd > 0, sd, 1.0)), np.nan)
@@ -261,31 +297,37 @@ def elasticity(size, coin, values: dict, groups: int = B1_GROUPS, min_cell: int 
     return fits, cells
 
 
-# ---------------------------------------------------------------------------------------------- data access
-def pred_path(rule, symbol):
-    return os.path.join(OUT, f"pred2_{rule}", f"{symbol}.parquet")
+# -------------------------------------------------------------------------------------- data access
+def pred_path(rule: str, symbol: str) -> str:
+    return str(Path(OUT, f"pred2_{rule}", f"{symbol}.parquet"))
 
 
-def coin_lists():
-    files = sorted(glob.glob(os.path.join(OUT, "pred2_5min", "*.parquet")))
-    coins = [os.path.basename(f)[: -len(".parquet")] for f in files]
+def coin_lists() -> tuple[list[str], list[str]]:
+    # glob.glob kept: unlike Path.glob it skips dotfiles (e.g. macOS "._*.parquet" metadata files)
+    files = sorted(glob.glob(os.path.join(OUT, "pred2_5min", "*.parquet")))  # noqa: PTH118, PTH207
+    coins = [Path(f).name[: -len(".parquet")] for f in files]
     return [c for c in coins if c not in DEV], [c for c in coins if c in DEV]
 
 
-def minutes_ext(symbol, pq_dir=ob.PQ_DIR, first_month=None) -> pd.DataFrame:
+def minutes_ext(
+    symbol: str, pq_dir: str = ob.PQ_DIR, first_month: str | None = None
+) -> pd.DataFrame:
     """One-minute klines with count and quote_volume, loaded like orderflow.bars.load_minutes."""
-    files = sorted(glob.glob(os.path.join(pq_dir, symbol, "*.parquet")))
+    # glob.glob kept: unlike Path.glob it skips dotfiles (e.g. macOS "._*.parquet" metadata files)
+    files = sorted(glob.glob(os.path.join(pq_dir, symbol, "*.parquet")))  # noqa: PTH118, PTH207
     if first_month:
-        files = [f for f in files if os.path.basename(f)[:7] >= first_month]
+        files = [f for f in files if Path(f).name[:7] >= first_month]
     m = pd.concat([pd.read_parquet(f, columns=EXT_COLS) for f in files])
     m = m.drop_duplicates("open_time").set_index("open_time").sort_index()
-    if m.index.tz is not None:
-        m.index = m.index.tz_localize(None)
+    idx = cast(pd.DatetimeIndex, m.index)
+    if idx.tz is not None:
+        m.index = idx.tz_localize(None)
     return m.loc[:LAST_MINUTE].astype(float)
 
 
 def bar_extras(m: pd.DataFrame, rule: str) -> pd.DataFrame:
-    """Trades, quote volume and close == open per bar, with the bins and drops of orderflow.bars.aggregate."""
+    """Trades, quote volume and close == open per bar, with the bins and drops of
+    orderflow.bars.aggregate."""
     b = m.resample(rule).agg(
         {
             "open": "first",
@@ -314,12 +356,11 @@ def bar_extras(m: pd.DataFrame, rule: str) -> pd.DataFrame:
 
 def daily_table(m: pd.DataFrame) -> pd.DataFrame:
     """Coin-day moderators from the one-minute klines of each UTC day (B2, B3)."""
-    day = m.index.floor("D")
+    day = cast(pd.DatetimeIndex, m.index).floor("D")
     lr = np.log(m["close"]).diff()
     gap = m.index.to_series().diff()
-    lr[(gap > pd.Timedelta(days=1)).to_numpy()] = (
-        np.nan
-    )  # no return across months missing from the archive
+    # no return across months missing from the archive
+    lr[(gap > pd.Timedelta(days=1)).to_numpy()] = np.nan
     act = m["volume"] > 0
     d = (
         pd.DataFrame(
@@ -350,11 +391,12 @@ def daily_table(m: pd.DataFrame) -> pd.DataFrame:
     return out.replace([np.inf, -np.inf], np.nan)
 
 
-def collect(rules, with_dev=True) -> dict:
-    """One pass over the coins: enriched test-coin bars per scale, the coin-day table and the training-coin bars."""
+def collect(rules: list[str], with_dev: bool = True) -> dict[str, Any]:
+    """One pass over the coins: enriched test-coin bars per scale, the coin-day table and the
+    training-coin bars."""
     main_coins, dev_coins = coin_lists()
     base = ["date", "symbol", "y", "volume", "z"]
-    frames = {r: [] for r in rules}
+    frames: dict[str, list[pd.DataFrame]] = {r: [] for r in rules}
     daily = []
     chk = {
         r: {
@@ -405,7 +447,7 @@ def collect(rules, with_dev=True) -> dict:
             frames[r].append(f)
         if k % 20 == 0:
             log("collect", k, c, f"{time.time() - t0:.0f}s")
-    out = {"main": {}, "checks": chk}
+    out: dict[str, Any] = {"main": {}, "checks": chk}
     for r in rules:
         g = pd.concat(frames[r], ignore_index=True)
         g["symbol"] = g["symbol"].astype("category")
@@ -416,7 +458,7 @@ def collect(rules, with_dev=True) -> dict:
         for r in RULES2:
             parts = []
             for c in dev_coins:
-                p = pd.read_parquet(pred_path(r, c), columns=["date", "symbol", "y", "set"] + EST6)
+                p = pd.read_parquet(pred_path(r, c), columns=["date", "symbol", "y", "set", *EST6])
                 parts.append(p[p["set"] == "dev"].drop(columns="set").reset_index())
             g = pd.concat(parts, ignore_index=True)
             g["symbol"] = g["symbol"].astype("category")
@@ -425,15 +467,17 @@ def collect(rules, with_dev=True) -> dict:
     return out
 
 
-# ---------------------------------------------------------------------------------------------- gate
-def gate() -> dict:
+# --------------------------------------------------------------------------------------------- gate
+def gate() -> dict[str, Any]:
     from selectivity.data import load_membership
 
-    r2 = json.load(open(os.path.join(OUT, "report2.json")))
+    r2 = json.loads(Path(OUT, "report2.json").read_text())
     stacked = load_membership().stack()
-    res, ok = {}, True
+    res: dict[str, Any] = {}
+    ok = True
     for rule in RULES2:
-        files = sorted(glob.glob(os.path.join(OUT, f"pred2_{rule}", "*.parquet")))
+        # glob.glob kept: unlike Path.glob it skips dotfiles (e.g. macOS "._*.parquet" files)
+        files = sorted(glob.glob(os.path.join(OUT, f"pred2_{rule}", "*.parquet")))  # noqa: PTH118, PTH207
         g = pd.concat(
             [
                 pd.read_parquet(
@@ -447,7 +491,7 @@ def gate() -> dict:
         inu = stacked.reindex(
             pd.MultiIndex.from_arrays([pd.to_datetime(cd["date"]), cd["symbol"]])
         ).fillna(False)
-        o = {
+        o: dict[str, Any] = {
             "n_rows": len(g),
             "n_rows_report2": int(r2["metrics"][rule]["n_rows"]),
             "share_coin_days_in_universe": float(np.asarray(inu, dtype=bool).mean()),
@@ -469,8 +513,15 @@ def gate() -> dict:
     return res
 
 
-# ---------------------------------------------------------------------------------------------- B0
-def describe(y, z, n, qv, eq, n_coins) -> dict:
+# ----------------------------------------------------------------------------------------------- B0
+def describe(
+    y: npt.ArrayLike,
+    z: pd.Series,
+    n: pd.Series,
+    qv: pd.Series,
+    eq: pd.Series,
+    n_coins: int,
+) -> dict[str, Any]:
     y = np.asarray(y, dtype=float)
     return {
         "n_coins": int(n_coins),
@@ -487,15 +538,18 @@ def describe(y, z, n, qv, eq, n_coins) -> dict:
     }
 
 
-def _side_sample(symbol, pq_dir, start, end):
-    """Bars of a training coin (training period) or a spot pair with the evaluation rows of the test coins
-    (orderflow.bars.features + minute_bvc, usable2), plus trades, quote volume and close == open."""
+def _side_sample(
+    symbol: str, pq_dir: str, start: str | None, end: str | None
+) -> dict[str, pd.DataFrame]:
+    """Bars of a training coin (training period) or a spot pair with the evaluation rows of the
+    test coins (orderflow.bars.features + minute_bvc, usable2), plus trades, quote volume and
+    close == open."""
     m = ob.load_minutes(symbol, pq_dir)
     mx = minutes_ext(symbol, pq_dir)
     if start is not None:
         m, mx = m.loc[start:end], mx.loc[start:end]
     mf = ob.minute_features(m)
-    out = {}
+    out: dict[str, pd.DataFrame] = {}
     for rule in ob.RULES:
         bars = ob.aggregate(m, rule)
         f = ob.features(bars, rule, ob.minute_bvc(mf, rule))
@@ -516,10 +570,10 @@ def _side_sample(symbol, pq_dir, start, end):
     return out
 
 
-def b0(data) -> dict:
-    t2 = json.load(open(os.path.join(OUT, "train2_log.json")))
-    r4 = json.load(open(os.path.join(OUT, "report4.json")))
-    res = {
+def b0(data: dict[str, Any]) -> dict[str, Any]:
+    t2 = json.loads(Path(OUT, "train2_log.json").read_text())
+    r4 = json.loads(Path(OUT, "report4.json").read_text())
+    res: dict[str, Any] = {
         "test_coins_test_period": {},
         "training_coins_training_period": {},
         "spot_five_coins": {},
@@ -548,7 +602,7 @@ def b0(data) -> dict:
             {r: r4["A19_spot_accuracy"][r]["n_bars"] for r in ob.RULES},
         ),
     ):
-        parts = {r: [] for r in ob.RULES}
+        parts: dict[str, list[pd.DataFrame]] = {r: [] for r in ob.RULES}
         for c in coins:
             for r, f in _side_sample(c, pq, start, end).items():
                 parts[r].append(f)
@@ -569,18 +623,19 @@ B0_CHOICES = {
     "training_coins_training_period": "ten training coins, 2021-03-01..2022-12-31, rows usable2 of "
     "orderflow.bars.features with minute_bvc (the rows train2 fitted on; n_bars "
     "checked against train2_log.json n_train).",
-    "spot_five_coins": "BTC/ETH/SOL/XRP/ADA spot, 2021-01-01..2023-07-31, the rows of report4.A19 (usable2; n_bars "
-    "checked against report4.json A19 n_bars).",
-    "abs_z": "test coins: the stored z of pred2 (clipped at +-5); training and spot: the unclipped z of "
-    "orderflow.bars.features. The clip does not change the median of |z|.",
+    "spot_five_coins": "BTC/ETH/SOL/XRP/ADA spot, 2021-01-01..2023-07-31, the rows of report4.A19 "
+    "(usable2; n_bars checked against report4.json A19 n_bars).",
+    "abs_z": "test coins: the stored z of pred2 (clipped at +-5); training and spot: the unclipped "
+    "z of orderflow.bars.features. The clip does not change the median of |z|.",
     "y_sd": "ddof=1; quantiles by numpy linear interpolation.",
     "close_eq_open": "bar-level close == open with the bar open/close of orderflow.bars.aggregate.",
 }
 
 
-# ---------------------------------------------------------------------------------------------- B1
-def b1(data) -> dict:
-    res, tests = {}, {}
+# ----------------------------------------------------------------------------------------------- B1
+def b1(data: dict[str, Any]) -> dict[str, Any]:
+    res: dict[str, Any] = {}
+    tests: dict[str, dict[str, Any]] = {}
     for rule in RULES2:
         g = data["main"][rule]
         coin = g["symbol"].cat.codes.to_numpy()
@@ -645,21 +700,23 @@ def b1(data) -> dict:
 
 
 B1_CHOICES = {
-    "groups": "20 equal-frequency groups of the coin's test bars by n (rank with ties broken by time order; group = "
-    "floor((rank-1)*20/N_coin)); cells with < 30 bars dropped; coins left with a single cell dropped from "
-    "the regression (no within variation).",
-    "regressor": "cell mean of log n; dependent variable log of the cell standard deviation (ddof=1); cells with sd 0 "
-    "would be dropped (counted in n_cells_sd_zero).",
+    "groups": "20 equal-frequency groups of the coin's test bars by n (rank with ties broken by "
+    "time order; group = floor((rank-1)*20/N_coin)); cells with < 30 bars dropped; coins left with "
+    "a single cell dropped from the regression (no within variation).",
+    "regressor": "cell mean of log n; dependent variable log of the cell standard deviation "
+    "(ddof=1); cells with sd 0 would be dropped (counted in n_cells_sd_zero).",
     "se": "coin-clustered, factor G/(G-1); 95% interval gamma +- 1.96 se.",
-    "test_gamma_M4_gt_gamma_y": "slope of (log sd_M4 - log sd_y) on the cell mean of log n with coin fixed effects and "
-    "coin-clustered SE (equals gamma_M4 - gamma_y with the covariance of the two estimates).",
+    "test_gamma_M4_gt_gamma_y": "slope of (log sd_M4 - log sd_y) on the cell mean of log n with "
+    "coin fixed effects and coin-clustered SE (equals gamma_M4 - gamma_y with the covariance of "
+    "the two estimates).",
     "holm": "over the four one-sided tests (gamma_y < 0 and gamma_M4 > gamma_y, 5min and 1h).",
-    "robustness": "relative volume = bar volume / median bar volume of the coin's test bars at the same scale (the "
-    "FRL appendix decile definition, report4.a11_volume_deciles); same cell rules; no tests.",
+    "robustness": "relative volume = bar volume / median bar volume of the coin's test bars at the "
+    "same scale (the FRL appendix decile definition, report4.a11_volume_deciles); same cell rules; "
+    "no tests.",
 }
 
 
-# ---------------------------------------------------------------------------------------------- B2
+# ----------------------------------------------------------------------------------------------- B2
 def coin_day_panel(g: pd.DataFrame, daily: pd.DataFrame) -> pd.DataFrame:
     y = g["y"].to_numpy(float)
     cols = {"n": g["n"].to_numpy(float)}
@@ -668,7 +725,7 @@ def coin_day_panel(g: pd.DataFrame, daily: pd.DataFrame) -> pd.DataFrame:
     d = pd.DataFrame(cols)
     d["symbol"] = g["symbol"].astype(str).to_numpy()
     d["date"] = g["date"].to_numpy()
-    p = d.groupby(["symbol", "date"]).agg(
+    p = d.groupby(["symbol", "date"]).agg(  # type: ignore[call-overload]  # pandas-stubs: named aggregation via ** unpacking not modelled
         n_bars=("n", "size"), mean_n=("n", "mean"), **{c: (c, "mean") for c in COMPS}
     )
     p["x1"] = np.log(p["mean_n"])
@@ -676,18 +733,19 @@ def coin_day_panel(g: pd.DataFrame, daily: pd.DataFrame) -> pd.DataFrame:
     return p.replace([np.inf, -np.inf], np.nan)
 
 
-def _coef_table(fit, names):
+def _coef_table(fit: dict[str, Any], names: list[str]) -> dict[str, dict[str, float]]:
     return {
         nm: {"beta": float(b), "se": float(s), "t": float(t), "p_two_sided": p_two_sided(float(t))}
-        for nm, b, s, t in zip(names, fit["beta"], fit["se"], fit["t"])
+        for nm, b, s, t in zip(names, fit["beta"], fit["se"], fit["t"], strict=True)
     }
 
 
-def b2(data) -> dict:
-    res, tests = {}, {}
+def b2(data: dict[str, Any]) -> dict[str, Any]:
+    res: dict[str, Any] = {}
+    tests: dict[str, dict[str, Any]] = {}
     for rule in RULES2:
         p = coin_day_panel(data["main"][rule], data["daily"])
-        s = {"coin_days_all": len(p)}
+        s: dict[str, Any] = {"coin_days_all": len(p)}
         p = p[p["n_bars"] >= MIN_BARS_DAY[rule]]
         s["coin_days_min_bars"] = len(p)
         s["missing_after_min_bars"] = {x: int(p[x].isna().sum()) for x in XVARS}
@@ -702,7 +760,7 @@ def b2(data) -> dict:
         corr = pd.DataFrame(Z, columns=XVARS).corr().round(4).to_dict()
         ent = p.index.get_level_values("symbol").to_numpy()
         day = p.index.get_level_values("date").to_numpy()
-        out = {"sample": s, "x_raw": raw, "x_corr": corr}
+        out: dict[str, Any] = {"sample": s, "x_raw": raw, "x_corr": corr}
         for c in COMPS:
             d = p[c].to_numpy(float)
             fe = driscoll_kraay(d, Z, day, entity=ent)
@@ -717,7 +775,7 @@ def b2(data) -> dict:
                     "n_coins": s["n_coins"],
                 },
                 "pooled_dk": {
-                    "coef": _coef_table(po, ["const"] + XVARS),
+                    "coef": _coef_table(po, ["const", *XVARS]),
                     "r2": po["r2"],
                     "n_obs": po["n"],
                     "n_days": po["periods"],
@@ -726,9 +784,9 @@ def b2(data) -> dict:
             b1c = out[c]["fe_dk"]["coef"]["x1"]
             direction = {"C-a": "greater", "C-c": "less"}.get(c)
             tests[f"{rule}_{c}_beta1"] = {
-                "hypothesis": {"greater": "beta1 > 0", "less": "beta1 < 0"}.get(
-                    direction, "no direction (two-sided)"
-                ),
+                "hypothesis": cast(
+                    "dict[str | None, str]", {"greater": "beta1 > 0", "less": "beta1 < 0"}
+                ).get(direction, "no direction (two-sided)"),
                 "beta": b1c["beta"],
                 "se": b1c["se"],
                 "t": b1c["t"],
@@ -758,40 +816,42 @@ def b2(data) -> dict:
 
 
 B2_CHOICES = {
-    "valid_bars": "bars of the evaluation sample (pred2 main rows; no estimator is missing there); at least 50 per "
-    "coin-day at 5 minutes, 12 at 1 hour.",
+    "valid_bars": "bars of the evaluation sample (pred2 main rows; no estimator is missing there); "
+    "at least 50 per coin-day at 5 minutes, 12 at 1 hour.",
     "d": "mean over the coin-day's bars of |A-y| - |B-y|, times 100 (percentage points).",
-    "x1": "log of the mean, over the coin-day's evaluated bars at the regression's own scale, of trades per bar "
-    "(sum of the one-minute count).",
-    "x2": "log sqrt(sum of squared one-minute close-to-close log returns of the UTC day); the first minute of a day "
-    "uses the last close before it; no return across gaps longer than one day (months missing from the archive).",
+    "x1": "log of the mean, over the coin-day's evaluated bars at the regression's own scale, of "
+    "trades per bar (sum of the one-minute count).",
+    "x2": "log sqrt(sum of squared one-minute close-to-close log returns of the UTC day); the "
+    "first minute of a day uses the last close before it; no return across gaps longer than one "
+    "day (months missing from the archive).",
     "x3": "log(sum quote_volume / sum count) over all minutes of the UTC day.",
-    "x4": "share of the day's one-minute klines with volume > 0 whose close equals the open (minutes without volume "
-    "excluded, their open/close carry no trade).",
-    "x5": "log(day quote volume / mean daily quote volume of the previous 30 calendar days), both from the one-minute "
-    "files (sum of quote_volume per UTC day); days with zero or no minute data are empty; coin-days with fewer "
-    "than 15 non-empty days among the previous 30 dropped. volume_ranks.csv was not usable: it holds the "
-    "daily RANK (1 = largest) of trailing 30-day mean quote volume among coins listed >= 90 days "
-    "(experiments/broad_universe_data.volume_ranks), not quote volume, so per the addendum's note the "
-    "minute-data daily volume is used instead.",
-    "standardization": "x1..x5 standardized (mean 0, sd ddof=0) on the final panel of each scale separately; x_raw "
-    "reports the raw means and sds.",
-    "regression": "joint regression of d on x1..x5; FE = within-coin demeaning, no constant; pooled = with constant; "
-    "both with Driscoll-Kraay SE (driscoll_kraay(), 7 Bartlett lags, periods = sorted unique days in "
-    "the panel, no small-sample factor).",
-    "holm": 'the addendum names a family of 8 coefficients ("comparison x scale"): beta1 of C-a, C-b, C-c, C-d at 5min '
-    "and 1h (FE specification). C-a (beta1 > 0) and C-c (beta1 < 0) are one-sided as pre-specified; C-b and "
-    "C-d have no pre-specified direction, so their p is two-sided. Holm over these 8 is reported as p_holm; "
-    "alt_p_holm_4_directional_only (Holm over the 4 directional tests only) is reported for transparency "
-    "and is less conservative.",
+    "x4": "share of the day's one-minute klines with volume > 0 whose close equals the open "
+    "(minutes without volume excluded, their open/close carry no trade).",
+    "x5": "log(day quote volume / mean daily quote volume of the previous 30 calendar days), both "
+    "from the one-minute files (sum of quote_volume per UTC day); days with zero or no minute data "
+    "are empty; coin-days with fewer than 15 non-empty days among the previous 30 dropped. "
+    "volume_ranks.csv was not usable: it holds the daily RANK (1 = largest) of trailing 30-day "
+    "mean quote volume among coins listed >= 90 days "
+    "(experiments/broad_universe_data.volume_ranks), not quote volume, so per the addendum's note "
+    "the minute-data daily volume is used instead.",
+    "standardization": "x1..x5 standardized (mean 0, sd ddof=0) on the final panel of each scale "
+    "separately; x_raw reports the raw means and sds.",
+    "regression": "joint regression of d on x1..x5; FE = within-coin demeaning, no constant; "
+    "pooled = with constant; both with Driscoll-Kraay SE (driscoll_kraay(), 7 Bartlett lags, "
+    "periods = sorted unique days in the panel, no small-sample factor).",
+    "holm": 'the addendum names a family of 8 coefficients ("comparison x scale"): beta1 of C-a, '
+    "C-b, C-c, C-d at 5min and 1h (FE specification). C-a (beta1 > 0) and C-c (beta1 < 0) are "
+    "one-sided as pre-specified; C-b and C-d have no pre-specified direction, so their p is "
+    "two-sided. Holm over these 8 is reported as p_holm; alt_p_holm_4_directional_only (Holm over "
+    "the 4 directional tests only) is reported for transparency and is less conservative.",
 }
 
 
-# ---------------------------------------------------------------------------------------------- B3
-def group_stats(g: pd.DataFrame, with_test: bool = True) -> dict:
+# ----------------------------------------------------------------------------------------------- B3
+def group_stats(g: pd.DataFrame, with_test: bool = True) -> dict[str, Any]:
     y = g["y"].to_numpy(float)
     vy = float(y.var())
-    o = {
+    o: dict[str, Any] = {
         "n_coins": int(g["symbol"].nunique()),
         "n_bars": len(g),
         "r2": {m: 1.0 - float(((g[m].to_numpy(float) - y) ** 2).mean()) / vy for m in EST6},
@@ -846,12 +906,10 @@ def coin_characteristics(g5: pd.DataFrame, daily: pd.DataFrame) -> pd.DataFrame:
     return ch
 
 
-LISTING_AGE_DAYS = (
-    90  # experiments/broad_universe_data.LISTING_AGE_DAYS: ranks start 90 days after listing
-)
-ARCHIVE_FIRST_DAY = (
-    "2020-12-01"  # experiments/broad_universe_data.FIRST_MONTH: first month of the daily archive
-)
+# scripts/broad_universe_data.LISTING_AGE_DAYS: ranks start 90 days after listing
+LISTING_AGE_DAYS = 90
+# scripts/broad_universe_data.FIRST_MONTH: first month of the daily archive
+ARCHIVE_FIRST_DAY = "2020-12-01"
 
 
 GROUP_VARS = {
@@ -870,9 +928,9 @@ def tertiles(v: pd.Series) -> pd.Series:
     )
 
 
-def b3(data) -> dict:
+def b3(data: dict[str, Any]) -> dict[str, Any]:
     ch = coin_characteristics(data["main"]["5min"], data["daily"])
-    groups = {}
+    groups: dict[str, dict[str, Any]] = {}
     for gname, var in GROUP_VARS.items():
         lab = tertiles(ch[var])
         groups[gname] = {
@@ -884,7 +942,7 @@ def b3(data) -> dict:
             },
             "n_coins": {t: int((lab == t).sum()) for t in ("T1", "T2", "T3")},
         }
-    res = {
+    res: dict[str, Any] = {
         "coin_groups": {
             k: {kk: vv for kk, vv in v.items() if kk != "labels"} for k, v in groups.items()
         },
@@ -898,7 +956,7 @@ def b3(data) -> dict:
     for rule in RULES2:
         g = data["main"][rule]
         sym = g["symbol"].astype(str)
-        out = {"all_test": group_stats(g)}
+        out: dict[str, Any] = {"all_test": group_stats(g)}
         for gname, info in groups.items():
             lab = sym.map(info["labels"]).to_numpy()
             out[gname] = {t: group_stats(g[lab == t]) for t in ("T1", "T2", "T3")}
@@ -916,7 +974,7 @@ def b3(data) -> dict:
         "funding_bars": group_stats(g[fmask], with_test=False),
         "other_bars": group_stats(g[~fmask], with_test=False),
     }
-    verdict = {}
+    verdict: dict[str, Any] = {}
     for rule in RULES2:
         R = res["results"][rule]
         cells = {f"{gn}:{t}": R[gn][t]["C-c"] for gn in GROUP_VARS for t in ("T1", "T2", "T3")}
@@ -937,37 +995,40 @@ def b3(data) -> dict:
 
 
 B3_CHOICES = {
-    "coin_characteristics": "computed on each test coin's evaluated days/bars (pred2 main, 5-minute sample): median "
-    "daily quote volume (minute files), mean daily realized volatility (level, as x2 before the "
-    "log), median trades per 5-minute bar, mean of x4 over the days; descriptive, uses the "
-    "whole test period (look-ahead), same coin groups for both scales.",
-    "listing_age": "source volume_ranks.csv as the addendum's note fixes: listing date = first non-empty date of "
-    "the coin's column minus 90 days, because that table ranks a coin only once its daily klines are "
-    ">= 90 days old (experiments/broad_universe_data.volume_ranks, LISTING_AGE_DAYS = 90), so its first "
-    "non-empty date is the first daily kline + 90 days. The shift is the same for every coin and does not "
-    "change the tertiles. Age = days from that listing date to the coin's first evaluated test day. "
-    "Coins whose daily klines start in the first archive month (2020-12-01) are left-censored "
-    "(listing_censored_coins); their age is a lower bound.",
-    "tertiles": "coins ranked (ties by order) and cut into three equal-count groups T1 (low) .. T3 (high).",
+    "coin_characteristics": "computed on each test coin's evaluated days/bars (pred2 main, "
+    "5-minute sample): median daily quote volume (minute files), mean daily realized volatility "
+    "(level, as x2 before the log), median trades per 5-minute bar, mean of x4 over the days; "
+    "descriptive, uses the whole test period (look-ahead), same coin groups for both scales.",
+    "listing_age": "source volume_ranks.csv as the addendum's note fixes: listing date = first "
+    "non-empty date of the coin's column minus 90 days, because that table ranks a coin only once "
+    "its daily klines are >= 90 days old (experiments/broad_universe_data.volume_ranks, "
+    "LISTING_AGE_DAYS = 90), so its first non-empty date is the first daily kline + 90 days. The "
+    "shift is the same for every coin and does not change the tertiles. Age = days from that "
+    "listing date to the coin's first evaluated test day. Coins whose daily klines start in the "
+    "first archive month (2020-12-01) are left-censored (listing_censored_coins); their age is a "
+    "lower bound.",
+    "tertiles": "coins ranked (ties by order) and cut into three equal-count groups T1 (low) .. T3 "
+    "(high).",
     "r2": "1 - MSE / Var(y), Var with ddof=0 over the group's bars (as report2.metric_row).",
-    "test": "daily differential within the group (orderflow.evaluate.daily_differential over the group's bars), "
-    "Newey-West t with 7 lags; one-sided p for mean < 0 also stored.",
-    "verdict": "the pre-stated rule (C-c reduction > 0 and t < -2 in every group) is checked per scale over the 15 "
-    "coin tertile groups and the 4 years; the training-coin row is reported separately.",
-    "funding": "5-minute test bars whose open time is 23:55, 00:00, 07:55, 08:00, 15:55 or 16:00 UTC vs all other "
-    "5-minute test bars; R2 and reductions only, no test.",
+    "test": "daily differential within the group (orderflow.evaluate.daily_differential over the "
+    "group's bars), Newey-West t with 7 lags; one-sided p for mean < 0 also stored.",
+    "verdict": "the pre-stated rule (C-c reduction > 0 and t < -2 in every group) is checked per "
+    "scale over the 15 coin tertile groups and the 4 years; the training-coin row is reported "
+    "separately.",
+    "funding": "5-minute test bars whose open time is 23:55, 00:00, 07:55, 08:00, 15:55 or 16:00 "
+    "UTC vs all other 5-minute test bars; R2 and reductions only, no test.",
 }
 
 
-# ---------------------------------------------------------------------------------------------- main
-def main(parts):
+# --------------------------------------------------------------------------------------------- main
+def main(parts: list[str]) -> None:
     t_start = time.time()
-    res = json.load(open(RESULT)) if os.path.exists(RESULT) else {}
+    res = json.loads(RESULT.read_text()) if RESULT.exists() else {}
     log("report5 start", parts)
     gt = gate()
     log("gate", json.dumps(gt))
     if not gt["passed"]:
-        with open(GATE_FAIL, "w") as fh:
+        with GATE_FAIL.open("w") as fh:
             fh.write(
                 "report5 sanity gate failed (pooled MAE or row count differs from report2.json)\n"
             )
@@ -996,7 +1057,8 @@ def main(parts):
         res["choices"][part] = choices
         res["runtime_seconds"][part] = time.time() - t0
         res["generated_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-        json.dump(res, open(RESULT, "w"), indent=1, allow_nan=False)
+        with RESULT.open("w") as fh:
+            json.dump(res, fh, indent=1, allow_nan=False)
         log(part, "written", f"{time.time() - t0:.0f}s")
     log("report5 done", parts, f"{time.time() - t_start:.0f}s")
 

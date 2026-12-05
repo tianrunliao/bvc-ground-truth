@@ -1,15 +1,16 @@
 """Analyses for the second referee round on the revised FRL draft (ideas/06, 2026-12-02).
 Specifications A9-A15 were written before any computation in
 [internal review document, not included] (20:10:02Z).
-Specification A16 (spot taker comparison) was added to the same file after the decision to download Binance
-spot minute klines (20:36:37Z), before the download and any computation.
-Reads existing predictions (runs/orderflow/pred2_*), the local USD-M minute parquet files, the local spot
-minute CSV files and (A16) the spot minute parquet files from experiments/spot_minute_data.py; trains nothing,
-downloads nothing, uses no data after 2026-08-31.
-Specifications A18-A21 (third referee round: ELO bucket VPIN on spot, accuracy on spot, a normal whole-bar row for
-Table 2, previous-day universe) were written before any computation in
+Specification A16 (spot taker comparison) was added to the same file after the decision to
+download Binance spot minute klines (20:36:37Z), before the download and any computation.
+Reads existing predictions (runs/orderflow/pred2_*), the local USD-M minute parquet files, the
+local spot minute CSV files and (A16) the spot minute parquet files from
+experiments/spot_minute_data.py; trains nothing, downloads nothing, uses no data after 2026-08-31.
+Specifications A18-A21 (third referee round: ELO bucket VPIN on spot, accuracy on spot, a normal
+whole-bar row for Table 2, previous-day universe) were written before any computation in
 [internal review document, not included] (22:14:54Z).
-Writes runs/orderflow/report4.json.  Usage: python3 -m orderflow.report4 [A9 A10 ... A16 A18 A19 A20 A21]"""
+Writes runs/orderflow/report4.json.
+Usage: python3 -m orderflow.report4 [A9 A10 ... A16 A18 A19 A20 A21]"""
 
 from __future__ import annotations
 
@@ -17,8 +18,12 @@ import glob
 import json
 import os
 import sys
+from collections.abc import Iterator, Sequence
+from pathlib import Path
+from typing import Any, Literal, cast, overload
 
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 from scipy import stats as sps
 
@@ -28,16 +33,16 @@ from orderflow.report2 import MIN_DAYS, VPIN_SET
 from orderflow.report3 import EASLEY_COINS, EASLEY_END, _boot_ci, load
 from orderflow.run import OUT
 
-REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SPOT_DIR = os.path.join(REPO, "data", "spot")
-SPOT_UTC_SHIFT = pd.Timedelta(
-    0
-)  # spot CSV timestamps are UTC: at zero shift every close matches the archive spot
-# klines (checked 2026-12-02 for BTC, March 2021); the first row 2020-12-31 16:00 is midnight UTC+8. The first
-# A9 run (20:14Z) wrongly added 8 hours; corrected and rerun.
-SPOT_PQ_DIR = os.path.join(
-    REPO, "data", "minute_spot", "parquet"
-)  # A16: archive spot klines with taker volume
+# Repository root. Kept as os.path, as orderflow.bars.ROOT: abspath (unlike Path.resolve) leaves
+# symlinks in the path unresolved.
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # noqa: PTH100, PTH120
+SPOT_DIR = str(Path(REPO) / "data" / "spot")
+# Spot CSV timestamps are UTC: at zero shift every close matches the archive spot klines (checked
+# 2026-12-02 for BTC, March 2021); the first row 2020-12-31 16:00 is midnight UTC+8. The first A9
+# run (20:14Z) wrongly added 8 hours; corrected and rerun.
+SPOT_UTC_SHIFT = pd.Timedelta(0)
+# A16: archive spot klines with taker volume (str, as ob.load_minutes takes pq_dir: str)
+SPOT_PQ_DIR = str(Path(REPO) / "data" / "minute_spot" / "parquet")
 EASLEY_TABLE1_AMIHUD_50 = {
     "BTCUSDT": 4.28419e-10,
     "ETHUSDT": 1.19623e-09,
@@ -55,9 +60,10 @@ EASLEY_TABLE1_VPIN = {
 MECH_SET = ["y", "M4_bvc_t", "M5_bvc_cal", "M10_bvc1m", "M12_bvc1m_cal", "M15_gbm_bvc1m"]
 
 
-# ---------------------------------------------------------------- A9: Easley-style one-minute VPIN, second version
-def _archive_minutes(c, pq_dir, start=None):
-    files = sorted(glob.glob(os.path.join(pq_dir, c, "*.parquet")))
+# ------------------------------------------------- A9: Easley-style one-minute VPIN, second version
+def _archive_minutes(c: str, pq_dir: str, start: str | None = None) -> pd.DataFrame:
+    # glob.glob kept: unlike Path.glob it skips dotfiles (e.g. macOS "._*.parquet" metadata files)
+    files = sorted(glob.glob(os.path.join(pq_dir, c, "*.parquet")))  # noqa: PTH118, PTH207
     m = pd.concat(
         [
             pd.read_parquet(
@@ -67,31 +73,41 @@ def _archive_minutes(c, pq_dir, start=None):
         ]
     )
     m = m.drop_duplicates("open_time").set_index("open_time").sort_index()
-    if m.index.tz is not None:
-        m.index = m.index.tz_localize(None)
+    if cast(pd.DatetimeIndex, m.index).tz is not None:
+        m.index = cast(pd.DatetimeIndex, m.index).tz_localize(None)
     m = m.loc[start:EASLEY_END].astype(float)
     return m[m["volume"] > 0]
 
 
-def _perp(c):
+def _perp(c: str) -> pd.DataFrame:
     return _archive_minutes(c, ob.PQ_DIR)
 
 
-def _spot(c):
-    s = pd.read_csv(os.path.join(SPOT_DIR, f"{c}.csv"), parse_dates=["timestamp"])
+def _spot(c: str) -> pd.DataFrame:
+    s = pd.read_csv(Path(SPOT_DIR) / f"{c}.csv", parse_dates=["timestamp"])
     s["timestamp"] = s["timestamp"] + SPOT_UTC_SHIFT
     s = s.set_index("timestamp").sort_index()
     s = s[~s.index.duplicated()].loc["2021-01-01":EASLEY_END].astype(float)
     return s[s["volume"] > 0]
 
 
-def _amihud(m):
+def _amihud(m: pd.DataFrame) -> float:
     r = (m["close"].diff() / m["close"].shift(1)).abs()
     a = (r / (m["volume"] * m["close"])).replace([np.inf, -np.inf], np.nan)
     return float(a.mean())
 
 
-def _easley_one(m, W, sigma, with_true, return_bar=False):
+@overload
+def _easley_one(
+    m: pd.DataFrame, W: int, sigma: str, with_true: bool, return_bar: Literal[False] = ...
+) -> dict[str, Any]: ...
+@overload
+def _easley_one(
+    m: pd.DataFrame, W: int, sigma: str, with_true: bool, return_bar: Literal[True]
+) -> tuple[dict[str, Any], dict[str, pd.Series]]: ...
+def _easley_one(
+    m: pd.DataFrame, W: int, sigma: str, with_true: bool, return_bar: bool = False
+) -> dict[str, Any] | tuple[dict[str, Any], dict[str, pd.Series]]:
     dp = m["close"].diff()
     sig = (
         dp.rolling(W).std() if sigma == "win" else dp.rolling(1440, min_periods=720).std().shift(1)
@@ -110,7 +126,7 @@ def _easley_one(m, W, sigma, with_true, return_bar=False):
     net = {k: ((2 * s - 1) * v).rolling(W).sum().abs() / v.rolling(W).sum() for k, s in sh.items()}
     common = bar["normal"].dropna().index
     nono = common[::W]
-    r = {"n_minutes": len(z), "start": str(z.index[0]), "end": str(z.index[-1])}
+    r: dict[str, Any] = {"n_minutes": len(z), "start": str(z.index[0]), "end": str(z.index[-1])}
     for k in sh:
         r[f"level_{k}"] = float(bar[k].loc[common].mean())
         r[f"net_level_{k}"] = float(net[k].loc[nono].mean())
@@ -130,11 +146,11 @@ def _easley_one(m, W, sigma, with_true, return_bar=False):
     return (r, bar) if return_bar else r
 
 
-def a9_easley2():
+def a9_easley2() -> dict[str, Any]:
     out = {}
     for c in EASLEY_COINS:
         p, s = _perp(c), _spot(c)
-        o = {
+        o: dict[str, Any] = {
             "amihud_perp": _amihud(p),
             "amihud_spot": _amihud(s),
             "amihud_table1_50": EASLEY_TABLE1_AMIHUD_50[c],
@@ -155,8 +171,8 @@ def a9_easley2():
     return out
 
 
-# ---------------------------------------------------------------- A16: spot taker comparison (archive spot klines)
-def _spot_consistency(new, c):
+# ------------------------------------------------- A16: spot taker comparison (archive spot klines)
+def _spot_consistency(new: pd.DataFrame, c: str) -> dict[str, Any]:
     old = _spot(c)
     common = new.index.intersection(old.index)
     rc = (new.loc[common, "close"] / old.loc[common, "close"] - 1).abs()
@@ -171,11 +187,11 @@ def _spot_consistency(new, c):
     }
 
 
-def a16_spot_taker():
+def a16_spot_taker() -> dict[str, Any]:
     out = {}
     for c in EASLEY_COINS:
         s, p = _archive_minutes(c, SPOT_PQ_DIR, "2021-01-01"), _perp(c)
-        o = {
+        o: dict[str, Any] = {
             "consistency_with_csv": _spot_consistency(s, c),
             "minutes_taker_gt_volume": int((s["taker_buy_volume"] > s["volume"]).sum()),
             "amihud_spot_archive": _amihud(s),
@@ -209,25 +225,25 @@ def a16_spot_taker():
     return out
 
 
-# ---------------------------------------------------------------- A10: cross-coin intervals, no-split VPIN
-def a10_nosplit_cross():
-    d = pd.read_csv(os.path.join(OUT, "vpin2_by_symbol.csv")).set_index("symbol")
+# ------------------------------------------------- A10: cross-coin intervals, no-split VPIN
+def a10_nosplit_cross() -> dict[str, Any]:
+    d = pd.read_csv(Path(OUT) / "vpin2_by_symbol.csv").set_index("symbol")
     lev_y = d["level_y"].to_numpy()
     idx = np.arange(len(d))
-    out = {"n_symbols": len(d)}
+    out: dict[str, Any] = {"n_symbols": len(d)}
     for m in [c[len("level_") :] for c in d.columns if c.startswith("level_") and c != "level_y"]:
         lev = d[f"level_{m}"].to_numpy()
         out[m] = {
             "cross_symbol_level_corr": float(np.corrcoef(lev, lev_y)[0, 1]),
             "cross_symbol_level_corr_ci95": _boot_ci(
-                idx, lambda k: np.corrcoef(lev[k], lev_y[k])[0, 1]
+                idx, lambda k, lev=lev: np.corrcoef(lev[k], lev_y[k])[0, 1]
             ),
         }
     return out
 
 
-# ---------------------------------------------------------------- A11: dispersion by relative volume
-def a11_volume_deciles(preds):
+# ------------------------------------------------- A11: dispersion by relative volume
+def a11_volume_deciles(preds: dict[str, pd.DataFrame]) -> dict[str, Any]:
     est = ["M4_bvc_t", "M5_bvc_cal", "M10_bvc1m", "M12_bvc1m_cal", "M15_gbm_bvc1m"]
     out = {}
     for rule in ("5min", "1h"):
@@ -252,8 +268,8 @@ def a11_volume_deciles(preds):
     return out
 
 
-# ---------------------------------------------------------------- A12: one-minute granularity, equal buckets
-def _a1_rows(g5):
+# ------------------------------------------------- A12: one-minute granularity, equal buckets
+def _a1_rows(g5: pd.DataFrame) -> Iterator[tuple[str, pd.DataFrame]]:
     days = g5.groupby("symbol")["date"].nunique()
     for s, x in g5.groupby("symbol"):
         if days[s] < MIN_DAYS:
@@ -262,10 +278,10 @@ def _a1_rows(g5):
         x = x[x["bucket"].notna() & (x["bucket"] > 0)]
         if len(x) < 2000:
             continue
-        yield s, x
+        yield cast(str, s), x
 
 
-def _stats(roll, keys, prefix=""):
+def _stats(roll: pd.DataFrame, keys: Sequence[str], prefix: str = "") -> dict[str, float]:
     t, vc = roll["y"], roll["vc"]
     resid_t = t - np.polyval(np.polyfit(vc, t, 1), vc)
     r = {f"{prefix}corr_vc_true": float(t.corr(vc)), f"{prefix}level_y": float(t.mean())}
@@ -279,10 +295,10 @@ def _stats(roll, keys, prefix=""):
     return r
 
 
-def _summarise(d, keys, prefix=""):
+def _summarise(d: pd.DataFrame, keys: Sequence[str], prefix: str = "") -> dict[str, Any]:
     lev_y = d[f"{prefix}level_y"].to_numpy()
     idx = np.arange(len(d))
-    out = {
+    out: dict[str, Any] = {
         "n_symbols": len(d),
         "corr_vc_true_mean": float(d[f"{prefix}corr_vc_true"].mean()),
         "true_level_mean": float(lev_y.mean()),
@@ -294,24 +310,24 @@ def _summarise(d, keys, prefix=""):
         out[m]["pcorr_ci95"] = _boot_ci(d[f"{prefix}pcorr_{m}"].to_numpy(), np.nanmean)
         out[m]["cross_symbol_level_corr"] = float(np.corrcoef(lev, lev_y)[0, 1])
         out[m]["cross_symbol_level_corr_ci95"] = _boot_ci(
-            idx, lambda k: np.corrcoef(lev[k], lev_y[k])[0, 1]
+            idx, lambda k, lev=lev: np.corrcoef(lev[k], lev_y[k])[0, 1]
         )
     return out
 
 
-def a12_one_minute(g5):
-    rows = []
+def a12_one_minute(g5: pd.DataFrame) -> dict[str, Any]:
+    rows: list[dict[str, Any]] = []
     for s, x in _a1_rows(g5):
         bucket5 = x["bucket"]
         m = ob.load_minutes(s)
         m = m.loc[x.index.min() - pd.Timedelta(days=2) : x.index.max() + pd.Timedelta(minutes=5)]
         mf = ob.minute_features(m)
-        bar = mf.index.floor("5min")
+        bar = cast(pd.DatetimeIndex, mf.index).floor("5min")
         keep = (
             bar.isin(bucket5.index) & (m["volume"] > 0).to_numpy() & mf["bvc_t"].notna().to_numpy()
         )
         mm, ff = m[keep], mf[keep]
-        bsize = bucket5.reindex(ff.index.floor("5min")).to_numpy()
+        bsize = bucket5.reindex(cast(pd.DatetimeIndex, ff.index).floor("5min")).to_numpy()
         sh = {
             "y": (mm["taker_buy_volume"] / mm["volume"]).clip(0.0, 1.0).to_numpy(),
             "bvc_t": ff["bvc_t"].to_numpy(),
@@ -320,7 +336,7 @@ def a12_one_minute(g5):
         roll, bucket = ds.vpin_equal(mm["volume"].to_numpy(), sh, bsize)
         if len(roll) < 100:
             continue
-        r = {
+        r: dict[str, Any] = {
             "symbol": s,
             "n_minutes": len(mm),
             "n_buckets": len(bucket),
@@ -330,27 +346,27 @@ def a12_one_minute(g5):
         rows.append(r)
         print("A12", s, round(r["corr_vc_bvc_t"], 3), round(r["pcorr_bvc_t"], 3), flush=True)
     d = pd.DataFrame(rows).set_index("symbol")
-    d.to_csv(os.path.join(OUT, "vpin4_1min_by_symbol.csv"))
+    d.to_csv(Path(OUT) / "vpin4_1min_by_symbol.csv")
     out = _summarise(d, ["bvc_t", "bvc_n"])
     out["min_minute_volume_share"] = float(d["minute_volume_share"].min())
     return out
 
 
-# ---------------------------------------------------------------- A13: per-coin calibration slopes
-def a13_percoin(preds):
+# ------------------------------------------------- A13: per-coin calibration slopes
+def a13_percoin(preds: dict[str, pd.DataFrame]) -> dict[str, Any]:
     out = {}
     for rule in ("5min", "1h"):
         g = preds[rule]
         g = g[(g["set"] == "main") & g["M10_bvc1m"].notna()]
         days = g.groupby("symbol")["date"].nunique()
-        sl, r2 = [], []
+        sl_list, r2_list = [], []
         for s, x in g.groupby("symbol"):
             if days[s] < MIN_DAYS:
                 continue
             e, y = x["M10_bvc1m"].to_numpy(), x["y"].to_numpy()
-            sl.append(np.cov(e, y)[0, 1] / np.var(e, ddof=1))
-            r2.append(1 - np.mean((e - y) ** 2) / np.var(y))
-        sl, r2 = np.array(sl), np.array(r2)
+            sl_list.append(np.cov(e, y)[0, 1] / np.var(e, ddof=1))
+            r2_list.append(1 - np.mean((e - y) ** 2) / np.var(y))
+        sl, r2 = np.array(sl_list), np.array(r2_list)
         out[rule] = {
             "n_symbols": len(sl),
             "slope_median": float(np.median(sl)),
@@ -363,11 +379,11 @@ def a13_percoin(preds):
     return out
 
 
-# ---------------------------------------------------------------- A14, A15: log partial correlation, gap reset
-def a14_a15(g5):
+# ------------------------------------------------- A14, A15: log partial correlation, gap reset
+def a14_a15(g5: pd.DataFrame) -> dict[str, Any]:
     rng = np.random.default_rng(0)  # same permutations as report3.a1_vpin_equal
-    keys = MECH_SET[1:] + ["plc_y", "plc_M4"]
-    rows = []
+    keys = [*MECH_SET[1:], "plc_y", "plc_M4"]
+    rows: list[dict[str, Any]] = []
     for s, x in _a1_rows(g5):
         sh = {m: x[m].to_numpy() for m in VPIN_SET}
         sh["plc_y"] = rng.permutation(sh["y"])
@@ -375,18 +391,17 @@ def a14_a15(g5):
         sh["plc_M4"] = rng.permutation(sh["M4_bvc_t"])
         dates = x["date"].to_numpy()
         ud = np.unique(dates)
-        perm = dict(zip(ud, rng.permutation(ud)))
-        _ = np.argsort(
-            np.array([perm[d] for d in dates]), kind="stable"
-        )  # keeps the RNG stream aligned with A1
-        sh = {k: sh[k] for k in ["y"] + keys}
+        perm = dict(zip(ud, rng.permutation(ud), strict=True))
+        # keeps the RNG stream aligned with A1
+        _ = np.argsort(np.array([perm[d] for d in dates]), kind="stable")
+        sh = {k: sh[k] for k in ["y", *keys]}
         vol, bsz = x["volume"].to_numpy(), x["bucket"].to_numpy()
         roll, _b = ds.vpin_equal(vol, sh, bsz)
         if len(roll) < 100:
             continue
-        r = {"symbol": s}
+        r: dict[str, Any] = {"symbol": s}
         r.update(_stats(roll, keys))  # reproduces A1 (check)
-        lr = roll[(roll[["y", "vc"] + keys] > 0).all(axis=1)]
+        lr = roll[(roll[["y", "vc", *keys]] > 0).all(axis=1)]
         lt, lvc = np.log(lr["y"]), np.log(lr["vc"])
         res_t = lt - np.polyval(np.polyfit(lvc, lt, 1), lvc)
         for m in keys:
@@ -395,7 +410,7 @@ def a14_a15(g5):
             r[f"logpcorr_{m}"] = float(np.corrcoef(res_t, res_e)[0, 1])
         dd = pd.to_datetime(pd.Series(dates)).diff().dt.days.fillna(0).to_numpy()
         seg = np.cumsum(dd > 1)
-        parts = []
+        parts: list[pd.DataFrame] = []
         for k in np.unique(seg):
             w = seg == k
             if w.sum() < 200:
@@ -410,7 +425,7 @@ def a14_a15(g5):
                 r["n_segments"] = len(parts)
         rows.append(r)
     d = pd.DataFrame(rows).set_index("symbol")
-    out = {"A1_check": _summarise(d, keys)}
+    out: dict[str, Any] = {"A1_check": _summarise(d, keys)}
     out["A14_log_pcorr"] = {
         m: {
             "mean": float(d[f"logpcorr_{m}"].mean()),
@@ -424,8 +439,8 @@ def a14_a15(g5):
     return out
 
 
-# ---------------------------------------------------------------- A18: ELO (2012) bucket VPIN on spot
-def _bucket_end_index(volume, bucket_size):
+# ------------------------------------------------- A18: ELO (2012) bucket VPIN on spot
+def _bucket_end_index(volume: npt.ArrayLike, bucket_size: npt.ArrayLike) -> npt.NDArray[np.intp]:
     """Position of the bar that completes each equal-volume bucket of downstream.equal_buckets."""
     C = np.cumsum(np.asarray(volume, dtype=float) / np.asarray(bucket_size, dtype=float))
     K = int(np.floor(C[-1] + 1e-12))
@@ -434,7 +449,7 @@ def _bucket_end_index(volume, bucket_size):
     )
 
 
-def a18_spot_bucket_vpin():
+def a18_spot_bucket_vpin() -> dict[str, Any]:
     out = {}
     for c in EASLEY_COINS:
         m = _archive_minutes(c, SPOT_PQ_DIR, "2021-01-01")
@@ -442,7 +457,9 @@ def a18_spot_bucket_vpin():
         z_prev = dp / dp.rolling(1440, min_periods=720).std().shift(1)
         z_full = dp / dp.std()
         adv = m["volume"].resample("D").sum().rolling(30, min_periods=15).mean().shift(1)
-        adv_m = pd.Series(adv.reindex(m.index.floor("D")).to_numpy(), index=m.index)
+        adv_m = pd.Series(
+            adv.reindex(cast(pd.DatetimeIndex, m.index).floor("D")).to_numpy(), index=m.index
+        )
         ok = np.isfinite(z_prev) & np.isfinite(z_full) & np.isfinite(adv_m) & (adv_m > 0)
         mm, zp, zf, a = m[ok], z_prev[ok].to_numpy(), z_full[ok].to_numpy(), adv_m[ok].to_numpy()
         vol = mm["volume"].to_numpy()
@@ -454,10 +471,11 @@ def a18_spot_bucket_vpin():
         }
         size = a / ds.VPIN_BUCKETS
         roll, b = ds.vpin_equal(vol, sh, size)
-        dates = mm.index[_bucket_end_index(vol, size)][roll.index].floor("D")
+        end_times = mm.index[_bucket_end_index(vol, size)][roll.index]
+        dates = cast(pd.DatetimeIndex, end_times).floor("D")
         nono = roll.iloc[:: ds.VPIN_BUCKETS]
         daily = roll.groupby(np.asarray(dates)).mean()
-        o = {
+        o: dict[str, Any] = {
             "n_minutes": len(mm),
             "n_buckets": len(b),
             "start": str(mm.index[0]),
@@ -482,7 +500,7 @@ def a18_spot_bucket_vpin():
     return out
 
 
-# ---------------------------------------------------------------- A19: accuracy on spot (nothing fitted on spot)
+# ------------------------------------------------- A19: accuracy on spot (nothing fitted on spot)
 A19_KEYS = [
     "M0b_median",
     "M0_const",
@@ -496,7 +514,9 @@ A19_KEYS = [
 ]
 
 
-def _a19_frame(minutes, symbol, t1, t2):
+def _a19_frame(
+    minutes: pd.DataFrame, symbol: str, t1: dict[str, Any], t2: dict[str, Any]
+) -> dict[str, pd.DataFrame]:
     from orderflow import estimators as est
 
     mf = ob.minute_features(minutes)
@@ -529,19 +549,18 @@ def _a19_frame(minutes, symbol, t1, t2):
     return res
 
 
-def a19_spot_accuracy(check_coin="NEARUSDT"):
+def a19_spot_accuracy(check_coin: str = "NEARUSDT") -> dict[str, Any]:
     from orderflow.report2 import metric_row
 
-    t1 = json.load(open(os.path.join(OUT, "train_log.json")))
-    t2 = json.load(open(os.path.join(OUT, "train2_log.json")))
-    out = {}
+    t1: dict[str, Any] = json.loads((Path(OUT) / "train_log.json").read_text())
+    t2: dict[str, Any] = json.loads((Path(OUT) / "train2_log.json").read_text())
+    out: dict[str, Any] = {}
     # pipeline check: the same code on one perpetual test coin must reproduce its stored predictions
     perp = _a19_frame(ob.load_minutes(check_coin), check_coin, t1, t2)
     chk = {}
     for rule in ob.RULES:
-        p = pd.read_parquet(
-            os.path.join(OUT, f"pred2_{rule}", f"{check_coin}.parquet")
-        )  # index: open_time
+        # index: open_time
+        p = pd.read_parquet(Path(OUT) / f"pred2_{rule}" / f"{check_coin}.parquet")
         q = perp[rule].loc[p.index]
         chk[rule] = {
             k: float(np.nanmax(np.abs(q[k].to_numpy(float) - p[k].to_numpy(float))))
@@ -558,21 +577,21 @@ def a19_spot_accuracy(check_coin="NEARUSDT"):
         chk[rule]["n_rows"] = len(p)
     out["perp_reproduction_check"] = {"coin": check_coin, **chk}
     print("A19 check", check_coin, chk, flush=True)
-    pooled = {rule: [] for rule in ob.RULES}
+    pooled: dict[str, list[pd.DataFrame]] = {rule: [] for rule in ob.RULES}
     for c in EASLEY_COINS:
         m = ob.load_minutes(c, SPOT_PQ_DIR).loc["2021-01-01":EASLEY_END]
         for rule, d in _a19_frame(m, c, t1, t2).items():
             pooled[rule].append(d)
     for rule in ob.RULES:
         g = pd.concat(pooled[rule])
-        o = {
+        o: dict[str, Any] = {
             "n_bars": len(g),
             "sd_y": float(g["y"].std(ddof=0)),
             "pooled": {k: metric_row(g, k) for k in A19_KEYS},
         }
         o["by_coin_r2"] = {
             k: {
-                c: float(1 - ((x[k] - x["y"]) ** 2).mean() / x["y"].var(ddof=0))
+                c: float(1 - ((x[k] - x["y"]) ** 2).mean() / cast(float, x["y"].var(ddof=0)))
                 for c, x in g.groupby("symbol")
             }
             for k in ("M4_bvc_t", "M10_bvc1m", "M12_bvc1m_cal")
@@ -591,12 +610,12 @@ def a19_spot_accuracy(check_coin="NEARUSDT"):
     return out
 
 
-# ---------------------------------------------------------------- A20: Table 2 with normal whole-bar BVC
-def a20_normal_row(g5):
+# ------------------------------------------------- A20: Table 2 with normal whole-bar BVC
+def a20_normal_row(g5: pd.DataFrame) -> dict[str, Any]:
     keys = ["M3_bvc_normal", "M4_bvc_t"]
-    rows = []
+    rows: list[dict[str, Any]] = []
     for s, x in _a1_rows(g5):
-        sh = {m: x[m].to_numpy() for m in ["y"] + keys}
+        sh = {m: x[m].to_numpy() for m in ["y", *keys]}
         roll, _b = ds.vpin_equal(x["volume"].to_numpy(), sh, x["bucket"].to_numpy())
         if len(roll) < 100:
             continue
@@ -608,8 +627,8 @@ def a20_normal_row(g5):
     return out
 
 
-# ---------------------------------------------------------------- A21: universe membership of the previous day
-def a21_prev_day_universe():
+# ------------------------------------------------- A21: universe membership of the previous day
+def a21_prev_day_universe() -> dict[str, Any]:
     from selectivity.data import load_membership
 
     member = load_membership()
@@ -620,7 +639,7 @@ def a21_prev_day_universe():
         "C1": ("M12_bvc1m_cal", "M5_bvc_cal"),
         "C4": ("M15_gbm_bvc1m", "M12_bvc1m_cal"),
     }
-    cols = ["date", "symbol", "y", "set"] + sorted({k for p in pairs.values() for k in p})
+    cols = ["date", "symbol", "y", "set", *sorted({k for p in pairs.values() for k in p})]
     out = {}
     for rule in ob.RULES:
         g = load(rule, cols)
@@ -630,7 +649,7 @@ def a21_prev_day_universe():
             .fillna(False)
             .to_numpy(bool)
         )
-        o = {"n_rows": len(g), "share_kept": float(keep.mean())}
+        o: dict[str, Any] = {"n_rows": len(g), "share_kept": float(keep.mean())}
         for name, (a, b) in pairs.items():
             ea, eb = (g[a] - g["y"]).abs().to_numpy(float), (g[b] - g["y"]).abs().to_numpy(float)
             o[name] = {
@@ -642,12 +661,12 @@ def a21_prev_day_universe():
     return out
 
 
-def main(parts):
-    path = os.path.join(OUT, "report4.json")
-    res = json.load(open(path)) if os.path.exists(path) else {}
-    preds = {}
+def main(parts: list[str]) -> None:
+    path = Path(OUT) / "report4.json"
+    res: dict[str, Any] = json.loads(path.read_text()) if path.exists() else {}
+    preds: dict[str, pd.DataFrame] = {}
     if any(p in parts for p in ("A11", "A12", "A13", "A14")):
-        cols = ["open_time", "date", "symbol", "y", "volume", "set", "bucket"] + VPIN_SET[1:]
+        cols = ["open_time", "date", "symbol", "y", "volume", "set", "bucket", *VPIN_SET[1:]]
         for rule in ("5min", "1h"):
             p = load(rule)
             if "open_time" not in p.columns:
@@ -680,7 +699,8 @@ def main(parts):
         res["A20_normal_row"] = a20_normal_row(g[g["set"] == "main"])
     if "A21" in parts:
         res["A21_prev_day_universe"] = a21_prev_day_universe()
-    json.dump(res, open(path, "w"), indent=1)
+    with path.open("w") as fh:
+        json.dump(res, fh, indent=1)
     print("written", path, sorted(res))
 
 

@@ -1,8 +1,9 @@
 """Analyses for the revision of the FRL draft after the referee report of 2026-12-02 (plan:
-ideas/06-orderflow-from-klines/REFEREE_RESPONSE_DRAFT_2026-12-02.md, written before these computations).
-A1 equal-volume-bucket VPIN, A2 Easley et al. style one-minute VPIN, A4 development-coin sample, A5 daily
-order imbalance, A6 signed relative volume regression, A7 ground-truth checks and sensitivity, A8 share of
-days with a negative loss differential. Reads predictions and minute klines only; trains nothing.
+ideas/06-orderflow-from-klines/REFEREE_RESPONSE_DRAFT_2026-12-02.md, written before these
+computations). A1 equal-volume-bucket VPIN, A2 Easley et al. style one-minute VPIN, A4
+development-coin sample, A5 daily order imbalance, A6 signed relative volume regression, A7
+ground-truth checks and sensitivity, A8 share of days with a negative loss differential. Reads
+predictions and minute klines only; trains nothing.
 
     python3 -m orderflow.report3            # all parts, writes runs/orderflow/report3.json
 """
@@ -13,8 +14,12 @@ import glob
 import json
 import os
 import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 from scipy import stats as sps
 
@@ -63,23 +68,24 @@ EASLEY_END = "2023-07-31 23:59"
 BOOT = 1000
 
 
-def load(rule, cols=None):
-    files = sorted(glob.glob(os.path.join(OUT, f"pred2_{rule}", "*.parquet")))
+def load(rule: str, cols: list[str] | None = None) -> pd.DataFrame:
+    # glob.glob kept: unlike Path.glob it skips dotfiles (e.g. macOS "._*.parquet" metadata files)
+    files = sorted(glob.glob(os.path.join(OUT, f"pred2_{rule}", "*.parquet")))  # noqa: PTH118, PTH207
     return pd.concat([pd.read_parquet(f, columns=cols) for f in files])
 
 
-def _boot_ci(values: np.ndarray, stat, seed=0):
+def _boot_ci(values: npt.NDArray[Any], stat: Callable[..., Any], seed: int = 0) -> list[float]:
     rng = np.random.default_rng(seed)
     n = len(values)
     out = np.array([stat(values[rng.integers(0, n, n)]) for _ in range(BOOT)])
     return [float(np.nanpercentile(out, 2.5)), float(np.nanpercentile(out, 97.5))]
 
 
-def a1_vpin_equal(g):
+def a1_vpin_equal(g: pd.DataFrame) -> dict[str, Any]:
     """Same coins, rows and placebos as report2.vpin_analysis, with equal-volume buckets."""
     rng = np.random.default_rng(0)
     days = g.groupby("symbol")["date"].nunique()
-    rows = []
+    rows: list[dict[str, Any]] = []
     for s, x in g.groupby("symbol"):
         if days[s] < MIN_DAYS:
             continue
@@ -93,13 +99,13 @@ def a1_vpin_equal(g):
         sh["plc_M4"] = rng.permutation(sh["M4_bvc_t"])
         dates = x["date"].to_numpy()
         ud = np.unique(dates)
-        perm = dict(zip(ud, rng.permutation(ud)))
+        perm = dict(zip(ud, rng.permutation(ud), strict=True))
         order = np.argsort(np.array([perm[d] for d in dates]), kind="stable")
         sh["plc_y_day"] = sh["y"][order]
         roll, bucket = ds.vpin_equal(x["volume"].to_numpy(), sh, x["bucket"].to_numpy())
         if len(roll) < 100:
             continue
-        r = {"symbol": s, "n_buckets": len(bucket)}
+        r: dict[str, Any] = {"symbol": s, "n_buckets": len(bucket)}
         t, vc = roll["y"], roll["vc"]
         resid_t = t - np.polyval(np.polyfit(vc, t, 1), vc)
         for m in sh:
@@ -117,16 +123,16 @@ def a1_vpin_equal(g):
         r["level_y"] = float(t.mean())
         rows.append(r)
     d = pd.DataFrame(rows).set_index("symbol")
-    d.to_csv(os.path.join(OUT, "vpin3_by_symbol.csv"))
-    out = {
+    d.to_csv(Path(OUT) / "vpin3_by_symbol.csv")
+    out: dict[str, Any] = {
         "n_symbols": len(d),
         "true_level_mean": float(d["level_y"].mean()),
         "corr_vc_true_mean": float(d["corr_vc_true"].mean()),
         "median_buckets": float(d["n_buckets"].median()),
     }
     lev_y = d["level_y"].to_numpy()
-    for m in VPIN_SET[1:] + ["plc_y", "plc_M9", "plc_M4", "plc_y_day"]:
-        o = {
+    for m in [*VPIN_SET[1:], "plc_y", "plc_M9", "plc_M4", "plc_y_day"]:
+        o: dict[str, Any] = {
             k: float(d[f"{k}_{m}"].mean())
             for k in ("corr", "pcorr", "corr_vc", "bias", "bucket_mae")
         }
@@ -137,7 +143,7 @@ def a1_vpin_equal(g):
         o["cross_symbol_level_corr"] = float(np.corrcoef(lev, lev_y)[0, 1])
         idx = np.arange(len(lev))
         o["cross_symbol_level_corr_ci95"] = _boot_ci(
-            idx, lambda k: np.corrcoef(lev[k], lev_y[k])[0, 1]
+            idx, lambda k, lev=lev: np.corrcoef(lev[k], lev_y[k])[0, 1]
         )
         o["pcorr_share_positive"] = float((d[f"pcorr_{m}"] > 0).mean())
         out[m] = o
@@ -150,17 +156,24 @@ def a1_vpin_equal(g):
     return out
 
 
-def a2_easley(sigma_windows=(1440, 60, 10080), W=(50, 100)):
-    """One-minute VPIN as defined in the working paper of Easley, O'Hara, Yang and Zhang (SSRN 4814346):
-    (1/W) sum |V_S - V_B| / V over the last W one-minute bars, V_B = V * Z(dp / sigma_dp)."""
-    out = {}
+def a2_easley(
+    sigma_windows: tuple[int, ...] = (1440, 60, 10080), W: tuple[int, ...] = (50, 100)
+) -> dict[str, Any]:
+    """One-minute VPIN as defined in the working paper of Easley, O'Hara, Yang and Zhang (SSRN
+    4814346): (1/W) sum |V_S - V_B| / V over the last W one-minute bars, V_B = V * Z(dp / sigma_dp).
+    """
+    out: dict[str, Any] = {}
     for c in EASLEY_COINS:
         m = ob.load_minutes(c)
         m = m.loc[:EASLEY_END]
         m = m[m["volume"] > 0]
         dp = m["close"].diff()
         y = (m["taker_buy_volume"] / m["volume"]).clip(0.0, 1.0)
-        res = {"start": str(m.index[0]), "end": str(m.index[-1]), "n_minutes": len(m)}
+        res: dict[str, Any] = {
+            "start": str(m.index[0]),
+            "end": str(m.index[-1]),
+            "n_minutes": len(m),
+        }
         imb_true = (2 * y - 1).abs()
         for sw in sigma_windows:
             sig = dp.rolling(sw, min_periods=sw // 2).std().shift(1)
@@ -194,7 +207,7 @@ def a2_easley(sigma_windows=(1440, 60, 10080), W=(50, 100)):
     return out
 
 
-def a4_dev(preds):
+def a4_dev(preds: dict[str, pd.DataFrame]) -> dict[str, Any]:
     out = {}
     for rule, p in preds.items():
         g = p[p["set"] == "dev"]
@@ -207,14 +220,16 @@ def a4_dev(preds):
     return out
 
 
-def a5_daily_oi(g):
+def a5_daily_oi(g: pd.DataFrame) -> dict[str, Any]:
     days = g.groupby("symbol")["date"].nunique()
     g = g[g["symbol"].isin(days[days >= MIN_DAYS].index)]
-    oi = {m: ds.daily_oi(g[m], g["volume"], g["date"], g["symbol"]) for m in ["y"] + OI_SET}
+    oi = {m: ds.daily_oi(g[m], g["volume"], g["date"], g["symbol"]) for m in ["y", *OI_SET]}
     d = pd.DataFrame(oi)
-    out = {}
+    out: dict[str, Any] = {}
     for m in OI_SET:
-        per = d.groupby(level="symbol").apply(lambda x: x["y"].corr(x[m]))
+        # B023: apply calls the lambda within this iteration (a default-argument binding of m
+        # defeats mypy's lambda inference against the pandas-stubs signature of apply)
+        per = d.groupby(level="symbol").apply(lambda x: x["y"].corr(x[m]))  # noqa: B023
         out[m] = {
             "within_coin_corr_mean": float(per.mean()),
             "within_coin_corr_median": float(per.median()),
@@ -224,14 +239,14 @@ def a5_daily_oi(g):
     return out
 
 
-def _vbar(g, rule):
+def _vbar(g: pd.DataFrame, rule: str) -> pd.Series:
     w = VBAR_WINDOW[rule]
     return g.groupby("symbol")["volume"].transform(
         lambda v: v.rolling(w, min_periods=w // 2).mean().shift(1)
     )
 
 
-def a6_signed_volume(preds):
+def a6_signed_volume(preds: dict[str, pd.DataFrame]) -> dict[str, Any]:
     out = {}
     for rule in ("5min", "1h"):
         g = preds[rule]
@@ -239,7 +254,7 @@ def a6_signed_volume(preds):
         rel = (g["volume"] / _vbar(g, rule)).to_numpy(float)
         z = g["z"].to_numpy(float).clip(-5, 5)
         ok = np.isfinite(rel) & np.isfinite(z)
-        fr = {"n": int(ok.sum())}
+        fr: dict[str, Any] = {"n": int(ok.sum())}
         for m in FLOW_SET:
             x = ((2 * g[m].to_numpy(float) - 1) * rel)[ok]
             A = np.column_stack([np.ones(ok.sum()), x])
@@ -250,8 +265,8 @@ def a6_signed_volume(preds):
     return out
 
 
-def a7_truth(preds):
-    out = {"bars": {}, "sensitivity": {}}
+def a7_truth(preds: dict[str, pd.DataFrame]) -> dict[str, Any]:
+    out: dict[str, Any] = {"bars": {}, "sensitivity": {}}
     for rule, p in preds.items():
         g = p[p["set"] == "main"]
         out["bars"][rule] = {
@@ -271,7 +286,7 @@ def a7_truth(preds):
         res = {}
         for name, mk in masks.items():
             h = g[mk]
-            r = {"n": int(mk.sum())}
+            r: dict[str, Any] = {"n": int(mk.sum())}
             for cname, a, b in (
                 ("C1", "M12_bvc1m_cal", "M5_bvc_cal"),
                 ("C4", "M15_gbm_bvc1m", "M12_bvc1m_cal"),
@@ -290,12 +305,14 @@ def a7_truth(preds):
     return out
 
 
-def a7_minutes():
-    """Minutes with taker-buy volume above volume (before clipping), test and development coins to 2026-08-31."""
+def a7_minutes() -> dict[str, int]:
+    """Minutes with taker-buy volume above volume (before clipping), test and development coins to
+    2026-08-31."""
     tot, bad, zero_vol = 0, 0, 0
     for c in sorted(set(test_coins()) | set(DEV)):
-        for f in sorted(glob.glob(os.path.join(ob.PQ_DIR, c, "*.parquet"))):
-            if os.path.basename(f)[:7] > "2026-08":
+        # glob.glob kept: unlike Path.glob it skips dotfiles (e.g. macOS "._*.parquet" files)
+        for f in sorted(glob.glob(os.path.join(ob.PQ_DIR, c, "*.parquet"))):  # noqa: PTH118, PTH207
+            if Path(f).name[:7] > "2026-08":
                 continue
             d = pd.read_parquet(f, columns=["volume", "taker_buy_volume"])
             tot += len(d)
@@ -304,7 +321,7 @@ def a7_minutes():
     return {"minutes": tot, "minutes_taker_gt_volume": bad, "minutes_zero_volume": zero_vol}
 
 
-def a8_negative_days(preds):
+def a8_negative_days(preds: dict[str, pd.DataFrame]) -> dict[str, Any]:
     out = {}
     for rule, p in preds.items():
         g = p[p["set"] == "main"]
@@ -324,13 +341,13 @@ def a8_negative_days(preds):
     return out
 
 
-def main(parts):
-    path = os.path.join(OUT, "report3.json")
-    res = json.load(open(path)) if os.path.exists(path) else {}
+def main(parts: list[str]) -> None:
+    path = Path(OUT) / "report3.json"
+    res: dict[str, Any] = json.loads(path.read_text()) if path.exists() else {}
     need_preds = any(p in parts for p in ("A1", "A4", "A5", "A6", "A7", "A8"))
-    preds = {}
+    preds: dict[str, pd.DataFrame] = {}
     if need_preds:
-        cols = ["open_time", "date", "symbol", "y", "volume", "set", "z", "bucket"] + KEY_ROWS
+        cols = ["open_time", "date", "symbol", "y", "volume", "set", "z", "bucket", *KEY_ROWS]
         for rule in ob.RULES:
             p = load(rule)
             p = p[[c for c in cols if c in p.columns]]
@@ -355,7 +372,8 @@ def main(parts):
         res["A7_minutes"] = a7_minutes()
     if "A8" in parts:
         res["A8_negative_days"] = a8_negative_days(preds)
-    json.dump(res, open(path, "w"), indent=1)
+    with path.open("w") as fh:
+        json.dump(res, fh, indent=1)
     print(
         json.dumps({k: (v if k != "A2_easley" else "...") for k, v in res.items()}, indent=1)[:4000]
     )

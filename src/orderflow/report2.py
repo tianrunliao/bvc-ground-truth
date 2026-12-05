@@ -6,6 +6,8 @@ from __future__ import annotations
 import glob
 import json
 import os
+from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -80,19 +82,16 @@ FLOW_SET = [
 MIN_DAYS = 30
 
 
-def load(rule):
-    return pd.concat(
-        [
-            pd.read_parquet(f)
-            for f in sorted(glob.glob(os.path.join(OUT, f"pred2_{rule}", "*.parquet")))
-        ]
-    )
+def load(rule: str) -> pd.DataFrame:
+    # glob.glob kept: unlike Path.glob it skips dotfiles (e.g. macOS "._*.parquet" metadata files)
+    pattern = os.path.join(OUT, f"pred2_{rule}", "*.parquet")  # noqa: PTH118
+    return pd.concat([pd.read_parquet(f) for f in sorted(glob.glob(pattern))])  # noqa: PTH207
 
 
-def metric_row(g, m):
+def metric_row(g: pd.DataFrame, m: str) -> dict[str, Any]:
     p, y = g[m].to_numpy(float), g["y"].to_numpy(float)
     mse = float(((p - y) ** 2).mean())
-    row = {
+    row: dict[str, Any] = {
         "mae": float(np.abs(p - y).mean()),
         "mse": mse,
         "r2": 1 - mse / float(y.var()),
@@ -107,7 +106,7 @@ def metric_row(g, m):
     return row
 
 
-def compare(g, a, b, long_symbols):
+def compare(g: pd.DataFrame, a: str, b: str, long_symbols: set[str]) -> dict[str, Any]:
     ea, eb = (g[a] - g["y"]).abs().to_numpy(), (g[b] - g["y"]).abs().to_numpy()
     r = ev.one_sided_less(ev.daily_differential(ea, eb, g["date"], g["symbol"]))
     lo, hi = ev.block_bootstrap_reduction(ea, eb, g["date"])
@@ -136,8 +135,8 @@ def compare(g, a, b, long_symbols):
     return r
 
 
-def main():
-    res = {
+def main() -> None:
+    res: dict[str, Any] = {
         "metrics": {},
         "comparisons": {},
         "seeds": {},
@@ -145,7 +144,7 @@ def main():
         "flow_return": {},
         "vpin": {},
     }
-    preds = {}
+    preds: dict[str, pd.DataFrame] = {}
     for rule in ob.RULES:
         p = load(rule)
         preds[rule] = p
@@ -176,7 +175,7 @@ def main():
                 g = main_[main_["full60"]] if full60 else main_
                 res["comparisons"][f"{name}_{rule}_{a}_vs_{b}"] = compare(g, a, b, long_symbols)
         # per-seed MAE of the networks (revision R3)
-        seeds = {}
+        seeds: dict[str, Any] = {}
         for col in ("M7_mlp", "M8_lstm", "M9_mamba", "M16_intra_lstm", "M17_intra_mamba"):
             sc = [c for c in p.columns if c.startswith(col + "_s")]
             if sc:
@@ -194,19 +193,20 @@ def main():
                 (main_["M15_gbm_bvc1m"] - main_["y"]).abs().mean()
             )
             res["seeds"][rule] = seeds
-        # scale arithmetic (revision R2): worse than a constant iff sd(est) > 2 rho sd(y) under squared error
+        # scale arithmetic (revision R2): worse than a constant iff sd(est) > 2 rho sd(y) under
+        # squared error
         y = main_["y"].to_numpy(float)
-        sc = {}
+        scale = {}
         for m in ("M4_bvc_t", "M10_bvc1m", "M5_bvc_cal", "M12_bvc1m_cal"):
             e = main_[m].to_numpy(float)
             rho = float(np.corrcoef(e, y)[0, 1])
-            sc[m] = {
+            scale[m] = {
                 "sd_est": float(e.std()),
                 "rho": rho,
                 "two_rho_sd_y": 2 * rho * float(y.std()),
                 "implied_slope": rho * float(y.std()) / float(e.std()),
             }
-        res["scale"][rule] = sc
+        res["scale"][rule] = scale
         # flow-return circularity (revision R6)
         if rule in NN_RULES:
             z = main_["z"].to_numpy(float)
@@ -223,14 +223,15 @@ def main():
                 }
             res["flow_return"][rule] = fr
     res["vpin"] = vpin_analysis(preds["5min"][preds["5min"]["set"] == "main"])
-    json.dump(res, open(os.path.join(OUT, "report2.json"), "w"), indent=1)
-    print(json.dumps({k: v for k, v in res["comparisons"].items()}, indent=0)[:3000])
+    with (Path(OUT) / "report2.json").open("w") as fh:
+        json.dump(res, fh, indent=1)
+    print(json.dumps(dict(res["comparisons"].items()), indent=0)[:3000])
 
 
-def vpin_analysis(g):
+def vpin_analysis(g: pd.DataFrame) -> dict[str, Any]:
     rng = np.random.default_rng(0)
     days = g.groupby("symbol")["date"].nunique()
-    rows, levels = [], []
+    rows: list[dict[str, Any]] = []
     for s, x in g.groupby("symbol"):
         if days[s] < MIN_DAYS:
             continue
@@ -244,14 +245,14 @@ def vpin_analysis(g):
         sh["plc_M4"] = rng.permutation(sh["M4_bvc_t"])
         dates = x["date"].to_numpy()
         ud = np.unique(dates)
-        perm = dict(zip(ud, rng.permutation(ud)))  # day blocks moved as a whole
+        perm = dict(zip(ud, rng.permutation(ud), strict=True))  # day blocks moved as a whole
         order = np.argsort(np.array([perm[d] for d in dates]), kind="stable")
         sh["plc_y_day"] = sh["y"][order]
         vol, bsize = x["volume"].to_numpy(), x["bucket"].to_numpy()
         roll, bucket = ds.vpin_detail(vol, sh, bsize)
         if len(roll) < 100:
             continue
-        r = {"symbol": s}
+        r: dict[str, Any] = {"symbol": s}
         t = roll["y"]
         resid_t = t - np.polyval(np.polyfit(roll["vc"], t, 1), roll["vc"])
         for m in sh:
@@ -269,7 +270,7 @@ def vpin_analysis(g):
         r["level_y"] = float(t.mean())
         # reset buckets at universe gaps (robustness, revision R5)
         seg = np.r_[0, np.cumsum(np.diff(dates.astype("datetime64[D]").astype(np.int64)) > 1)]
-        parts = []
+        parts: list[pd.DataFrame] = []
         for k in np.unique(seg):
             mk = seg == k
             if mk.sum() < 500:
@@ -283,12 +284,12 @@ def vpin_analysis(g):
                     r[f"corr_reset_{m}"] = pr["y"].corr(pr[m])
         rows.append(r)
     d = pd.DataFrame(rows).set_index("symbol")
-    out = {
+    out: dict[str, Any] = {
         "n_symbols": len(d),
         "true_level_mean": float(d["level_y"].mean()),
         "corr_vc_true_mean": float(d["corr_vc_true"].mean()),
     }
-    for m in VPIN_SET[1:] + ["plc_y", "plc_M9", "plc_M4", "plc_y_day"]:
+    for m in [*VPIN_SET[1:], "plc_y", "plc_M9", "plc_M4", "plc_y_day"]:
         o = {
             k: float(d[f"{k}_{m}"].mean())
             for k in ("corr", "corr_nonoverlap", "pcorr", "bias", "bucket_mae")
@@ -312,7 +313,7 @@ def vpin_analysis(g):
                 "share_positive": float((diff > 0).mean()),
                 "median": float(diff.median()),
             }
-    d.to_csv(os.path.join(OUT, "vpin2_by_symbol.csv"))
+    d.to_csv(Path(OUT) / "vpin2_by_symbol.csv")
     return out
 
 
