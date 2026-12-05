@@ -1,46 +1,43 @@
-"""Tables added for the Journal of Futures Markets version (long paper). Every cell is read from a result file
-(report2.json for the scale diagnostics, report5.json for the analyses of addendum B, report6.json for supplement C3/C4/C5, report7.json for supplement D,
-report8.json for the draw-averaged placebo rows of supplement E1).
-Tables main and vpin of the JFM version are the FRL tables (orderflow/frl_tables.py table1, table2) split into the rows
-kept in the main text and the sequence-model rows moved to the appendix (referee round 2, S5).
+"""Tables added for the Journal of Futures Markets version (long paper). Every cell is read from a
+result file (report2.json for the scale diagnostics, report5.json for the analyses of addendum B,
+report6.json for supplement C3/C4/C5, report7.json for supplement D, report8.json for the
+draw-averaged placebo rows of supplement E1).
+Tables main and vpin of the JFM version are the FRL tables (orderflow/frl_tables.py table1, table2)
+split into the rows kept in the main text and the sequence-model rows moved to the appendix (referee
+round 2, S5).
 Writes .tex row files into paper/tables/.
 Usage: python -m orderflow.jfm_tables [--check]   (--check renders to memory and compares)"""
 
 import json
-import os
 import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
 
 from orderflow import frl_tables as ft
 
-BASE = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-    "runs",
-    "orderflow",
-    "",
-)
-TAB = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "paper", "tables"
-)
+BASE = Path(__file__).resolve().parents[2] / "runs" / "orderflow"
+TAB = Path(__file__).resolve().parents[2] / "paper" / "tables"
 SCALES = ["5min", "15min", "1h", "1d"]
-OUT = {}
+OUT: dict[str, str] = {}
 EST6 = ["M0b_median", "M4_bvc_t", "M5_bvc_cal", "M10_bvc1m", "M12_bvc1m_cal", "M15_gbm_bvc1m"]
 
 
-def _w(name, rows):
+def _w(name: str, rows: list[str]) -> None:
     OUT[name] = "\n".join(rows) + "\n"
 
 
-def _r2(v):
+def _r2(v: float) -> str:
     return f"${v:.2f}$" if v < 0 else f"{v:.2f}"
 
 
-def _m(v, fmt="{:.1f}"):
+def _m(v: float, fmt: str = "{:.1f}") -> str:
     t = fmt.format(v)
     return f"${t}$" if t.startswith("-") else t
 
 
-def tab_scale():
-    S = json.load(open(BASE + "report2.json"))["scale"]
+def tab_scale() -> None:
+    S = json.loads((BASE / "report2.json").read_text())["scale"]
     sd_y = [S[k]["M4_bvc_t"]["two_rho_sd_y"] / (2 * S[k]["M4_bvc_t"]["rho"]) for k in SCALES]
     rows = ["True share & sd$(y)$ & " + " & ".join(f"{v:.3f}" for v in sd_y) + r" \\", r"\midrule"]
     for key, label in (
@@ -66,7 +63,7 @@ def tab_scale():
     _w("tab_scale.tex", rows)
 
 
-def tab_b0(R):
+def tab_b0(R: dict[str, Any]) -> None:
     B0 = R["B0"]
     rows = []
     for samp, lab in (
@@ -79,9 +76,11 @@ def tab_b0(R):
             name = lab if j == 0 else ""
             scl = {"5min": "5 min", "15min": "15 min", "1h": "1 hour", "1d": "1 day"}[sc]
             rows.append(
-                f"{name} & {scl} & {d['n_coins']} & {d['n_bars']:,} & {d['y_mean']:.3f} & {d['y_sd']:.3f} & "
+                f"{name} & {scl} & {d['n_coins']} & {d['n_bars']:,} & "
+                f"{d['y_mean']:.3f} & {d['y_sd']:.3f} & "
                 f"{d['y_q05']:.3f} & {d['y_q95']:.3f} & {d['median_trades_per_bar']:,.0f} & "
-                f"{d['median_quote_volume_per_bar_usdt'] / 1e6:.2f} & {100 * d['share_close_eq_open']:.1f} & "
+                f"{d['median_quote_volume_per_bar_usdt'] / 1e6:.2f} & "
+                f"{100 * d['share_close_eq_open']:.1f} & "
                 f"{d['median_abs_z']:.2f}" + r" \\"
             )
         if samp != "spot_five_coins":
@@ -89,7 +88,7 @@ def tab_b0(R):
     _w("tabB0_desc.tex", rows)
 
 
-def tab_b1(R):
+def tab_b1(R: dict[str, Any]) -> None:
     B1 = R["B1"]
     rows = []
     for key, lab in (
@@ -115,8 +114,8 @@ def tab_b1(R):
     )
     rows.append(r"\midrule")
     rows.append(
-        r"Cells (coins) & \multicolumn{2}{c}{"
-        + f"{B1['5min']['by_trades']['n_cells']:,} ({B1['5min']['by_trades']['n_coins_with_cells']})"
+        r"Cells (coins) & \multicolumn{2}{c}{" + f"{B1['5min']['by_trades']['n_cells']:,} "
+        f"({B1['5min']['by_trades']['n_coins_with_cells']})"
         + r"} & \multicolumn{2}{c}{"
         + f"{B1['1h']['by_trades']['n_cells']:,} ({B1['1h']['by_trades']['n_coins_with_cells']})"
         + r"} & \multicolumn{2}{c}{"
@@ -136,7 +135,7 @@ CMP = (
 )
 
 
-def tab_b2(R, kind="fe_dk", name="tabB2_moder.tex"):
+def tab_b2(R: dict[str, Any], kind: str = "fe_dk", name: str = "tabB2_moder.tex") -> None:
     B2 = R["B2"]
     rows = []
     for sc, lab in (("5min", "5-minute bars"), ("1h", "Hourly bars")):
@@ -159,11 +158,11 @@ def tab_b2(R, kind="fe_dk", name="tabB2_moder.tex"):
     _w(name, rows)
 
 
-def tab_b2_logratio():
-    """Supplement C4 (report6.json C4_logratio): comparison C-c with 100 times the coin-day log ratio of MAEs as the
-    dependent variable, coin fixed effects. Formerly the 'C-c, log MAE ratio' rows of tabB2_moder.tex; an appendix
-    table since referee round 2 (S5)."""
-    C4 = json.load(open(BASE + "report6.json"))["C4_logratio"]
+def tab_b2_logratio() -> None:
+    """Supplement C4 (report6.json C4_logratio): comparison C-c with 100 times the coin-day log
+    ratio of MAEs as the dependent variable, coin fixed effects. Formerly the 'C-c, log MAE ratio'
+    rows of tabB2_moder.tex; an appendix table since referee round 2 (S5)."""
+    C4 = json.loads((BASE / "report6.json").read_text())["C4_logratio"]
     rows = []
     for sc, lab in (("5min", "5-minute bars"), ("1h", "Hourly bars")):
         L = C4[sc]
@@ -188,40 +187,45 @@ SEQ1 = (
 SEQ2 = ("M9_mamba",)  # sequence-model row of frl_tables.ROWS2 (the shuffled-estimate placebo stays)
 
 
-def tab_main_vpin():
-    """Referee round 2 (S5): Tables main and vpin without the sequence-model rows, which go to appendix tables.
-    The rows are the lines rendered by frl_tables.table1 and table2 (one line per entry of ROWS1 and ROWS2), so cells and
-    formats are those of the FRL tables. Bold marks the best value per column in table1; no sequence-model cell is bold,
-    so the bold cells of the main table are also the best among the rows it keeps."""
+def tab_main_vpin() -> None:
+    """Referee round 2 (S5): Tables main and vpin without the sequence-model rows, which go to
+    appendix tables. The rows are the lines rendered by frl_tables.table1 and table2 (one line per
+    entry of ROWS1 and ROWS2), so cells and formats are those of the FRL tables. Bold marks the best
+    value per column in table1; no sequence-model cell is bold, so the bold cells of the main table
+    are also the best among the rows it keeps."""
     t1 = ft.table1().splitlines()
     assert len(t1) == len(ft.ROWS1)
-    seq = [l for l, r in zip(t1, ft.ROWS1) if r[0] in SEQ1]
-    assert len(seq) == len(SEQ1) and not any("\\textbf" in l for l in seq)
-    _w("tab_main_jfm.tex", [l for l, r in zip(t1, ft.ROWS1) if r[0] not in SEQ1])
+    seq = [line for line, r in zip(t1, ft.ROWS1, strict=True) if r[0] in SEQ1]
+    assert len(seq) == len(SEQ1) and not any("\\textbf" in line for line in seq)
+    _w("tab_main_jfm.tex", [line for line, r in zip(t1, ft.ROWS1, strict=True) if r[0] not in SEQ1])
     _w("tab_main_seq.tex", seq)
     t2 = ft.table2().splitlines()
     assert len(t2) == len(ft.ROWS2)
-    seq = [l for l, r in zip(t2, ft.ROWS2) if r is not None and r[0] in SEQ2]
+    seq = [line for line, r in zip(t2, ft.ROWS2, strict=True) if r is not None and r[0] in SEQ2]
     assert len(seq) == len(SEQ2)
     t2 = _vpin_placebo_draws(t2)
-    _w("tab_vpin_jfm.tex", [l for l, r in zip(t2, ft.ROWS2) if r is None or r[0] not in SEQ2])
+    _w(
+        "tab_vpin_jfm.tex",
+        [line for line, r in zip(t2, ft.ROWS2, strict=True) if r is None or r[0] not in SEQ2],
+    )
     _w("tab_vpin_seq.tex", seq)
 
 
 PLC2 = ("plc_M4", "plc_M9", "plc_y", "plc_y_day")
 
 
-def _e1():
-    return json.load(open(BASE + "report8.json"))["E1_placebo_draws"]["placebos"]
+def _e1() -> dict[str, Any]:
+    return json.loads((BASE / "report8.json").read_text())["E1_placebo_draws"]["placebos"]
 
 
-def _vpin_placebo_draws(t2):
-    """Referee round 4 (M1, S1), supplement E1 (report8.json E1_placebo_draws): the four placebo rows of Table vpin
-    show the draw-averaged values (per coin the mean over draws 1..100, then the coin mean; cross-coin: correlation of
-    the draw-averaged mean levels) of the raw within-coin correlation, the linear partial correlation and the split
-    cross-coin correlation, in the formats of frl_tables.table2. Concentration correlation and level bias were not
-    computed over draws (report8.json choices.E1.columns_not_computed), so those two cells keep the single draw of
-    seed 0 (report3.json A1_vpin_equal), as stated in the table note."""
+def _vpin_placebo_draws(t2: list[str]) -> list[str]:
+    """Referee round 4 (M1, S1), supplement E1 (report8.json E1_placebo_draws): the four placebo
+    rows of Table vpin show the draw-averaged values (per coin the mean over draws 1..100, then the
+    coin mean; cross-coin: correlation of the draw-averaged mean levels) of the raw within-coin
+    correlation, the linear partial correlation and the split cross-coin correlation, in the formats
+    of frl_tables.table2. Concentration correlation and level bias were not computed over draws
+    (report8.json choices.E1.columns_not_computed), so those two cells keep the single draw of seed
+    0 (report3.json A1_vpin_equal), as stated in the table note."""
     P, A = _e1(), ft.R3["A1_vpin_equal"]
     out = list(t2)
     for i, r in enumerate(ft.ROWS2):
@@ -255,7 +259,7 @@ GROUPS = (
 )
 
 
-def _hrow(lab, e, full=True):
+def _hrow(lab: str, e: dict[str, Any], full: bool = True) -> str:
     r2 = e["r2"]
     cells = [str(e["n_coins"])] + [
         _r2(r2[k]) for k in ("M4_bvc_t", "M5_bvc_cal", "M10_bvc1m", "M15_gbm_bvc1m")
@@ -269,7 +273,7 @@ def _hrow(lab, e, full=True):
     return lab + " & " + " & ".join(cells) + r" \\"
 
 
-def tab_b3(R, sc, name):
+def tab_b3(R: dict[str, Any], sc: str, name: str) -> None:
     res = R["B3"]["results"][sc]
     rows = [_hrow("All test coins", res["all_test"]), r"\midrule"]
     for g, glab in GROUPS:
@@ -281,7 +285,7 @@ def tab_b3(R, sc, name):
     rows.append(r"\midrule")
     rows.append(_hrow("Training coins, 2023--26", res["training_coins_test_period"]))
     if sc == "5min":
-        F = json.load(open(BASE + "report6.json"))[
+        F = json.loads((BASE / "report6.json").read_text())[
             "C3_funding_actual"
         ]  # supplement C3: actual settlement times
         rows.append(r"\midrule")
@@ -318,11 +322,12 @@ ALLEST = [
 ]
 
 
-def tab_allest():
-    """Every estimator evaluated on the test coins (report2.json metrics; the intrabar models on metrics['1h_full60'],
-    the hours with all 60 minutes). Status: plan, revision (M4b, dated plan revision before any test result, outside the
-    test family; RESEARCH_PLAN.md 2026-12-02 ~05:53Z) or later. Columns: status, R2 and MAE at 5 min, 15 min, 1 h, 1 d; '--' = not evaluated."""
-    M = json.load(open(BASE + "report2.json"))["metrics"]
+def tab_allest() -> None:
+    """Every estimator evaluated on the test coins (report2.json metrics; the intrabar models on
+    metrics['1h_full60'], the hours with all 60 minutes). Status: plan, revision (M4b, dated plan
+    revision before any test result, outside the test family; RESEARCH_PLAN.md 2026-12-02 ~05:53Z)
+    or later. Columns: status, R2 and MAE at 5 min, 15 min, 1 h, 1 d; '--' = not evaluated."""
+    M = json.loads((BASE / "report2.json").read_text())["metrics"]
     rows = []
     for key, lab, st in ALLEST:
         r2, mae = [], []
@@ -342,25 +347,30 @@ RCMP = (
 )
 
 
-def tab_robust():
-    """Addendum B4: robustness of the main MAE reductions, collected from existing results, no new computation.
-    Sources per row: report2.json comparisons[C*_<scale>_*].{pct_reduction, ci95, symbol_win_share_30d, vw_reduction};
-    report3.json A8_negative_days[C*_<scale>].share_negative_days; report4.json A21_prev_day_universe[<scale>][C*].prev_day;
-    report3.json A7_truth.sensitivity[<scale>][drop_top1pct_abs_z | drop_top1pct_rel_volume][C1 | C4].pct_reduction;
-    report3.json A4_dev[<scale>][model].mae (1 - mae_a / mae_b); report4.json A19_spot_accuracy[<scale>].{red_M12_vs_M5, red_M10_vs_M0b}."""
-    R2 = json.load(open(BASE + "report2.json"))
-    R3 = json.load(open(BASE + "report3.json"))
-    R4 = json.load(open(BASE + "report4.json"))
+def tab_robust() -> None:
+    """Addendum B4: robustness of the main MAE reductions, collected from existing results, no new
+    computation. Sources per row:
+    report2.json comparisons[C*_<scale>_*].{pct_reduction, ci95, symbol_win_share_30d,
+    vw_reduction};
+    report3.json A8_negative_days[C*_<scale>].share_negative_days;
+    report4.json A21_prev_day_universe[<scale>][C*].prev_day;
+    report3.json A7_truth.sensitivity[<scale>][drop_top1pct_abs_z | drop_top1pct_rel_volume]
+    [C1 | C4].pct_reduction;
+    report3.json A4_dev[<scale>][model].mae (1 - mae_a / mae_b);
+    report4.json A19_spot_accuracy[<scale>].{red_M12_vs_M5, red_M10_vs_M0b}."""
+    R2 = json.loads((BASE / "report2.json").read_text())
+    R3 = json.loads((BASE / "report3.json").read_text())
+    R4 = json.loads((BASE / "report4.json").read_text())
     C = R2["comparisons"]
 
-    def cmp(name, sc):
+    def cmp(name: str, sc: str) -> dict[str, Any]:
         return next(v for k, v in C.items() if k.startswith(f"{name}_{sc}_"))
 
-    def row(lab, f):
+    def row(lab: str, f: Callable[[str, str, str, str], str]) -> str:
         cells = [f(sc, c, a, b) for sc in ("5min", "1h") for c, a, b in RCMP]
         return lab + " & " + " & ".join(cells) + r" \\"
 
-    def pct(v, fmt="{:.1f}"):
+    def pct(v: float, fmt: str = "{:.1f}") -> str:
         return _m(100 * v, fmt)
 
     sens = R3["A7_truth"]["sensitivity"]
@@ -432,9 +442,10 @@ C5ROWS = [
 ]
 
 
-def tab_c5():
-    """Supplement C5 (report6.json C5_returns): uncalibrated BVC under other return and sigma definitions."""
-    R = json.load(open(BASE + "report6.json"))["C5_returns"]["results"]
+def tab_c5() -> None:
+    """Supplement C5 (report6.json C5_returns): uncalibrated BVC under other return and sigma
+    definitions."""
+    R = json.loads((BASE / "report6.json").read_text())["C5_returns"]["results"]
     rows = []
     for k, lab in C5ROWS:
         cells = [_r2(R[sc][k]["r2"]) for sc in SCALES] + [f"{R[sc][k]['mae']:.4f}" for sc in SCALES]
@@ -454,15 +465,18 @@ D1EST = [
 D1SCALE = [("M4_bvc_t", r"Whole-bar BVC, $t_{0.25}$"), ("M10_bvc1m", r"One-minute BVC, $t_{0.25}$")]
 
 
-def tab_d1_volbars():
-    """Supplement D1 (report7.json D1_volume_bars): approximate volume bars of 1/288, 1/96 and 1/24 of the coin's
-    30-day average daily volume, closed at minute resolution within UTC days, main-sample coin-days of the test coins.
-    Referee round 4 (S4) added the panel Scale: s, rho and the implied slope rho * sd(y) / s of the two t0.25 estimators,
-    grouped by estimator as in tab_scale, from the stored metrics[key].sd, .corr and sd_y (formats as in tab_scale: s
-    3 decimals, rho and implied slope 2; no new computation). report7 stores sd of each estimate with ddof = 0 and
-    sd_y with ddof = 1 (report7.json choices.D1.metrics); tab_scale (report2) uses ddof = 0 for both. The stored values are
-    used as they are; with at least 373,391 bars the difference changes no digit shown (checks/check_text.py)."""
-    D = json.load(open(BASE + "report7.json"))["D1_volume_bars"]
+def tab_d1_volbars() -> None:
+    """Supplement D1 (report7.json D1_volume_bars): approximate volume bars of 1/288, 1/96 and 1/24
+    of the coin's 30-day average daily volume, closed at minute resolution within UTC days,
+    main-sample coin-days of the test coins.
+    Referee round 4 (S4) added the panel Scale: s, rho and the implied slope rho * sd(y) / s of the
+    two t0.25 estimators, grouped by estimator as in tab_scale, from the stored metrics[key].sd,
+    .corr and sd_y (formats as in tab_scale: s 3 decimals, rho and implied slope 2; no new
+    computation). report7 stores sd of each estimate with ddof = 0 and sd_y with ddof = 1
+    (report7.json choices.D1.metrics); tab_scale (report2) uses ddof = 0 for both. The stored values
+    are used as they are; with at least 373,391 bars the difference changes no digit shown
+    (checks/check_text.py)."""
+    D = json.loads((BASE / "report7.json").read_text())["D1_volume_bars"]
     rows = [
         "Bars & " + " & ".join(f"{D[s]['n_bars']:,}" for s in D1SIZES) + r" \\",
         "Coins & " + " & ".join(str(D[s]["n_coins"]) for s in D1SIZES) + r" \\",
@@ -498,13 +512,15 @@ def tab_d1_volbars():
         for j, (sym, vals) in enumerate(cells):
             lead = f"{lab}: " if j == 0 else r"\quad "
             rows.append(f"{lead}{sym} & " + " & ".join(vals) + r" \\")
-    # Referee round 5 (m8): the minute quarters of supplement E3 (report8.json E3_volume_bar_scale.minute_groups; no new
-    # computation): median minutes, implied slope and R2 of uncalibrated one-minute t0.25 BVC in each quarter, fewest to most.
-    G = json.load(open(BASE + "report8.json"))["E3_volume_bar_scale"]["minute_groups"]
+    # Referee round 5 (m8): the minute quarters of supplement E3 (report8.json
+    # E3_volume_bar_scale.minute_groups; no new computation): median minutes, implied slope and R2
+    # of uncalibrated one-minute t0.25 BVC in each quarter, fewest to most.
+    G = json.loads((BASE / "report8.json").read_text())["E3_volume_bar_scale"]["minute_groups"]
     assert all([g["group"] for g in G[s]] == [1, 2, 3, 4] for s in D1SIZES)
     rows += [
         r"\midrule",
-        r"\multicolumn{4}{l}{\textit{One-minute BVC, $t_{0.25}$, by quarter of minutes per bar (fewest to most)}} \\",
+        r"\multicolumn{4}{l}{\textit{One-minute BVC, $t_{0.25}$, by quarter of minutes per bar "
+        r"(fewest to most)}} \\",
         "Median minutes per bar & "
         + " & ".join("/".join(f"{g['minutes_median']:.0f}" for g in G[s]) for s in D1SIZES)
         + r" \\",
@@ -530,34 +546,40 @@ D2NU = [
 ]
 
 
-def _d2_slope(D, sc, k):
-    """Implied slope rho * sd(y) / s of a D2 row from the stored corr, sd (ddof 0) and sd_y (ddof 1), with sd_y converted
-    to ddof 0 by sqrt((n - 1) / n) with the stored n_rows, the convention of report8.json choices.E4.test_coins (and of
-    report2 scale)."""
+def _d2_slope(D: dict[str, Any], sc: str, k: str) -> float:
+    """Implied slope rho * sd(y) / s of a D2 row from the stored corr, sd (ddof 0) and sd_y (ddof
+    1), with sd_y converted to ddof 0 by sqrt((n - 1) / n) with the stored n_rows, the convention of
+    report8.json choices.E4.test_coins (and of report2 scale)."""
     d, n = D[sc], D[sc]["n_rows"]
     return d[k]["corr"] * d["sd_y"] * ((n - 1) / n) ** 0.5 / d[k]["sd"]
 
 
-def tab_d2_df():
-    """Supplement D2 (report7.json D2_df_sensitivity): uncalibrated one-minute BVC with Student-t distribution
-    functions of several degrees of freedom, on the main rows of Tables main and daily. Referee round 4 (S3), supplement
-    E4: the implied slope of each row from the stored values (_d2_slope), 2 decimals as in tab_scale; checked against
-    report8.json E4_df_training.test_coins_from_report7_D2 (no new computation)."""
-    D = json.load(open(BASE + "report7.json"))["D2_df_sensitivity"]
-    E4 = json.load(open(BASE + "report8.json"))["E4_df_training"]["test_coins_from_report7_D2"]
+def tab_d2_df() -> None:
+    """Supplement D2 (report7.json D2_df_sensitivity): uncalibrated one-minute BVC with Student-t
+    distribution functions of several degrees of freedom, on the main rows of Tables main and daily.
+    Referee round 4 (S3), supplement E4: the implied slope of each row from the stored values
+    (_d2_slope), 2 decimals as in tab_scale; checked against report8.json
+    E4_df_training.test_coins_from_report7_D2 (no new computation)."""
+    D = json.loads((BASE / "report7.json").read_text())["D2_df_sensitivity"]
+    E4 = json.loads((BASE / "report8.json").read_text())["E4_df_training"][
+        "test_coins_from_report7_D2"
+    ]
     rows = [r"\multicolumn{13}{l}{\textit{Test coins, test period}} \\"]
     for k, lab in D2NU:
         sl = [_d2_slope(D, sc, k) for sc in SCALES]
-        assert all(abs(x - E4[sc][k]["implied_slope"]) < 1e-12 for x, sc in zip(sl, SCALES))
+        assert all(
+            abs(x - E4[sc][k]["implied_slope"]) < 1e-12 for x, sc in zip(sl, SCALES, strict=True)
+        )
         cells = (
             [_r2(D[sc][k]["r2"]) for sc in SCALES]
             + [f"{D[sc][k]['mae']:.4f}" for sc in SCALES]
             + [f"{x:.2f}" for x in sl]
         )
         rows.append(f"{lab} & " + " & ".join(cells) + r" \\")
-    # Referee round 5 (m8): supplement E4 on the ten training coins in the training period (report8.json
-    # E4_df_training.training_coins; stored r2, mae and implied_slope, no new computation).
-    T = json.load(open(BASE + "report8.json"))["E4_df_training"]["training_coins"]
+    # Referee round 5 (m8): supplement E4 on the ten training coins in the training period
+    # (report8.json E4_df_training.training_coins; stored r2, mae and implied_slope, no new
+    # computation).
+    T = json.loads((BASE / "report8.json").read_text())["E4_df_training"]["training_coins"]
     rows += [r"\midrule", r"\multicolumn{13}{l}{\textit{Training coins, training period}} \\"]
     for k, lab in D2NU:
         cells = (
@@ -569,21 +591,23 @@ def tab_d2_df():
     _w("tab_d2_df.tex", rows)
 
 
-def tab_vpinrob():
-    """Table vpinrob: the estimator rows of frl_tables.table_vpin_robust, then the placebo rows. Referee round 4 (M1, S1),
-    supplement E1 (report8.json E1_placebo_draws): every placebo row shows the draw-averaged values over draws 1..100
-    (partial correlations: coin mean of the per-coin mean over draws; cross-coin: correlation of the draw-averaged
-    mean levels with its coin-bootstrap interval), for the two bar-by-bar placebos of table_vpin_robust (relabelled) and
-    the day and time-of-day placebos of supplement D3, whose single draws (report7.json D3_placebos) are given in the text."""
+def tab_vpinrob() -> None:
+    """Table vpinrob: the estimator rows of frl_tables.table_vpin_robust, then the placebo rows.
+    Referee round 4 (M1, S1), supplement E1 (report8.json E1_placebo_draws): every placebo row shows
+    the draw-averaged values over draws 1..100 (partial correlations: coin mean of the per-coin mean
+    over draws; cross-coin: correlation of the draw-averaged mean levels with its coin-bootstrap
+    interval), for the two bar-by-bar placebos of table_vpin_robust (relabelled) and the day and
+    time-of-day placebos of supplement D3, whose single draws (report7.json D3_placebos) are given
+    in the text."""
     P = _e1()
     rows = ft.table_vpin_robust().rstrip("\n").split("\n")
     assert len(rows) == len(ft.ROWSROB)
 
-    def cr(e):
+    def cr(e: dict[str, Any]) -> str:
         lo, hi = e["ci95"]
         return f"{ft.signed(e['corr'], 2)} [{ft.signed(lo, 2)}, {ft.signed(hi, 2)}]"
 
-    def prow(k, lab):
+    def prow(k: str, lab: str) -> str:
         e = P[k]
         return (
             " & ".join(
@@ -601,7 +625,7 @@ def tab_vpinrob():
         )
 
     out = []
-    for r, (k, lab) in zip(rows, ft.ROWSROB):
+    for r, (k, lab) in zip(rows, ft.ROWSROB, strict=True):
         assert r.startswith(lab + " & ")
         out.append(
             prow(k, lab.replace("shuffled in coin", "shuffled bar by bar")) if k in PLC2 else r
@@ -614,11 +638,12 @@ def tab_vpinrob():
     _w("tab_vpinrob_jfm.tex", out)
 
 
-def tab_easley():
-    """Table easley (referee round 2, m12): spot rows of frl_tables.table3 and a perpetual-futures panel, bar by bar
-    (report4.json A9_easley2[coin].perp_win_W50); equal-volume buckets and the Easley et al. column are spot only."""
+def tab_easley() -> None:
+    """Table easley (referee round 2, m12): spot rows of frl_tables.table3 and a perpetual-futures
+    panel, bar by bar (report4.json A9_easley2[coin].perp_win_W50); equal-volume buckets and the
+    Easley et al. column are spot only."""
     A = ft.R4["A9_easley2"]
-    rows = [r"\multicolumn{10}{l}{\textit{Spot}} \\"] + ft.table3().rstrip("\n").split("\n")
+    rows = [r"\multicolumn{10}{l}{\textit{Spot}} \\", *ft.table3().rstrip("\n").split("\n")]
     rows += [r"\midrule", r"\multicolumn{10}{l}{\textit{Perpetual futures}} \\"]
     for c, lab in ft.EASLEY:
         p = A[c]["perp_win_W50"]
@@ -642,8 +667,8 @@ def tab_easley():
     _w("tab_easley_jfm.tex", rows)
 
 
-def main(check=False):
-    R = json.load(open(BASE + "report5.json"))
+def main(check: bool = False) -> int:
+    R = json.loads((BASE / "report5.json").read_text())
     tab_scale()
     tab_b0(R)
     tab_b1(R)
@@ -662,12 +687,12 @@ def main(check=False):
     tab_easley()
     bad = []
     for name, txt in OUT.items():
-        p = os.path.join(TAB, name)
+        p = TAB / name
         if check:
-            if not os.path.exists(p) or open(p).read() != txt:
+            if not p.exists() or p.read_text() != txt:
                 bad.append(name)
         else:
-            open(p, "w").write(txt)
+            p.write_text(txt)
     print(
         "jfm_tables:",
         "check" if check else "wrote",

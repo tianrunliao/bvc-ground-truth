@@ -1,27 +1,27 @@
-"""LaTeX tables for the revised FRL draft on ideas/06 (revisions after the referee reports of 2026-12-02;
-third round: Table 2 normal whole-bar row (A20), Table 3 ELO buckets on spot (A18), Table A8 spot accuracy (A19),
-Table A9 the 41 later comparisons).
-Reads runs/orderflow/report.json, report2.json, report3.json and report4.json only and writes the table bodies to
-frl_letter/tables/. The draft \\input{}s these files, so every table cell comes from a result file.
-Usage: python3 -m orderflow.frl_tables          (writes)
-       python3 -m orderflow.frl_tables --check  (exit 1 if the files on disk differ from a fresh render)"""
+"""LaTeX tables for the revised FRL draft on ideas/06 (revisions after the referee reports of
+2026-12-02; third round: Table 2 normal whole-bar row (A20), Table 3 ELO buckets on spot (A18),
+Table A8 spot accuracy (A19), Table A9 the 41 later comparisons).
+Reads runs/orderflow/report.json, report2.json, report3.json and report4.json only and writes the
+table bodies to paper/frl_tables/. The letter \\input{}s these files, so every table cell comes
+from a result file; the paper takes seven of them (scripts/verify_outputs.py compares those with
+paper/tables/).
+Usage: python -m orderflow.frl_tables          (writes)
+       python -m orderflow.frl_tables --check  (exit 1 if the files on disk differ from a fresh
+                                                render)"""
 
 from __future__ import annotations
 
 import json
-import os
 import sys
+from pathlib import Path
+from typing import Any
 
-REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-TAB = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-    "paper",
-    "frl_tables",
-)
-R1 = json.load(open(os.path.join(REPO, "runs/orderflow/report.json")))
-R2 = json.load(open(os.path.join(REPO, "runs/orderflow/report2.json")))
-R3 = json.load(open(os.path.join(REPO, "runs/orderflow/report3.json")))
-R4 = json.load(open(os.path.join(REPO, "runs/orderflow/report4.json")))
+REPO = Path(__file__).resolve().parents[2]
+TAB = REPO / "paper" / "frl_tables"
+R1: dict[str, Any] = json.loads((REPO / "runs/orderflow/report.json").read_text())
+R2: dict[str, Any] = json.loads((REPO / "runs/orderflow/report2.json").read_text())
+R3: dict[str, Any] = json.loads((REPO / "runs/orderflow/report3.json").read_text())
+R4: dict[str, Any] = json.loads((REPO / "runs/orderflow/report4.json").read_text())
 
 PRE = r"$^{\dagger}$"
 ROWS1 = [
@@ -42,21 +42,21 @@ ROWS1 = [
 INTRA = ["5min", "15min", "1h"]
 
 
-def f4(x):
+def f4(x: float) -> str:
     return f"{x:.4f}"
 
 
-def fr2(x):
+def fr2(x: float) -> str:
     s = f"{x:.1f}" if abs(x) >= 10 else f"{x:.2f}"
     s = "0.00" if s in ("-0.00", "0.00") else s
     return f"${s}$" if s.startswith("-") else s
 
 
-def bold(s):
+def bold(s: str) -> str:
     return f"\\textbf{{{s}}}"
 
 
-def table1():
+def table1() -> str:
     cells, best = {}, {}
     for rule in INTRA:
         for key, _, _ in ROWS1:
@@ -104,19 +104,19 @@ ROWS2 = [
 ]
 
 
-def plain(x, d):
+def plain(x: float, d: int) -> str:
     s = f"{x:.{d}f}"
     s = "0." + "0" * d if s == "-0." + "0" * d else s
     return f"${s}$" if s.startswith("-") else s
 
 
-def signed(x, d):
+def signed(x: float, d: int) -> str:
     s = f"{x:+.{d}f}"
     s = s.replace("+0." + "0" * d, "0." + "0" * d).replace("-0." + "0" * d, "0." + "0" * d)
     return f"${s}$" if s[0] in "+-" else s
 
 
-def table2():
+def table2() -> str:
     A = R3["A1_vpin_equal"]
     lines = []
     for r in ROWS2:
@@ -152,7 +152,7 @@ EASLEY = [
 ]
 
 
-def table3():
+def table3() -> str:
     A, B, E = (
         R4["A9_easley2"],
         R4["A16_spot_taker"],
@@ -196,13 +196,13 @@ ROWSD = [
 ]
 
 
-def table_daily():
+def table_daily() -> str:
     T, D = R2["metrics"]["1d"], R3["A4_dev"]["1d"]
     lines = []
     for k, lab in ROWSD:
         t = T[k]
         dev = [f4(D[k]["mae"]), fr2(D[k]["r2"])] if k in D else ["--", "--"]
-        lines.append(" & ".join([lab, f4(t["mae"]), f4(t["vw_mae"]), fr2(t["r2"])] + dev) + r" \\")
+        lines.append(" & ".join([lab, f4(t["mae"]), f4(t["vw_mae"]), fr2(t["r2"]), *dev]) + r" \\")
     return "\n".join(lines) + "\n"
 
 
@@ -216,7 +216,7 @@ ROWSDEV = [
 ]
 
 
-def table_dev():
+def table_dev() -> str:
     D = R3["A4_dev"]
     lines = []
     for k, lab in ROWSDEV:
@@ -235,7 +235,7 @@ ROWSOTHER = [
 ]
 
 
-def table_other():
+def table_other() -> str:
     M = R2["metrics"]
     lines = []
     for k, lab in ROWSOTHER:
@@ -246,7 +246,7 @@ def table_other():
     return "\n".join(lines) + "\n"
 
 
-def table_deciles():
+def table_deciles() -> str:
     lines = []
     for d in R4["A11_volume_deciles"]["5min"]:
         lines.append(
@@ -278,12 +278,12 @@ ROWSROB = [
 ]
 
 
-def ci(v, key):
+def ci(v: dict[str, Any], key: str) -> str:
     lo, hi = v[key + "_ci95"]
     return f"{signed(v[key], 2)} [{signed(lo, 2)}, {signed(hi, 2)}]"
 
 
-def table_vpin_robust():
+def table_vpin_robust() -> str:
     A1, A14, A15, A10 = (
         R3["A1_vpin_equal"],
         R4["A14_A15"]["A14_log_pcorr"],
@@ -309,7 +309,7 @@ def table_vpin_robust():
     return "\n".join(lines) + "\n"
 
 
-def table_vpin_1min():
+def table_vpin_1min() -> str:
     B = R4["A12_one_minute"]
     lines = [
         " & ".join(["True shares", "--", "--", f"{B['corr_vc_true_mean']:.2f}", "--"]) + r" \\"
@@ -342,8 +342,9 @@ ROWSSPOT = [
 ]
 
 
-def table_spot():
-    """Third round (A19): out-of-sample R^2 on Binance spot, five coins, every estimator fitted on perpetuals."""
+def table_spot() -> str:
+    """Third round (A19): out-of-sample R^2 on Binance spot, five coins, every estimator fitted on
+    perpetuals."""
     S = R4["A19_spot_accuracy"]
     lines = []
     for k, lab in ROWSSPOT:
@@ -387,7 +388,7 @@ POSTHOC = [
 ]
 
 
-def table_posthoc():
+def table_posthoc() -> str:
     """Third round (m3): all 41 comparisons added after the analysis plan, from report2.json."""
     C = R2["comparisons"]
     lines, n = [], 0
@@ -405,7 +406,7 @@ def table_posthoc():
     return "\n".join(lines) + "\n"
 
 
-def render():
+def render() -> dict[str, str]:
     return {
         "tab1_main.tex": table1(),
         "tab2_vpin.tex": table2(),
@@ -421,15 +422,15 @@ def render():
     }
 
 
-def main():
+def main() -> None:
     out = render()
     if "--check" in sys.argv:
-        bad = [n for n, s in out.items() if open(os.path.join(TAB, n)).read() != s]
+        bad = [n for n, s in out.items() if (TAB / n).read_text() != s]
         print("tables differing from a fresh render:", bad or "none")
         sys.exit(1 if bad else 0)
-    os.makedirs(TAB, exist_ok=True)
+    TAB.mkdir(parents=True, exist_ok=True)
     for n, s in out.items():
-        open(os.path.join(TAB, n), "w").write(s)
+        (TAB / n).write_text(s)
         print("----", n)
         print(s)
 
