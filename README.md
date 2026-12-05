@@ -76,9 +76,13 @@ versions in [`requirements.txt`](requirements.txt) (Python 3.12.10 on macOS, arm
 All outputs of steps 2 to 14 and 17 go to `runs/orderflow/`; steps 7 to 14 and 17 overwrite the stored result files, so run
 them in a copy if you want to compare. Step 17 was added after the v1.0.0 release and is not part of `make reproduce`;
 its two scripts draw the coin-days and windows from the per-bar estimates and download the trade files they need
-(see [Data](#data)). Steps 7 to 15 and 17 need the data and the per-bar estimates of steps 4 and 6
+(see [Data](#data)). The [v1.1.0 release](https://github.com/tianrunliao/bvc-ground-truth/releases/tag/v1.1.0)
+holds the code and results of step 17 (addenda F and G) and carries, as an attached archive, the minute aggregates
+that these two scripts write, so that `report9` can be rerun without downloading the trade files again (see
+[Data](#data)). Steps 7 to 15 and 17 need the data and the per-bar estimates of steps 4 and 6
 (`runs/orderflow/pred*/`, about 3.9 GB in 2,160 files), which are too large for the git repository and are
-attached as tar archives to the [v1.0.0 release](https://github.com/tianrunliao/bvc-ground-truth/releases/tag/v1.0.0). Run times were measured on 5 December 2026 on a
+attached as tar archives to the [v1.0.0 release](https://github.com/tianrunliao/bvc-ground-truth/releases/tag/v1.0.0);
+they remain there and are not repeated on v1.1.0. Run times were measured on 5 December 2026 on a
 10-core Apple-silicon machine with 24 GB of memory.
 
 To fetch the per-bar estimates and check every file against [`checksums/RESULTS_SHA256.txt`](checksums/RESULTS_SHA256.txt),
@@ -109,18 +113,39 @@ All market data are public. Nothing after 31 August 2026 is used.
 | One-minute klines of the perpetuals in the top-30 universe, with taker-buy volume (the ground truth) | data.binance.vision, monthly files | `scripts/minute_universe_data.py plan --top-n 30`, then `download --top-n 30` | 5.3 GB of archive files, 3,500 files; 7.0 GB as Parquet |
 | One-minute spot klines of BTC, ETH, SOL, XRP and ADA, January 2021 to July 2023 | data.binance.vision, monthly files | `scripts/spot_minute_data.py` | 191 MB as Parquet |
 | Aggregated trades for a few coin-days (check of the taker-buy field) | data.binance.vision, daily files | `scripts/aggtrades_check.py` | minute aggregates only |
-| Aggregated trades for 60 random test coin-days (addendum F, F1) | data.binance.vision, daily files | `scripts/aggtrades_sample.py` | minute aggregates only; the 249,602,108 bytes of daily files were not stored |
-| Trades of 12 test coins in three nine-day windows each on Bybit, a second exchange (addendum F, F2) | [public.bybit.com/trading](https://public.bybit.com/trading/), daily files | `scripts/bybit_trades.py` | minute aggregates only (324 files); the 6,226,222,895 bytes of daily files were not stored |
+| Aggregated trades for 60 random test coin-days (addendum F, F1) | data.binance.vision, daily files | `scripts/aggtrades_sample.py` | minute aggregates only (attached to the v1.1.0 release); the 249,602,108 bytes of daily files were not stored |
+| Trades of 12 test coins in three nine-day windows each on Bybit, a second exchange (addendum F, F2) | [public.bybit.com/trading](https://public.bybit.com/trading/), daily files | `scripts/bybit_trades.py` | minute aggregates only (324 files, attached to the v1.1.0 release); the 6,226,222,895 bytes of daily files were not stored |
 | One-minute spot klines of the same five coins without taker volume (CSV) | Binance REST endpoint `/api/v3/klines` | `scripts/spot_rest_klines.py` | 1.9 GB |
 
 The Binance archive scripts check every downloaded file against the archive's `.CHECKSUM` file (SHA-256); the Bybit
 archive has no checksum files, so `scripts/bybit_trades.py` records the SHA-256 and size of every file in
 `runs/orderflow/bybit_sample.json`.
-The minute aggregates of step 17 (`data/bybit_minute/`, about 20 MB, and `data/aggtrades_check/`, about 1 MB) are
-not under version control and are not attached to the v1.0.0 release, so rerunning parts F1 and F2 of `report9`
-means downloading the trade files again; the archives may have changed since, which the recorded checksums would
-show. Part G needs the stored result files and models, the per-bar estimates, the klines and, for G5, `data/bybit_minute/`.
-[`checksums/DATA_SHA256.txt`](checksums/DATA_SHA256.txt) lists the checksum and size of every input file we used.
+The minute aggregates of step 17 are not under version control. They are attached to the
+[v1.1.0 release](https://github.com/tianrunliao/bvc-ground-truth/releases/tag/v1.1.0) as one tar archive,
+`minute_aggregates_addenda6_7.tar` (21,252,096 bytes, SHA-256
+`e56c5f47928e644fb24a5ceb653753cd2ebed9ddd89b658507553b5bb011ae34`), whose 390 files have paths relative to `data/`:
+`bybit_minute/` (324 files, one per coin and day, written by `scripts/bybit_trades.py`) and `aggtrades_check/um/`
+(66 files: the 60 coin-days of `scripts/aggtrades_sample.py` and the six perpetual coin-days of the earlier check by
+`scripts/aggtrades_check.py`). Part F1 of `report9` reads `data/aggtrades_check/um/`, and parts F2 and G5 read
+`data/bybit_minute/`; part G3 needs only `runs/orderflow/bybit_sample.json`. With the archive, these parts can be
+rerun without downloading the trade files again; they also need the one-minute klines and the per-bar estimates,
+and F2 and G5 also the stored models. To fetch the archive and check every file against
+[`checksums/MINUTE_AGGREGATES_SHA256.txt`](checksums/MINUTE_AGGREGATES_SHA256.txt), run from the repository root:
+
+```bash
+gh release download v1.1.0 --repo tianrunliao/bvc-ground-truth --pattern 'minute_aggregates_addenda6_7.tar' --dir data
+shasum -a 256 data/minute_aggregates_addenda6_7.tar   # must print the SHA-256 above
+tar -xf data/minute_aggregates_addenda6_7.tar -C data && rm data/minute_aggregates_addenda6_7.tar
+(cd data && shasum -a 256 -c --quiet ../checksums/MINUTE_AGGREGATES_SHA256.txt)
+```
+
+The per-bar estimates remain attached to the v1.0.0 release (see [Reproducing the paper](#reproducing-the-paper));
+v1.1.0 does not repeat them. Part G needs the stored result files and models, the per-bar estimates, the klines and,
+for G5, `data/bybit_minute/`. Without the archive, rerunning parts F1 and F2 means downloading the trade files again;
+the archives may have changed since, which the checksums recorded in the two manifests would show.
+[`checksums/DATA_SHA256.txt`](checksums/DATA_SHA256.txt) lists the checksum and size of every input file of steps 1 to 16;
+for step 17, the two manifests record the checksums of the downloaded trade files, and
+`checksums/MINUTE_AGGREGATES_SHA256.txt` those of the minute aggregates.
 The spot archive files were not kept after conversion; their checksums are in `data/minute_spot/download_log.csv`,
 which is listed. The universe ranks each name by trailing 30-day mean quote volume known at the close of each day,
 among names listed for at least 90 days, after excluding perpetuals whose underlying is not a crypto asset
@@ -182,7 +207,7 @@ shorter letter on the same data, from which the paper takes seven tables and Fig
 | `runs/orderflow/` | Result files (JSON, CSV), training logs, trained models (LightGBM text files, PyTorch state dictionaries) and run logs |
 | `paper/tables/`, `paper/figures/` | The table rows and figures as they appear in the paper (the expected outputs) |
 | `docs/plans/` | The analysis plan, its revision and the seven addenda (Chinese originals), their English translation and their checksums |
-| `checksums/` | SHA-256 of every result file of the research repository, including the per-bar estimates, and of every input data file |
+| `checksums/` | SHA-256 of every result file of the research repository, including the per-bar estimates, of every input data file, and of every file in the minute-aggregate archive of the v1.1.0 release (`MINUTE_AGGREGATES_SHA256.txt`) |
 | `requirements.txt` | The package versions that produced the results |
 
 The package names `orderflow` and `selectivity` are those of the research repository, which the analysis plans
