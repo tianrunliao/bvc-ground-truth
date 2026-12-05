@@ -1,0 +1,99 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bvc-ground-truth"
+dynamic = ["version"]
+description = "Bulk volume classification and VPIN from Binance klines, evaluated against the taker-buy share"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Tianrun Liao" }]
+keywords = ["bulk-volume-classification", "vpin", "order-flow", "market-microstructure", "cryptocurrency"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.12",
+  "Intended Audience :: Science/Research",
+  "Topic :: Office/Business :: Financial :: Investment",
+]
+# Lower bounds; requirements.txt pins the versions that produced the paper's results.
+dependencies = [
+  "numpy>=1.26",
+  "pandas>=2.2",
+  "scipy>=1.12",
+  "statsmodels>=0.14",
+  "lightgbm>=4.0",
+  "torch>=2.4",
+  "pyarrow>=15",
+  "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.6",
+  "mypy>=1.10",
+  "pandas-stubs>=2.2",
+  "pre-commit>=3.5",
+]
+
+[project.urls]
+Repository = "https://github.com/tianrunliao/bvc-ground-truth"
+
+[tool.setuptools.dynamic]
+version = { attr = "orderflow.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+orderflow = ["py.typed"]
+selectivity = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = [
+  "E",    # pycodestyle errors
+  "W",    # pycodestyle warnings
+  "F",    # pyflakes
+  "I",    # isort
+  "UP",   # pyupgrade
+  "B",    # flake8-bugbear
+  "BLE",  # flake8-blind-except
+  "C4",   # flake8-comprehensions
+  "SIM",  # flake8-simplify
+  "PIE",  # flake8-pie
+  "PTH",  # flake8-use-pathlib
+  "G",    # flake8-logging-format
+  "NPY",  # numpy-specific rules
+  "RUF",  # ruff-specific rules
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["orderflow", "selectivity"]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["src", "tests", "scripts"]
+mypy_path = ["src"]
+explicit_package_bases = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+warn_unused_configs = true
+no_implicit_optional = true
+check_untyped_defs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+
+[[tool.mypy.overrides]]
+module = ["scipy.*", "statsmodels.*", "lightgbm.*", "pyarrow.*"]
+ignore_missing_imports = true
