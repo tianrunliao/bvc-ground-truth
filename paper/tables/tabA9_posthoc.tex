@@ -1,0 +1,13 @@
+One-minute calibrated vs whole-bar calibrated & 5.8 ($-55.0$) & 7.6 ($-47.0$) & 8.3 ($-34.9$) & 12.3 ($-14.4$) \\
+One-minute $t_{0.25}$ vs training-median constant & 23.6 ($-79.2$) & 24.9 ($-72.6$) & 23.4 ($-48.4$) & 5.7 ($-3.5$) \\
+Whole-bar $t_{0.25}$ vs training-median constant & 3.0 ($-4.5$) & $-36.5$ (34.1) & $-151.6$ (93.2) & $-782.7$ (65.2) \\
+Whole-bar calibrated vs whole-bar d.f.\ fitted & 0.1 ($-3.4$) & 0.7 ($-7.0$) & 3.1 ($-11.6$) & 30.3 ($-18.4$) \\
+LightGBM + one-min.\ BVC vs one-minute calibrated & 3.5 ($-45.6$) & 3.4 ($-45.7$) & 3.0 ($-40.2$) & $-7.4$ (12.8) \\
+Linear + one-min.\ BVC vs one-minute calibrated & 1.9 ($-38.5$) & 2.0 ($-40.4$) & 1.8 ($-34.2$) & $-4.7$ (8.6) \\
+LightGBM + one-min.\ BVC vs linear + one-min.\ BVC & 1.6 ($-38.1$) & 1.4 ($-32.1$) & 1.3 ($-21.7$) & $-2.5$ (5.2) \\
+LightGBM vs linear, bar features & 1.2 ($-37.9$) & 1.1 ($-34.6$) & 0.8 ($-18.5$) & $-1.8$ (3.9) \\
+LightGBM, bar features vs one-minute calibrated & $-2.6$ (20.1) & $-4.9$ (24.8) & $-6.4$ (23.7) & $-20.6$ (20.6) \\
+Mamba-style block vs LightGBM, bar features & 0.9 ($-30.1$) & -- & 0.5 ($-16.5$) & -- \\
+Intrabar Mamba-style vs one-minute calibrated & -- & -- & $-2.2$ (15.8) & -- \\
+Intrabar Mamba-style vs LightGBM + one-min.\ BVC & -- & -- & $-5.4$ (37.7) & -- \\
+Intrabar LSTM vs LightGBM + one-min.\ BVC & -- & -- & $-0.4$ (5.1) & -- \\

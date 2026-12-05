@@ -1,0 +1,29 @@
+Bars & 5,645,037 & 2,174,730 & 373,391 \\
+Coins & 260 & 256 & 234 \\
+Median trades per bar & 3,917 & 10,154 & 36,189 \\
+sd$(y)$ & 0.099 & 0.073 & 0.048 \\
+\midrule
+\multicolumn{4}{l}{\textit{Out-of-sample $R^2$}} \\
+Training-median constant & 0.00 & 0.00 & 0.00 \\
+Whole-bar BVC, $t_{0.25}$ & 0.02 & $-0.75$ & $-3.46$ \\
+Whole-bar BVC, normal & $-4.72$ & $-10.83$ & $-29.34$ \\
+One-minute BVC, $t_{0.25}$ & 0.32 & 0.25 & 0.07 \\
+\midrule
+\multicolumn{4}{l}{\textit{MAE}} \\
+Training-median constant & 0.0768 & 0.0557 & 0.0361 \\
+Whole-bar BVC, $t_{0.25}$ & 0.0794 & 0.0805 & 0.0872 \\
+Whole-bar BVC, normal & 0.2010 & 0.2155 & 0.2272 \\
+One-minute BVC, $t_{0.25}$ & 0.0616 & 0.0458 & 0.0316 \\
+\midrule
+\multicolumn{4}{l}{\textit{Scale}} \\
+Whole-bar BVC, $t_{0.25}$: $s$ & 0.123 & 0.125 & 0.125 \\
+\quad $\rho$ & 0.63 & 0.64 & 0.66 \\
+\quad implied slope & 0.51 & 0.37 & 0.25 \\
+One-minute BVC, $t_{0.25}$: $s$ & 0.094 & 0.079 & 0.061 \\
+\quad $\rho$ & 0.65 & 0.66 & 0.67 \\
+\quad implied slope & 0.68 & 0.61 & 0.52 \\
+\midrule
+\multicolumn{4}{l}{\textit{One-minute BVC, $t_{0.25}$, by quarter of minutes per bar (fewest to most)}} \\
+Median minutes per bar & 2/4/7/13 & 3/9/17/33 & 7/24/46/86 \\
+\quad implied slope & 0.52/0.80/0.98/1.15 & 0.47/0.77/0.94/1.08 & 0.40/0.69/0.84/0.99 \\
+\quad $R^2$ & 0.06/0.44/0.47/0.43 & $-0.15$/0.46/0.49/0.45 & $-0.62$/0.43/0.48/0.44 \\

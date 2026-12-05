@@ -1,0 +1,24 @@
+A18 BTCUSDT {'level_y': 0.073, 'level_normal_prev1440': 0.177, 'level_normal_full': 0.157, 'level_t025_prev1440': 0.081}
+A18 ETHUSDT {'level_y': 0.095, 'level_normal_prev1440': 0.204, 'level_normal_full': 0.184, 'level_t025_prev1440': 0.093}
+A18 SOLUSDT {'level_y': 0.114, 'level_normal_prev1440': 0.234, 'level_normal_full': 0.167, 'level_t025_prev1440': 0.106}
+A18 XRPUSDT {'level_y': 0.092, 'level_normal_prev1440': 0.195, 'level_normal_full': 0.159, 'level_t025_prev1440': 0.089}
+A18 ADAUSDT {'level_y': 0.108, 'level_normal_prev1440': 0.213, 'level_normal_full': 0.155, 'level_t025_prev1440': 0.097}
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/site-packages/pandas/core/arraylike.py:399: RuntimeWarning: divide by zero encountered in log
+  result = getattr(ufunc, method)(*inputs, **kwargs)
+A19 check NEARUSDT {'5min': {'y': 2.9802098122644338e-08, 'M4_bvc_t': 2.980180657807807e-08, 'M3_bvc_normal': 2.9802256218403045e-08, 'M5_bvc_cal': 2.9801815348839966e-08, 'M10_bvc1m': 2.9801980439003728e-08, 'M11_bvc1m_normal': 2.9802297629721863e-08, 'M12_bvc1m_cal': 2.9801981660249055e-08, 'n_rows': 191520}, '15min': {'y': 2.980072000280387e-08, 'M4_bvc_t': 2.9801373369053863e-08, 'M3_bvc_normal': 2.980206348368597e-08, 'M5_bvc_cal': 2.9797415423971074e-08, 'M10_bvc1m': 2.9801768719472932e-08, 'M11_bvc1m_normal': 2.9801401457696386e-08, 'M12_bvc1m_cal': 2.9800849676853147e-08, 'n_rows': 63840}, '1h': {'y': 2.9801414114238867e-08, 'M4_bvc_t': 2.9798364886701734e-08, 'M3_bvc_normal': 2.9802267542677896e-08, 'M5_bvc_cal': 2.9800035328264585e-08, 'M10_bvc1m': 2.979872626429625e-08, 'M11_bvc1m_normal': 2.9799727463419856e-08, 'M12_bvc1m_cal': 2.9792565636732604e-08, 'n_rows': 15960}, '1d': {'y': 2.9390146427665798e-08, 'M4_bvc_t': 2.9739692708474763e-08, 'M3_bvc_normal': 2.978245150497827e-08, 'M5_bvc_cal': 2.9351746144712365e-08, 'M10_bvc1m': 2.976591839676246e-08, 'M11_bvc1m_normal': 2.955392741643692e-08, 'M12_bvc1m_cal': 2.8448045363838048e-08, 'n_rows': 665}}
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/site-packages/pandas/core/arraylike.py:399: RuntimeWarning: divide by zero encountered in log
+  result = getattr(ufunc, method)(*inputs, **kwargs)
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/site-packages/pandas/core/arraylike.py:399: RuntimeWarning: divide by zero encountered in log
+  result = getattr(ufunc, method)(*inputs, **kwargs)
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/site-packages/pandas/core/arraylike.py:399: RuntimeWarning: divide by zero encountered in log
+  result = getattr(ufunc, method)(*inputs, **kwargs)
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/site-packages/pandas/core/arraylike.py:399: RuntimeWarning: divide by zero encountered in log
+  result = getattr(ufunc, method)(*inputs, **kwargs)
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/site-packages/pandas/core/arraylike.py:399: RuntimeWarning: divide by zero encountered in log
+  result = getattr(ufunc, method)(*inputs, **kwargs)
+A19 5min {'M0b_median': -0.002, 'M0_const': -0.001, 'Mx_insample_median': 0.001, 'M4_bvc_t': -0.073, 'M3_bvc_normal': -3.098, 'M5_bvc_cal': 0.208, 'M10_bvc1m': 0.27, 'M11_bvc1m_normal': -0.372, 'M12_bvc1m_cal': 0.271}
+A19 15min {'M0b_median': -0.004, 'M0_const': -0.003, 'Mx_insample_median': 0.001, 'M4_bvc_t': -0.807, 'M3_bvc_normal': -8.245, 'M5_bvc_cal': 0.208, 'M10_bvc1m': 0.292, 'M11_bvc1m_normal': -0.36, 'M12_bvc1m_cal': 0.293}
+A19 1h {'M0b_median': -0.014, 'M0_const': -0.007, 'Mx_insample_median': 0.003, 'M4_bvc_t': -3.55, 'M3_bvc_normal': -25.027, 'M5_bvc_cal': 0.197, 'M10_bvc1m': 0.274, 'M11_bvc1m_normal': -0.5, 'M12_bvc1m_cal': 0.279}
+A19 1d {'M0b_median': -0.123, 'M0_const': -0.059, 'Mx_insample_median': 0.015, 'M4_bvc_t': -36.612, 'M3_bvc_normal': -210.675, 'M5_bvc_cal': 0.07, 'M10_bvc1m': 0.217, 'M11_bvc1m_normal': -0.654, 'M12_bvc1m_cal': 0.154}
+written <research-repo>/runs/orderflow/report4.json ['A10_nosplit_cross', 'A11_volume_deciles', 'A12_one_minute', 'A13_percoin', 'A14_A15', 'A16_spot_taker', 'A18_spot_bucket_vpin', 'A19_spot_accuracy', 'A20_normal_row', 'A21_prev_day_universe', 'A9_easley2']
+exit 0

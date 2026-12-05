@@ -1,0 +1,91 @@
+2026-12-04T09:10:34Z report5 start ['B0', 'B1', 'B2', 'B3']
+2026-12-04T09:10:36Z gate {"5min": {"n_rows": 7861837, "n_rows_report2": 7861837, "share_coin_days_in_universe": 1.0, "M10_bvc1m": {"mae_recomputed": 0.06615372257766719, "mae_report2": 0.06615372257766719, "rel_diff": 0.0, "match_4sig": true}, "M0b_median": {"mae_recomputed": 0.08657832011049739, "mae_report2": 0.08657832011049739, "rel_diff": 0.0, "match_4sig": true}}, "1h": {"n_rows": 655178, "n_rows_report2": 655178, "share_coin_days_in_universe": 1.0, "M10_bvc1m": {"mae_recomputed": 0.026048997327840422, "mae_report2": 0.026048997327840422, "rel_diff": 0.0, "match_4sig": true}, "M0b_median": {"mae_recomputed": 0.03398520722378694, "mae_report2": 0.03398520722378694, "rel_diff": 0.0, "match_4sig": true}}, "passed": true}
+2026-12-04T09:10:36Z collect 0 1000BONKUSDT 0s
+2026-12-04T09:10:39Z collect 20 ALCHUSDT 4s
+2026-12-04T09:10:42Z collect 40 BAKEUSDT 6s
+2026-12-04T09:10:44Z collect 60 BUSDT 9s
+2026-12-04T09:10:47Z collect 80 EDENUSDT 11s
+2026-12-04T09:10:51Z collect 100 GALAUSDT 15s
+2026-12-04T09:10:54Z collect 120 IPUSDT 18s
+2026-12-04T09:10:56Z collect 140 MAGICUSDT 20s
+2026-12-04T09:10:58Z collect 160 OGNUSDT 23s
+2026-12-04T09:11:01Z collect 180 POWERUSDT 26s
+2026-12-04T09:11:03Z collect 200 SEIUSDT 28s
+2026-12-04T09:11:06Z collect 220 TACUSDT 30s
+2026-12-04T09:11:09Z collect 240 VELVETUSDT 33s
+2026-12-04T09:11:12Z collect done {'5min': 7861837, '15min': 2620700, '1h': 655178, '1d': 27285} 36s {'5min': {'max_rel_volume_diff': 0.0, 'max_abs_y_diff': 2.9802312728754998e-08, 'bars_missing_extras': 0, 'bars_with_missing_count_minute': 0}, '15min': {'max_rel_volume_diff': 0.0, 'max_abs_y_diff': 2.980230506821613e-08, 'bars_missing_extras': 0, 'bars_with_missing_count_minute': 0}, '1h': {'max_rel_volume_diff': 0.0, 'max_abs_y_diff': 2.98022857503355e-08, 'bars_missing_extras': 0, 'bars_with_missing_count_minute': 0}, '1d': {'max_rel_volume_diff': 0.0, 'max_abs_y_diff': 2.979619162513103e-08, 'bars_missing_extras': 0, 'bars_with_missing_count_minute': 0}}
+2026-12-04T09:11:16Z B0 training_coins_training_period BTCUSDT
+2026-12-04T09:11:19Z B0 training_coins_training_period ETHUSDT
+2026-12-04T09:11:22Z B0 training_coins_training_period SOLUSDT
+2026-12-04T09:11:25Z B0 training_coins_training_period XRPUSDT
+2026-12-04T09:11:28Z B0 training_coins_training_period DOGEUSDT
+2026-12-04T09:11:31Z B0 training_coins_training_period ADAUSDT
+2026-12-04T09:11:34Z B0 training_coins_training_period LINKUSDT
+2026-12-04T09:11:37Z B0 training_coins_training_period AVAXUSDT
+2026-12-04T09:11:39Z B0 training_coins_training_period LTCUSDT
+2026-12-04T09:11:43Z B0 training_coins_training_period BNBUSDT
+2026-12-04T09:11:43Z B0 training_coins_training_period {'5min': 1927930, '15min': 642660, '1h': 160680, '1d': 6665}
+2026-12-04T09:11:44Z B0 spot_five_coins BTCUSDT
+2026-12-04T09:11:45Z B0 spot_five_coins ETHUSDT
+2026-12-04T09:11:47Z B0 spot_five_coins SOLUSDT
+2026-12-04T09:11:48Z B0 spot_five_coins XRPUSDT
+2026-12-04T09:11:49Z B0 spot_five_coins ADAUSDT
+2026-12-04T09:11:49Z B0 spot_five_coins {'5min': 1354531, '15min': 451515, '1h': 112805, '1d': 4555}
+2026-12-04T09:11:49Z B0 written 37s
+2026-12-04T09:11:53Z B1 5min {'y': (-0.2226, 0.0043), 'M4_bvc_t': (0.1462, 0.0054), 'M10_bvc1m': (0.1342, 0.0065), 'M12_bvc1m_cal': (0.1342, 0.0065), 'M15_gbm_bvc1m': (-0.022, 0.0035)} {'diff': 0.36884066511247626, 'se': 0.004771935260477313, 't': 77.29372780207898, 'n_cells': 4960, 'n_coins': 248}
+2026-12-04T09:11:53Z B1 1h {'y': (-0.2217, 0.0061), 'M4_bvc_t': (0.1115, 0.0051), 'M10_bvc1m': (0.0869, 0.0081), 'M12_bvc1m_cal': (0.0869, 0.0081), 'M15_gbm_bvc1m': (-0.0187, 0.0041)} {'diff': 0.33319768993291654, 'se': 0.005322891108808643, 't': 62.59712684738577, 'n_cells': 3600, 'n_coins': 180}
+2026-12-04T09:11:53Z B1 written 4s
+2026-12-04T09:11:54Z B2 5min C-a {'x1': (0.2504, 3.81), 'x2': (0.8371, 12.61), 'x3': (0.0841, 2.13), 'x4': (-0.4531, -13.27), 'x5': (-0.0684, -1.47)}
+2026-12-04T09:11:54Z B2 5min C-b {'x1': (0.046, 1.46), 'x2': (0.4147, 13.79), 'x3': (-0.0116, -0.53), 'x4': (-0.1517, -6.34), 'x5': (-0.0545, -2.29)}
+2026-12-04T09:11:54Z B2 5min C-c {'x1': (0.0454, 5.62), 'x2': (0.0629, 9.43), 'x3': (0.0809, 10.31), 'x4': (-0.0012, -0.08), 'x5': (0.004, 0.81)}
+2026-12-04T09:11:54Z B2 5min C-d {'x1': (0.0425, 6.72), 'x2': (-0.0264, -4.88), 'x3': (-0.0316, -6.46), 'x4': (-0.0572, -11.24), 'x5': (-0.0403, -8.82)}
+2026-12-04T09:11:55Z B2 1h C-a {'x1': (0.0665, 1.03), 'x2': (0.8262, 13.93), 'x3': (0.2957, 6.16), 'x4': (-0.3225, -7.14), 'x5': (-0.0552, -1.29)}
+2026-12-04T09:11:55Z B2 1h C-b {'x1': (0.0176, 0.89), 'x2': (0.2401, 14.57), 'x3': (0.032, 1.92), 'x4': (-0.0401, -2.78), 'x5': (-0.0731, -5.14)}
+2026-12-04T09:11:55Z B2 1h C-c {'x1': (0.0158, 2.01), 'x2': (0.0853, 11.67), 'x3': (0.0727, 8.97), 'x4': (0.0256, 3.12), 'x5': (-0.0174, -3.14)}
+2026-12-04T09:11:55Z B2 1h C-d {'x1': (0.0223, 5.19), 'x2': (-0.0141, -3.49), 'x3': (-0.0132, -4.2), 'x4': (-0.0016, -0.49), 'x5': (-0.0138, -5.28)}
+2026-12-04T09:11:55Z B2 written 1s
+2026-12-04T09:12:08Z B3 5min done
+2026-12-04T09:12:09Z B3 1h done
+2026-12-04T09:12:10Z B3 written 15s
+2026-12-04T09:12:10Z report5 done ['B0', 'B1', 'B2', 'B3'] 96s
+2026-12-04T10:09:23Z collect 0 1000BONKUSDT 0s
+2026-12-04T10:09:26Z collect 20 ALCHUSDT 3s
+2026-12-04T10:09:28Z collect 40 BAKEUSDT 5s
+2026-12-04T10:09:29Z collect 60 BUSDT 6s
+2026-12-04T10:09:31Z collect 80 EDENUSDT 8s
+2026-12-04T10:09:34Z collect 100 GALAUSDT 11s
+2026-12-04T10:09:36Z collect 120 IPUSDT 12s
+2026-12-04T10:09:37Z collect 140 MAGICUSDT 14s
+2026-12-04T10:09:39Z collect 160 OGNUSDT 16s
+2026-12-04T10:09:41Z collect 180 POWERUSDT 18s
+2026-12-04T10:09:42Z collect 200 SEIUSDT 19s
+2026-12-04T10:09:44Z collect 220 TACUSDT 21s
+2026-12-04T10:09:46Z collect 240 VELVETUSDT 23s
+2026-12-04T10:09:48Z collect done {'5min': 7861837, '1h': 655178} 25s {'5min': {'max_rel_volume_diff': 0.0, 'max_abs_y_diff': 2.9802312728754998e-08, 'bars_missing_extras': 0, 'bars_with_missing_count_minute': 0}, '1h': {'max_rel_volume_diff': 0.0, 'max_abs_y_diff': 2.98022857503355e-08, 'bars_missing_extras': 0, 'bars_with_missing_count_minute': 0}}
+2026-12-04T10:42:22Z collect 0 1000BONKUSDT 0s
+2026-12-04T10:42:24Z collect 20 ALCHUSDT 3s
+2026-12-04T10:42:26Z collect 40 BAKEUSDT 4s
+2026-12-04T10:42:28Z collect 60 BUSDT 6s
+2026-12-04T10:42:30Z collect 80 EDENUSDT 8s
+2026-12-04T10:42:32Z collect 100 GALAUSDT 10s
+2026-12-04T10:42:34Z collect 120 IPUSDT 12s
+2026-12-04T10:42:35Z collect 140 MAGICUSDT 13s
+2026-12-04T10:42:37Z collect 160 OGNUSDT 15s
+2026-12-04T10:42:39Z collect 180 POWERUSDT 17s
+2026-12-04T10:42:40Z collect 200 SEIUSDT 18s
+2026-12-04T10:42:42Z collect 220 TACUSDT 20s
+2026-12-04T10:42:44Z collect 240 VELVETUSDT 22s
+2026-12-04T10:42:46Z collect done {'5min': 7861837, '1h': 655178} 24s {'5min': {'max_rel_volume_diff': 0.0, 'max_abs_y_diff': 2.9802312728754998e-08, 'bars_missing_extras': 0, 'bars_with_missing_count_minute': 0}, '1h': {'max_rel_volume_diff': 0.0, 'max_abs_y_diff': 2.98022857503355e-08, 'bars_missing_extras': 0, 'bars_with_missing_count_minute': 0}}
+2026-12-04T10:45:47Z C5 0 1000BONKUSDT
+2026-12-04T10:45:56Z C5 20 ALCHUSDT
+2026-12-04T10:46:06Z C5 40 BAKEUSDT
+2026-12-04T10:46:12Z C5 60 BUSDT
+2026-12-04T10:46:23Z C5 80 EDENUSDT
+2026-12-04T10:46:38Z C5 100 GALAUSDT
+2026-12-04T10:46:45Z C5 120 IPUSDT
+2026-12-04T10:46:50Z C5 140 MAGICUSDT
+2026-12-04T10:47:01Z C5 160 OGNUSDT
+2026-12-04T10:47:09Z C5 180 POWERUSDT
+2026-12-04T10:47:17Z C5 200 SEIUSDT
+2026-12-04T10:47:25Z C5 220 TACUSDT
+2026-12-04T10:47:35Z C5 240 VELVETUSDT

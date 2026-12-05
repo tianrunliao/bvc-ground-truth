@@ -1,0 +1,5 @@
+# SHA-256 (hex)  file  # description
+7f59f20d887f70d6c2c3707449ecfe71473ed70d56f2a6c26a200616cf0d9461  RESEARCH_PLAN.md  # RESEARCH_PLAN.md (analysis plan, Chinese original)
+921c5b840a86d5878d4c92dacadee2e7313bba2c6980d9bf7e30f8b0d1b172f7  ANALYSIS_ADDENDUM.md  # ANALYSIS_ADDENDUM.md (dated addenda and run records, Chinese original)
+03b881e60dcb441abc8b73b8ed163d797ead2252ac1ea0efc60b009c4adafc41  RESEARCH_PLAN_anonymized.md  # RESEARCH_PLAN_anonymized.md (copy for anonymized review: RESEARCH_PLAN.md with one affiliation redacted, line numbers unchanged)
+c5b2b21c8aa8490781d364edc5d3cfac2ad18fc9c4712d0e4d732585104d759b  PLAN_AND_ADDENDA_EN.md  # PLAN_AND_ADDENDA_EN.md (English translation of the plan and addenda)
