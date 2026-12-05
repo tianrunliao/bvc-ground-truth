@@ -10,8 +10,10 @@ venv/
 
 # Binance data (about 13 GB, rebuilt by `make data`) and the per-bar predictions (about 3.7 GB,
 # deposited separately) are not under version control.
-data/
-runs/orderflow/pred*/
+# data/ and the per-bar estimates may be directories or symbolic links to them.
+/data
+runs/orderflow/pred_*
+runs/orderflow/pred2_*
 download_progress.json
 # Regenerated figures, and the tables and figures of the related letter (written by `make reproduce`).
 paper/figures_rerun/
