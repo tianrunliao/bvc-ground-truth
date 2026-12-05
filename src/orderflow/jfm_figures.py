@@ -1,17 +1,21 @@
-"""Figure 2 of the Journal of Futures Markets version: as orderflow.frl_figures.fig2_vpin, plus normal whole-bar BVC
-(the specification of Easley, Lopez de Prado and O'Hara 2012; values from report4.json A20_normal_row), as planned in
-docs/plans/ANALYSIS_ADDENDUM.md supplement C2. Referee round 4 (M1, S1), supplement E1: the placebo bands use the
-draw-averaged raw and linear partial correlations of the placebos (report8.json E1_placebo_draws, draw_averaged mean
-over draws 1..100), not the single draw of seed 0 in report3.json A1_vpin_equal.
-Referee round 5 (S4): the bands span all five placebos, the four of Table vpin and the time-of-day placebo of Table
-vpinrob (plc_y_tod), and each estimate's partial correlation carries its 95% coin-bootstrap interval as a whisker
-(report3.json A1_vpin_equal[k].pcorr_ci95; report4.json A20_normal_row.M3_bvc_normal.pcorr_ci95). Stored values only,
-no new computation. The plotting code follows frl_figures.fig2_vpin, which is left unchanged for the FRL letter.
-Writes paper/figures_rerun/fig2_vpin_partial.{pdf,png} (the paper's copy is in paper/figures/).
+"""Figure 2 of the Journal of Futures Markets version: as orderflow.frl_figures.fig2_vpin, plus
+normal whole-bar BVC (the specification of Easley, Lopez de Prado and O'Hara 2012; values from
+report4.json A20_normal_row), as planned in docs/plans/ANALYSIS_ADDENDUM.md supplement C2. Referee
+round 4 (M1, S1), supplement E1: the placebo bands use the draw-averaged raw and linear partial
+correlations of the placebos (report8.json E1_placebo_draws, draw_averaged mean over draws 1..100),
+not the single draw of seed 0 in report3.json A1_vpin_equal.
+Referee round 5 (S4): the bands span all five placebos, the four of Table vpin and the time-of-day
+placebo of Table vpinrob (plc_y_tod), and each estimate's partial correlation carries its 95%
+coin-bootstrap interval as a whisker (report3.json A1_vpin_equal[k].pcorr_ci95; report4.json
+A20_normal_row.M3_bvc_normal.pcorr_ci95). Stored values only, no new computation. The plotting code
+follows frl_figures.fig2_vpin, which is left unchanged for the FRL letter.
+Figure 1 of the paper is frl_figures.fig1_r2 unchanged. Writes both figures to paper/figures_rerun/
+(fig1_r2_by_bar_size and fig2_vpin_partial, PDF and PNG; the paper's copies are in paper/figures/).
 Usage: python -m orderflow.jfm_figures"""
 
 import json
-import os
+from pathlib import Path
+from typing import Any
 
 import numpy as np
 from matplotlib import pyplot as plt
@@ -19,17 +23,8 @@ from matplotlib.lines import Line2D
 
 from orderflow import frl_figures as ff
 
-FIG = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-    "paper",
-    "figures_rerun",
-)
-BASE = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-    "runs",
-    "orderflow",
-    "",
-)
+FIG = Path(__file__).resolve().parents[2] / "paper" / "figures_rerun"
+BASE = Path(__file__).resolve().parents[2] / "runs" / "orderflow"
 GROUPS = [
     (
         "Whole-bar",
@@ -52,20 +47,21 @@ GROUPS = [
 PLACEBOS = ("plc_y", "plc_M9", "plc_M4", "plc_y_day", "plc_y_tod")
 
 
-def fig2_vpin(v: dict, height: float = 3.3) -> dict:
-    """v[k] has corr, pcorr and, for estimates, pcorr_ci95; v[p] for the five placebos has corr and pcorr."""
+def fig2_vpin(v: dict[str, Any], height: float = 3.3) -> dict[str, Any]:
+    """v[k] has corr, pcorr and, for estimates, pcorr_ci95; v[p] for the five placebos has corr and
+    pcorr."""
     c_lo, c_hi = min(v[p]["corr"] for p in PLACEBOS), max(v[p]["corr"] for p in PLACEBOS)
     p_lo, p_hi = min(v[p]["pcorr"] for p in PLACEBOS), max(v[p]["pcorr"] for p in PLACEBOS)
-    rows, ys, heads, seps, y = [], [], [], [], 0.0
+    rows, yl, heads, seps, y = [], [], [], [], 0.0
     for g, items in GROUPS:
         heads.append((g, y))
         for k, lab in items:
             rows.append((k, lab))
-            ys.append(y)
+            yl.append(y)
             y += 1
         seps.append(y - 0.2)
         y += 0.6
-    ys = np.array(ys)
+    ys = np.array(yl)
     top = -0.95
     fig, ax = plt.subplots(figsize=(ff.WIDTH, height))
     ax.axvspan(p_lo, p_hi, color=ff.BLUE, alpha=0.10, lw=0)
@@ -88,7 +84,7 @@ def fig2_vpin(v: dict, height: float = 3.3) -> dict:
         ha="center",
         va="bottom",
     )
-    for (k, _), yy in zip(rows, ys):
+    for (k, _), yy in zip(rows, ys, strict=True):
         c, pc = v[k]["corr"], v[k]["pcorr"]
         lo, hi = v[k]["pcorr_ci95"]
         ax.plot([c, pc], [yy, yy], color="#c8c8c8", lw=1.5, zorder=1)
@@ -158,18 +154,21 @@ def fig2_vpin(v: dict, height: float = 3.3) -> dict:
     }
 
 
-def main():
-    v = dict(json.load(open(BASE + "report3.json"))["A1_vpin_equal"])
-    v["M3_bvc_normal"] = json.load(open(BASE + "report4.json"))["A20_normal_row"]["M3_bvc_normal"]
-    e1 = json.load(open(BASE + "report8.json"))["E1_placebo_draws"]["placebos"]
+def main() -> None:
+    v = dict(json.loads((BASE / "report3.json").read_text())["A1_vpin_equal"])
+    v["M3_bvc_normal"] = json.loads((BASE / "report4.json").read_text())["A20_normal_row"][
+        "M3_bvc_normal"
+    ]
+    e1 = json.loads((BASE / "report8.json").read_text())["E1_placebo_draws"]["placebos"]
     for p in PLACEBOS:
         v[p] = {
             "corr": e1[p]["raw_corr"]["draw_averaged"]["mean"],
             "pcorr": e1[p]["linear_pcorr"]["draw_averaged"]["mean"],
         }
     ff.FIG = FIG
-    os.makedirs(FIG, exist_ok=True)
-    print(json.dumps(fig2_vpin(v), indent=1))
+    FIG.mkdir(parents=True, exist_ok=True)
+    fig1 = ff.fig1_r2(json.loads(ff.REPORT.read_text()))
+    print(json.dumps({"fig1_r2": fig1, "fig2_vpin": fig2_vpin(v)}, indent=1))
 
 
 if __name__ == "__main__":

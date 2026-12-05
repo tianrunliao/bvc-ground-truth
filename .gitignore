@@ -13,6 +13,7 @@ venv/
 data/
 runs/orderflow/pred*/
 download_progress.json
-# Regenerated figures and the tables of the related letter (written by `make reproduce`).
+# Regenerated figures, and the tables and figures of the related letter (written by `make reproduce`).
 paper/figures_rerun/
 paper/frl_tables/
+paper/frl_figures/

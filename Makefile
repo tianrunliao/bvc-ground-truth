@@ -40,7 +40,6 @@ reproduce:  ## Steps 7-14: result files and figures from the data and the per-ba
 	$(PYTHON) -m orderflow.report7
 	$(PYTHON) -m orderflow.report8
 	$(PYTHON) -m orderflow.jfm_figures
-	$(PYTHON) -m orderflow.frl_figures
 	$(PYTHON) scripts/verify_outputs.py
 
 train:  ## Steps 2-6: training and per-bar predictions (needs the data)

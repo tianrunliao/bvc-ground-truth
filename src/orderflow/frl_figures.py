@@ -1,37 +1,38 @@
-"""Figures for the Finance Research Letters draft on ideas/06 (first version 2026-12-02; revised after the
-referee report of the draft, same day; restyled 2026-12-04 for the elsarticle layout at the user's request).
+"""Figures for the Finance Research Letters draft on ideas/06 (first version 2026-12-02; revised
+after the referee report of the draft, same day; restyled 2026-12-04 for the elsarticle layout).
 Reads runs/orderflow/report2.json and report3.json; computes nothing new.
-Figure 1: out-of-sample R^2 (1 - MSE/Var(y)) by bar size for whole-bar BVC t(0.25) and calibrated, one-minute BVC
-aggregated without calibration (t(0.25) and normal), and LightGBM with the one-minute BVC as a feature, against the
-training-median constant (R^2 = 0 reference line). Values below the cutoff are drawn in a band at the lower edge and
-labelled.
-Figure 2: VPIN with equal-volume buckets (report3 A1): within-coin correlation with true VPIN (open) and partial
-correlation controlling for volume concentration (filled), against the ranges spanned by the placebo estimators.
-Style: sans-serif, three categorical hues by estimator family (dataviz default palette slots 1, 2 and 7, checked with
-validate_palette.js in light mode); uncalibrated or normal variants are dashed with open markers, so the figures stay
-readable in greyscale. Width 5.4 in, the elsarticle preprint text width (390 pt). Writes PDF and PNG.
-Usage: python3 -m orderflow.frl_figures"""
+Figure 1: out-of-sample R^2 (1 - MSE/Var(y)) by bar size for whole-bar BVC t(0.25) and calibrated,
+one-minute BVC aggregated without calibration (t(0.25) and normal), and LightGBM with the one-minute
+BVC as a feature, against the training-median constant (R^2 = 0 reference line). Values below the
+cutoff are drawn in a band at the lower edge and labelled.
+Figure 2: VPIN with equal-volume buckets (report3 A1): within-coin correlation with true VPIN (open)
+and partial correlation controlling for volume concentration (filled), against the ranges spanned
+by the placebo estimators.
+Style: sans-serif, three categorical hues by estimator family (dataviz default palette slots 1, 2
+and 7, checked with validate_palette.js in light mode); uncalibrated or normal variants are dashed
+with open markers, so the figures stay readable in greyscale. Width 5.4 in, the elsarticle preprint
+text width (390 pt). Writes PDF and PNG to paper/frl_figures/; the paper's Figures 1 and 2 are
+written by orderflow.jfm_figures (Figure 1 with fig1_r2 of this module).
+Usage: python -m orderflow.frl_figures"""
 
 from __future__ import annotations
 
 import json
-import os
+from pathlib import Path
+from typing import Any
 
 import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 
-REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-REPORT = os.path.join(REPO, "runs/orderflow/report2.json")
-REPORT3 = os.path.join(REPO, "runs/orderflow/report3.json")
-FIG = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-    "paper",
-    "figures_rerun",
-)
+REPO = Path(__file__).resolve().parents[2]
+REPORT = REPO / "runs/orderflow/report2.json"
+REPORT3 = REPO / "runs/orderflow/report3.json"
+FIG = REPO / "paper" / "frl_figures"
 
 BLUE, ORANGE, VIOLET = "#257de0", "#f47230", "#6a4ce2"  # one-minute BVC, whole-bar BVC, learned
 TXT, TXT2, GRID, REF = "#191919", "#666666", "#e6e6e6", "#9a9a9a"
@@ -60,13 +61,13 @@ RULES = ["5min", "15min", "1h", "1d"]
 RULE_LABEL = ["5 min", "15 min", "1 hour", "1 day"]
 
 
-def save(fig, name: str) -> None:
+def save(fig: Figure, name: str) -> None:
     for ext in ("pdf", "png"):
-        fig.savefig(os.path.join(FIG, f"{name}.{ext}"), dpi=300, bbox_inches="tight")
+        fig.savefig(FIG / f"{name}.{ext}", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
 
-def fig1_r2(rep: dict) -> dict:
+def fig1_r2(rep: dict[str, Any]) -> dict[str, dict[str, float]]:
     spec = [
         ("M10_bvc1m", "One-minute BVC, $t$(0.25)", BLUE, "-", "o"),
         ("M11_bvc1m_normal", "One-minute BVC, normal", BLUE, (0, (4, 2)), "o"),
@@ -92,10 +93,10 @@ def fig1_r2(rep: dict) -> dict:
     ax.text(
         3.35, 0.02, "training-median constant", color=TXT2, fontsize=6.5, va="bottom", ha="right"
     )
-    used = {}
+    used: dict[str, dict[str, float]] = {}
     for key, lab, col, ls, mk in spec:
         r2 = np.array([rep["metrics"][r][key]["r2"] for r in RULES])
-        used[key] = dict(zip(RULES, r2.round(4).tolist()))
+        used[key] = dict(zip(RULES, r2.round(4).tolist(), strict=True))
         shown = np.where(r2 < lo, band_y, r2)
         solid = ls == "-"
         ax.plot(
@@ -144,9 +145,14 @@ def fig1_r2(rep: dict) -> dict:
     return used
 
 
-def fig2_vpin(rep3: dict, groups=None, v_extra=None, height: float = 2.9) -> dict:
-    """groups / v_extra / height: used by orderflow.jfm_figures (JFM version adds normal whole-bar BVC); the
-    defaults reproduce the FRL figure."""
+def fig2_vpin(
+    rep3: dict[str, Any],
+    groups: list[tuple[str, list[tuple[str, str]]]] | None = None,
+    v_extra: dict[str, Any] | None = None,
+    height: float = 2.9,
+) -> dict[str, Any]:
+    """groups / v_extra / height: used by orderflow.jfm_figures (JFM version adds normal whole-bar
+    BVC); the defaults reproduce the FRL figure."""
     v = dict(rep3["A1_vpin_equal"])
     v.update(v_extra or {})
     groups = groups or [
@@ -164,16 +170,16 @@ def fig2_vpin(rep3: dict, groups=None, v_extra=None, height: float = 2.9) -> dic
     plc = ["plc_y", "plc_M9", "plc_M4", "plc_y_day"]
     c_lo, c_hi = min(v[p]["corr"] for p in plc), max(v[p]["corr"] for p in plc)
     p_lo, p_hi = min(v[p]["pcorr"] for p in plc), max(v[p]["pcorr"] for p in plc)
-    rows, ys, heads, seps, y = [], [], [], [], 0.0
+    rows, yl, heads, seps, y = [], [], [], [], 0.0
     for g, items in groups:
         heads.append((g, y))
         for k, lab in items:
             rows.append((k, lab))
-            ys.append(y)
+            yl.append(y)
             y += 1
         seps.append(y - 0.2)
         y += 0.6
-    ys = np.array(ys)
+    ys = np.array(yl)
     top = -0.95
     fig, ax = plt.subplots(figsize=(WIDTH, height))
     ax.axvspan(p_lo, p_hi, color=BLUE, alpha=0.10, lw=0)
@@ -196,7 +202,7 @@ def fig2_vpin(rep3: dict, groups=None, v_extra=None, height: float = 2.9) -> dic
         ha="center",
         va="bottom",
     )
-    for (k, _), yy in zip(rows, ys):
+    for (k, _), yy in zip(rows, ys, strict=True):
         c, pc = v[k]["corr"], v[k]["pcorr"]
         ax.plot([c, pc], [yy, yy], color="#c8c8c8", lw=1.5, zorder=1)
         ax.scatter([c], [yy], s=30, facecolor="white", edgecolor=TXT2, linewidth=1.2, zorder=3)
@@ -256,9 +262,9 @@ def fig2_vpin(rep3: dict, groups=None, v_extra=None, height: float = 2.9) -> dic
 
 
 def main() -> None:
-    os.makedirs(FIG, exist_ok=True)
-    rep = json.load(open(REPORT))
-    rep3 = json.load(open(REPORT3))
+    FIG.mkdir(parents=True, exist_ok=True)
+    rep = json.loads(REPORT.read_text())
+    rep3 = json.loads(REPORT3.read_text())
     out = {"fig1_r2": fig1_r2(rep), "fig2_vpin": fig2_vpin(rep3)}
     print(json.dumps(out, indent=1))
 
