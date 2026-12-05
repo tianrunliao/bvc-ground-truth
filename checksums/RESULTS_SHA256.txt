@@ -1,7 +1,7 @@
 # Results of the research repository, runs/orderflow/.  Columns: SHA-256 of the original, path.
 # Top-level files are also in runs/orderflow/ of this repository; see the second section for the
 # copies (text files with home-directory paths replaced are marked "redacted").  The per-bar
-# prediction folders are not in the repository; they are deposited separately (README, Data).
+# prediction folders are not in the repository; they are attached to release v1.0.0 (README).
 48b352e43d9b50a65372f429cc199e381144a3e25c5665b3140f810ee3e1349a  runs/orderflow/aggtrades_check.json
 858d7bc1ec729d449ce6d1a533d1269c84d6c4df2672c327bbc496ab9896888f  runs/orderflow/aggtrades_check.log
 e1d16fb4638c5be13e3365ba55bf4f1c8481a810ca5b4ed281085bbca68863ca  runs/orderflow/aggtrades_check2.log

@@ -3,6 +3,7 @@
 [![CI](https://github.com/tianrunliao/bvc-ground-truth/actions/workflows/ci.yml/badge.svg)](https://github.com/tianrunliao/bvc-ground-truth/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%20%7C%203.12-blue)
 ![Typed](https://img.shields.io/badge/typing-mypy%20strict-informational)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 This repository is the replication package of the paper *Bulk Volume Classification Meets Ground Truth: Bar
 Size, Calibration, and VPIN in Crypto Perpetual Futures*. Binance klines report taker-buy volume, the order flow
@@ -72,9 +73,19 @@ versions in [`requirements.txt`](requirements.txt) (Python 3.12.10 on macOS, arm
 
 All outputs of steps 2 to 14 go to `runs/orderflow/`; steps 7 to 14 overwrite the stored result files, so run
 them in a copy if you want to compare. Steps 7 to 15 need the data and the per-bar estimates of steps 4 and 6
-(`runs/orderflow/pred*/`, about 3.9 GB in 2,160 files), which are too large for this repository and are deposited
-separately (link to be added). Run times were measured on 5 December 2026 on a 10-core Apple-silicon machine with
-24 GB of memory.
+(`runs/orderflow/pred*/`, about 3.9 GB in 2,160 files), which are too large for the git repository and are
+attached as tar archives to the [v1.0.0 release](https://github.com/tianrunliao/bvc-ground-truth/releases/tag/v1.0.0). Run times were measured on 5 December 2026 on a
+10-core Apple-silicon machine with 24 GB of memory.
+
+To fetch the per-bar estimates and check every file against [`checksums/RESULTS_SHA256.txt`](checksums/RESULTS_SHA256.txt),
+run from the repository root (or download the archives from the release page and extract them into
+`runs/orderflow/`):
+
+```bash
+gh release download v1.0.0 --repo tianrunliao/bvc-ground-truth --pattern 'pred*.tar' --dir runs/orderflow
+for f in runs/orderflow/pred*.tar; do tar -xf "$f" -C runs/orderflow && rm "$f"; done
+grep -E 'runs/orderflow/pred2?_[^/]+/' checksums/RESULTS_SHA256.txt | shasum -a 256 -c --quiet
+```
 
 The fitted estimators are trained on ten large contracts from March 2021 to December 2022 and evaluated on 260
 other contracts from January 2023 to August 2026 (`orderflow/run.py`: `DEV`, `TRAIN`, `TEST`). Random numbers have
@@ -203,3 +214,7 @@ gives the checksums of the files as they were at submission. The copy of the pla
 (`RESEARCH_PLAN_anonymized.md`) replaces one identifying detail and keeps the line numbers; its checksum is listed
 separately. The English translation marks internal references as such. Addendum 1 is the post-review revision
 plan in the file of the original plan, and addenda 2 to 5 are sections B to E of `ANALYSIS_ADDENDUM.md`.
+
+## License
+
+The code is released under the [MIT License](LICENSE).
