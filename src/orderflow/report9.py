@@ -19,6 +19,11 @@ F3 (MF3(b)) in-sample VPIN predictive regressions: log realized volatility of th
    of whole-bar normal BVC), the concentration index C-bar and true VPIN, with the current-hour and
    trailing 24-hour log realized volatility, log relative volume, UTC hour-of-day dummies, coin
    fixed effects and Driscoll-Kraay standard errors (statsmodels "hac-groupsum", 24 hourly lags).
+G  addendum G (section "补充 G", written 2026-12-05T11:00:30Z before these computations; post hoc,
+   after referee report 9): F3 without the volatility and volume controls and with the controls
+   only (G1), Driscoll-Kraay lags of 48, 168 and 336 hours (G2), the Bybit side x tickDirection
+   counts of the manifest (G3), the two halves of the F3 sample split at 2024-11-01 (G4) and the
+   Bybit metrics of F2 before / from 2024-04-23 (G5). G leaves F1-F3 and their results unchanged.
 
 Reads the stored predictions (runs/orderflow/pred2_*), runs/orderflow/vpin3_by_symbol.csv (F3 gate),
 the manifests runs/orderflow/aggtrades_sample.json and bybit_sample.json, the stored aggTrades
@@ -29,6 +34,7 @@ local one-minute klines; trains nothing, downloads nothing, uses no data outside
 report9.json and the run stops.
 
     python -m orderflow.report9 F1 F2 F3     # writes / merges runs/orderflow/report9.json
+    python -m orderflow.report9 G            # addendum G only (merged into report9.json)
 """
 
 from __future__ import annotations
@@ -1179,6 +1185,389 @@ def f2_bybit() -> tuple[dict[str, Any], dict[str, Any]]:
     return res, gate
 
 
+# ========================================================================= G (addendum G, round 9)
+SPEC_G = (
+    'jfm_paper/ANALYSIS_ADDENDUM.md section "补充 G" (written 2026-12-05T11:00:30Z, before these '
+    "computations; post hoc, later than addendum F and after its results; responds to referee "
+    "report 9, whose scratch scripts had computed most of these quantities)"
+)
+G_LAGS = (48, 168, 336)  # G2: Driscoll-Kraay lags in hours (two days, one week, two weeks)
+G_SPLIT = "2024-11-01"  # G4: first hour of the second half (referee's choice, about the midpoint)
+G_SPLIT_REGS = ("R1", "R3")  # G2 and G4: per BVC version, plus R4 (true VPIN alone)
+TOL_G = 1e-10  # gate: G regression function against the stored F3 results
+TOL_G_SE = 1e-8  # gate: statsmodels DK standard errors against the calendar-hour formula
+TICKS = ("PlusTick", "MinusTick", "ZeroPlusTick", "ZeroMinusTick")
+
+
+def dk_se_calendar_lags(
+    X: NDArray[np.float64], e: NDArray[np.float64], hour_code: NDArray[np.int64], lags: int
+) -> NDArray[np.float64]:
+    """dk_se_calendar with the number of lags as a parameter (the same statements; with lags = 24
+    it equals dk_se_calendar, checked in the G gate)."""
+    T = int(hour_code.max()) + 1
+    n, k = X.shape
+    H = np.column_stack(
+        [np.bincount(hour_code, weights=X[:, j] * e, minlength=T) for j in range(k)]
+    )
+    S = H.T @ H
+    for lag in range(1, lags + 1):
+        G = H[lag:].T @ H[:-lag]
+        S += (1.0 - lag / (lags + 1.0)) * (G + G.T)
+    XtXi = np.linalg.inv(X.T @ X)
+    n_hours = len(np.unique(hour_code))
+    V = XtXi @ S @ XtXi * (n_hours / (n_hours - 1.0) * (n - 1.0) / (n - k))
+    return np.asarray(np.sqrt(np.diag(V)), dtype=float)
+
+
+def g_fit(
+    Z: pd.DataFrame,
+    dep: str,
+    regressors: Sequence[str],
+    hour_code: NDArray[np.int64],
+    lags: int = DK_LAGS,
+    controls: bool = True,
+) -> tuple[dict[str, Any], float]:
+    """OLS of the within-transformed dependent variable on the regressors, the three controls (if
+    ``controls``) and the 23 hour-of-day dummies, no constant, statsmodels "hac-groupsum" with
+    ``lags`` hourly lags (otherwise as dk_regression). Returns coefficients, DK standard errors, t
+    and two-sided p of every regressor except the dummies, and the largest relative difference
+    of the DK standard errors from dk_se_calendar_lags."""
+    cols = [*regressors, *(CONTROLS if controls else []), *HOD]
+    X = Z[cols].to_numpy()
+    yv = Z[dep].to_numpy()
+    fit = sm.OLS(yv, X).fit(cov_type="hac-groupsum", cov_kwds={"time": hour_code, "maxlags": lags})
+    b, se, t, p = (
+        np.asarray(a, dtype=float) for a in (fit.params, fit.bse, fit.tvalues, fit.pvalues)
+    )
+    out: dict[str, Any] = {
+        "regressors": list(regressors),
+        "controls": CONTROLS if controls else [],
+        "n_hour_dummies": len(HOD),
+        "dk_lags": lags,
+        "params": {
+            c: {"coef": b[i], "se_dk": se[i], "t": t[i], "p_two_sided": p[i]}
+            for i, c in enumerate(cols)
+            if c not in HOD
+        },
+        "n_obs": len(yv),
+        "n_hours": len(np.unique(hour_code)),
+        "r2_within": float(fit.rsquared),
+    }
+    se_f = dk_se_calendar_lags(X, np.asarray(fit.resid, dtype=float), hour_code, lags)
+    return out, float(np.max(np.abs(se / se_f - 1.0)))
+
+
+def g_regressions(est: str) -> dict[str, tuple[str, ...]]:
+    """The F3 regressions of one BVC version: R1-R5 for M4, R1-R3 for M10 and M3, with "bvc"
+    replaced by the version's VPIN series."""
+    var = BVC[est]
+    return {
+        rk: tuple(var if v == "bvc" else v for v in spec)
+        for rk, spec in REGRESSIONS.items()
+        if est == "M4_bvc_t" or rk in REGRESSIONS_REPEATED
+    }
+
+
+def g_panel() -> pd.DataFrame:
+    """The F3 hourly panel, rebuilt with the F3 functions (load, _a1_rows, _f3_coin)."""
+    g = load("5min", ["date", "symbol", "volume", "set", "bucket", *SHARES.values()])
+    g = g[g["set"] == "main"]
+    main_days = g.groupby("symbol")["date"].unique()
+    panels: list[pd.DataFrame] = []
+    for s, x in _a1_rows(g):
+        r = _f3_coin(s, x, np.asarray(main_days[s]))
+        if r is not None:
+            panels.append(r[0])
+    return pd.concat(panels, ignore_index=True)
+
+
+def g_sample(panel: pd.DataFrame, name: str) -> tuple[pd.DataFrame, str]:
+    """F3 estimation sample of one horizon (the same statements as f3_vpin_regressions)."""
+    dep = f"lrv_next_{name}"
+    d = panel[panel[[dep, *CONTROLS, *STANDARDIZED]].notna().all(axis=1)]
+    return d.sort_values(["symbol", "hour"]).reset_index(drop=True), dep
+
+
+def g_halves(d: pd.DataFrame, dep: str) -> tuple[dict[str, Any], float]:
+    """G4: the 1-hour estimation sample split at G_SPLIT by forecast origin; each half
+    standardized and demeaned within coin on its own rows (coins with fewer than 2 rows or a zero
+    within-coin standard deviation of a standardized series in the half are dropped), R1 and R3 of
+    each BVC version and R4 with controls and 24 lags."""
+    late = np.asarray(pd.DatetimeIndex(d["hour"]) >= pd.Timestamp(G_SPLIT))
+    out: dict[str, Any] = {}
+    worst = 0.0
+    for half, mask in ((f"before_{G_SPLIT}", ~late), (f"from_{G_SPLIT}", late)):
+        dh = d[mask]
+        n = dh.groupby("symbol").size()
+        sd = dh.groupby("symbol")[STANDARDIZED].std(ddof=1)
+        bad = n.index[(n < 2) | (sd.fillna(0.0) == 0).any(axis=1)].tolist()
+        dh = dh[~dh["symbol"].isin(bad)].reset_index(drop=True)
+        Z, hc, info = within(dh, dep)
+        regs: dict[str, Any] = {}
+        for est in BVC:
+            regs[est] = {}
+            for rk, xs in g_regressions(est).items():
+                if rk in G_SPLIT_REGS or (est == "M4_bvc_t" and rk == "R4"):
+                    regs[est][rk], w = g_fit(Z, dep, xs, hc)
+                    worst = max(worst, w)
+        out[half] = {
+            "sample": {
+                "n_obs": len(dh),
+                "n_coins": int(dh["symbol"].nunique()),
+                "n_hours": len(np.unique(hc)),
+                "first_hour": str(dh["hour"].min()),
+                "last_hour": str(dh["hour"].max()),
+                "coins_dropped": bad,
+                **info,
+            },
+            "regressions": regs,
+        }
+    return out, worst
+
+
+def g_tick(manifest: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """G3: side x tickDirection counts of the stored Bybit manifest, by file date before / from
+    2024-04-23 and pooled: zero-tick shares and how zero ticks are coded, and the uptick share of
+    Buy and the downtick share of Sell among trades at a price change (PlusTick or MinusTick),
+    pooled and per coin. Gate values: per file, the counts sum to buy_trades / sell_trades, and the
+    F2 check shares recomputed from the counts."""
+    dl: Mapping[str, Mapping[str, Any]] = manifest["downloads"]
+    bad_sum = [
+        k
+        for k, r in dl.items()
+        if sum(r["side_tick_counts"].get("Buy", {}).values()) != r["buy_trades"]
+        or sum(r["side_tick_counts"].get("Sell", {}).values()) != r["sell_trades"]
+    ]
+
+    def summary(keys: Sequence[str]) -> dict[str, Any]:
+        c = {
+            side: {
+                tk: sum(int(dl[k]["side_tick_counts"].get(side, {}).get(tk, 0)) for k in keys)
+                for tk in TICKS
+            }
+            for side in ("Buy", "Sell")
+        }
+        other = {
+            side: sum(
+                int(v)
+                for k in keys
+                for tk, v in dl[k]["side_tick_counts"].get(side, {}).items()
+                if tk not in TICKS
+            )
+            for side in ("Buy", "Sell")
+        }
+        nb = sum(int(dl[k]["buy_trades"]) for k in keys)
+        ns = sum(int(dl[k]["sell_trades"]) for k in keys)
+        b, s = c["Buy"], c["Sell"]
+        bz, sz = b["ZeroPlusTick"] + b["ZeroMinusTick"], s["ZeroPlusTick"] + s["ZeroMinusTick"]
+        bp, sp = b["PlusTick"] + b["MinusTick"], s["PlusTick"] + s["MinusTick"]
+        return {
+            "files": len(keys),
+            "coins": sorted({k.split(":")[0] for k in keys}),
+            "buy_trades": nb,
+            "sell_trades": ns,
+            "counts": c,
+            "other_tick_values": other,
+            "buy_zero_tick_share": bz / nb,
+            "sell_zero_tick_share": sz / ns,
+            "buy_zero_ticks_coded_zero_minus": b["ZeroMinusTick"] / bz if bz else None,
+            "sell_zero_ticks_coded_zero_minus": s["ZeroMinusTick"] / sz if sz else None,
+            "buy_uptick_share_at_price_change": b["PlusTick"] / bp if bp else None,
+            "sell_downtick_share_at_price_change": s["MinusTick"] / sp if sp else None,
+            "buy_share_plus_or_zeroplus": (b["PlusTick"] + b["ZeroPlusTick"]) / nb,
+            "sell_share_minus_or_zerominus": (s["MinusTick"] + s["ZeroMinusTick"]) / ns,
+        }
+
+    def split(keys: Sequence[str]) -> dict[str, Any]:
+        out = {"all": summary(keys)}
+        for name, late in PERIODS.items():
+            sub = [k for k in keys if (k.split(":")[1] >= TICK_SPLIT) == late]
+            if sub:
+                out[name] = summary(sub)
+        return out
+
+    coins = [c["symbol"] for c in manifest["coins"]]
+    pooled = split(list(dl))
+    by_coin = {
+        c: {
+            p: {
+                q: v[q]
+                for q in (
+                    "files",
+                    "buy_uptick_share_at_price_change",
+                    "sell_downtick_share_at_price_change",
+                )
+            }
+            for p, v in split([k for k in dl if k.split(":")[0] == c]).items()
+        }
+        for c in coins
+    }
+    gate = {"files_counts_not_summing_to_trades": bad_sum}
+    return {"pooled": pooled, "by_coin": by_coin}, gate
+
+
+def g_bybit_periods() -> tuple[dict[str, Any], dict[str, Any]]:
+    """G5: the F2 evaluation rows rebuilt with _f2_coin; gate: the pooled metrics of both venues
+    equal report9.json F2 metrics; result: f2_metrics of the Bybit rows by evaluation date before /
+    from 2024-04-23."""
+    manifest = json.loads(BYBIT_SAMPLE.read_text())
+    minutes = {k: int(r["minutes"]) for k, r in manifest["downloads"].items()}
+    models = f2_models()
+    acc: dict[str, list[pd.DataFrame]] = {f"{v}/{r}": [] for v in VENUES for r in F2_RULES}
+    for c in manifest["coins"]:
+        rows, _ = _f2_coin(c, models, minutes)
+        for k, v in rows.items():
+            acc[k].extend(v)
+    D = {k: pd.concat(v) for k, v in acc.items()}
+    mine = r5.clean({v: {r: f2_metrics(D[f"{v}/{r}"]) for r in F2_RULES} for v in VENUES})
+    stored = json.loads(RESULT.read_text())["F2"]["metrics"]
+    same = json.dumps(mine, sort_keys=True) == json.dumps(stored, sort_keys=True)
+    res: dict[str, Any] = {}
+    for rule in F2_RULES:
+        b = D[f"bybit/{rule}"]
+        late = (b["date"] >= pd.Timestamp(TICK_SPLIT)).to_numpy()
+        res[rule] = {name: f2_metrics(b[late == lt]) for name, lt in PERIODS.items()}
+    return res, {"f2_metrics_equal_stored": same}
+
+
+def g_after_review() -> tuple[dict[str, Any], dict[str, Any]]:
+    stored_f3 = json.loads(RESULT.read_text())["F3"]["horizons"]
+    t0 = time.time()
+    panel = g_panel()
+    log("G panel", len(panel), f"{time.time() - t0:.0f}s")
+    gate: dict[str, Any] = {"samples_equal_F3": {}, "F3_reproduced_max_abs_diff": {}}
+    worst_se = 0.0
+    res: dict[str, Any] = {
+        "spec": SPEC_G,
+        "label": "not specified in advance (post hoc, after referee report 9)",
+        "horizons": {},
+    }
+    for name in HORIZONS:
+        d, dep = g_sample(panel, name)
+        Z, hc, _ = within(d, dep)
+        st = stored_f3[name]
+        smp = {
+            "n_obs": len(d),
+            "n_coins": int(d["symbol"].nunique()),
+            "n_hours": len(np.unique(hc)),
+        }
+        gate["samples_equal_F3"][name] = all(st["sample"][k] == v for k, v in smp.items())
+        # ---- gate: the F3 regressions with controls and 24 lags, with g_fit
+        with_ctrl: dict[str, dict[str, Any]] = {}
+        diff = 0.0
+        for est in BVC:
+            with_ctrl[est] = {}
+            for rk, xs in g_regressions(est).items():
+                out, w = g_fit(Z, dep, xs, hc)
+                worst_se = max(worst_se, w)
+                with_ctrl[est][rk] = out
+                ref = st["regressions"][est][rk]
+                diff = max(diff, abs(out["r2_within"] - ref["r2_within"]))
+                for c, prm in out["params"].items():
+                    for q in ("coef", "se_dk", "t", "p_two_sided"):
+                        diff = max(diff, abs(prm[q] - ref["params"][c][q]))
+        gate["F3_reproduced_max_abs_diff"][name] = diff
+        # ---- G1: without the three controls; C-bar alone; R0 = controls only
+        noctrl: dict[str, Any] = {}
+        for est in BVC:
+            noctrl[est] = {}
+            for rk, xs in g_regressions(est).items():
+                noctrl[est][rk], w = g_fit(Z, dep, xs, hc, controls=False)
+                worst_se = max(worst_se, w)
+        noctrl["C_alone"], w = g_fit(Z, dep, ["C"], hc, controls=False)
+        worst_se = max(worst_se, w)
+        r0, w = g_fit(Z, dep, [], hc)
+        worst_se = max(worst_se, w)
+        r2_gain = {
+            f"{est}/{rk}": with_ctrl[est][rk]["r2_within"] - r0["r2_within"]
+            for est in BVC
+            for rk in with_ctrl[est]
+        }
+        # ---- G2: Driscoll-Kraay lags
+        bw: dict[str, Any] = {}
+        for lags in G_LAGS:
+            bw[str(lags)] = {}
+            for est in BVC:
+                bw[str(lags)][est] = {}
+                for rk, xs in g_regressions(est).items():
+                    if rk in G_SPLIT_REGS or (est == "M4_bvc_t" and rk == "R4"):
+                        bw[str(lags)][est][rk], w = g_fit(Z, dep, xs, hc, lags=lags)
+                        worst_se = max(worst_se, w)
+            bw[str(lags)]["R3_bvc_p_below_0.05"] = {
+                est: bool(bw[str(lags)][est]["R3"]["params"][var]["p_two_sided"] < ALPHA)
+                for est, var in BVC.items()
+            }
+        hz: dict[str, Any] = {
+            "sample": smp,
+            "G1_without_controls": noctrl,
+            "G1_R0_controls_only": r0,
+            "G1_r2_gain_over_R0": r2_gain,
+            "G1_max_r2_gain_over_R0": max(r2_gain.values()),
+            "G2_dk_lags": bw,
+        }
+        if name == "1h":
+            hz["G4_halves"], w = g_halves(d, dep)
+            worst_se = max(worst_se, w)
+        res["horizons"][name] = hz
+        m4 = noctrl["M4_bvc_t"]
+        log(
+            "G",
+            name,
+            json.dumps(
+                r5.clean(
+                    {
+                        "R0_r2": r0["r2_within"],
+                        "noctrl_R1_M4": m4["R1"]["params"]["vpin_M4"],
+                        "noctrl_R3_M4": m4["R3"]["params"]["vpin_M4"],
+                        "R3_M4_p_by_lag": {
+                            k: v["M4_bvc_t"]["R3"]["params"]["vpin_M4"]["p_two_sided"]
+                            for k, v in bw.items()
+                        },
+                    }
+                )
+            ),
+        )
+    # ---- G3 and G5 (Bybit)
+    manifest = json.loads(BYBIT_SAMPLE.read_text())
+    tick, gate_tick = g_tick(manifest)
+    stored_tick = json.loads(RESULT.read_text())["F2"]["tick_direction"]["pooled"]
+    gate_tick["f2_shares_equal_stored"] = all(
+        tick["pooled"][p][q] == stored_tick[p][q]
+        for p in stored_tick
+        for q in ("buy_share_plus_or_zeroplus", "sell_share_minus_or_zerominus", "files")
+    )
+    res["G3_tick_direction"] = tick
+    res["G5_bybit_by_period"], gate_g5 = g_bybit_periods()
+    log("G3", json.dumps(r5.clean({p: v for p, v in tick["pooled"].items() if p != "all"}))[:900])
+    gate.update(
+        {
+            "dk_se_formula_max_rel_diff": worst_se,
+            "dk_formula_lags24_equals_dk_se_calendar": None,
+            "G3": gate_tick,
+            "G5": gate_g5,
+        }
+    )
+    # the lag-parameterized formula equals dk_se_calendar at 24 lags (one regression, exact)
+    d, dep = g_sample(panel, "1h")
+    Z, hc, _ = within(d, dep)
+    X = Z[["vpin_M4", *CONTROLS, *HOD]].to_numpy()
+    e = np.asarray(sm.OLS(Z[dep].to_numpy(), X).fit().resid, dtype=float)
+    gate["dk_formula_lags24_equals_dk_se_calendar"] = bool(
+        np.array_equal(dk_se_calendar_lags(X, e, hc, DK_LAGS), dk_se_calendar(X, e, hc))
+    )
+    gate["passed"] = bool(
+        all(gate["samples_equal_F3"].values())
+        and all(v <= TOL_G for v in gate["F3_reproduced_max_abs_diff"].values())
+        and worst_se <= TOL_G_SE
+        and gate["dk_formula_lags24_equals_dk_se_calendar"]
+        and not gate_tick["files_counts_not_summing_to_trades"]
+        and gate_tick["f2_shares_equal_stored"]
+        and gate_g5["f2_metrics_equal_stored"]
+    )
+    log("G gate", json.dumps(r5.clean(gate)))
+    return res, gate
+
+
 # ==================================================================================== choices, main
 CHOICES = {
     "common": {
@@ -1361,12 +1750,54 @@ CHOICES = {
         "correlations": "pooled Pearson correlations over the estimation sample of the "
         "within-transformed regressors (standardized VPIN series and C-bar, demeaned controls).",
     },
+    "G": {
+        "label": "addendum G (补充 G, written 2026-12-05T11:00:30Z before these computations, "
+        "after referee report 9, whose read-only scratch scripts had computed most of these "
+        "quantities); "
+        "every G result is not specified in advance, has no expectation and no decision rule. G "
+        "changes neither the F1-F3 code nor the F1, F2 and F3 entries of report9.json.",
+        "panel": "G1, G2 and G4 rebuild the F3 hourly panel with the F3 functions (report3.load, "
+        "report4._a1_rows, _f3_coin) and use the F3 estimation sample of each horizon and the F3 "
+        "within transformation (function within: VPIN series and C-bar standardized within coin, "
+        "dependent variable, controls and hour-of-day dummies demeaned within coin). Gate: the "
+        "samples have the F3 numbers of rows, coins and hours.",
+        "regression": "g_fit = dk_regression with two parameters: the Driscoll-Kraay lags "
+        "(statsmodels 'hac-groupsum' maxlags; 24 unless stated) and whether the three controls "
+        "enter; the 23 hour-of-day dummies always enter, no constant, normal two-sided p. Gate: "
+        "with controls and 24 lags, g_fit reproduces every coefficient, standard error, t, "
+        "p-value and within R2 of the 22 F3 regressions in report9.json within 1e-10; every G "
+        "standard error equals dk_se_calendar_lags (dk_se_calendar with the lags as a parameter, "
+        "identical to it at 24 lags) within a relative 1e-8.",
+        "G1": "without the three controls (current-hour and 24-hour log RV, log relative volume), "
+        "hour-of-day dummies and coin fixed effects kept, on the F3 rows: R1-R5 with VPIN_M4, "
+        "R1-R3 with VPIN_M10 and VPIN_M3, and C-bar alone; R0 = the three controls and the dummies "
+        "only. r2_gain_over_R0 = within R2 of each F3 regression (with controls) minus that of R0.",
+        "G2": "with controls, both horizons, Driscoll-Kraay lags 48, 168 and 336 hours: R1 and R3 "
+        "of each BVC version and R4; coefficients do not depend on the lags. "
+        "R3_bvc_p_below_0.05 is descriptive and does not change the F3 judgement (24 lags).",
+        "G3": "counts of side x tickDirection per Bybit day file stored in bybit_sample.json (no "
+        "download, no minute data); periods by file date before / from 2024-04-23 (the split of "
+        "the F2 descriptive addition) and all; zero ticks = ZeroPlusTick + ZeroMinusTick; trades "
+        "at a price change = PlusTick + MinusTick; shares are ratios of summed counts; per coin "
+        "only the two price-change shares. Gate: the counts of every file sum to its buy_trades "
+        "and sell_trades, and the F2 check shares recomputed from them equal report9.json F2.",
+        "G4": "1-hour horizon only; the F3 estimation sample split by forecast origin h before / "
+        "from 2024-11-01 00:00 (referee's split, about the calendar midpoint of 2023-01-01.."
+        "2026-08-31); each half is a separate estimation sample: coins with fewer than 2 rows or a "
+        "zero within-coin standard deviation of a standardized series in the half are dropped "
+        "(listed), then the within transformation and the hour codes are recomputed on the half; "
+        "R1 and R3 of each BVC version and R4, with controls, 24 lags.",
+        "G5": "the F2 evaluation rows rebuilt with _f2_coin and f2_models (gate: f2_metrics of "
+        "both venues and all bar sizes equal report9.json F2 metrics exactly); f2_metrics of the "
+        "Bybit rows by evaluation date before / from 2024-04-23; no tests.",
+    },
 }
 
 PARTS: dict[str, tuple[Callable[[], tuple[dict[str, Any], dict[str, Any]]], str]] = {
     "F1": (f1_aggtrades_summary, "F1"),
     "F2": (f2_bybit, "F2"),
     "F3": (f3_vpin_regressions, "F3"),
+    "G": (g_after_review, "G"),
 }
 
 
