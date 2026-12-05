@@ -14,7 +14,7 @@ contracts from March 2021 to December 2022 and evaluated on the other contracts 
 The repository holds the code, the result files, the trained models and the dated analysis plans behind every
 number, table and figure in the paper. Rerunning the code from the stored per-bar estimates reproduces every
 number in the result files and every generated table exactly, and the figures pixel for pixel (see
-[Verification](#verification)).
+[Verification](#verification); the results of addendum F were added afterwards and were not part of that check).
 
 > This is research software. It is not investment advice and is not built for trading.
 
@@ -71,9 +71,12 @@ versions in [`requirements.txt`](requirements.txt) (Python 3.12.10 on macOS, arm
 | 14 | | `python -m orderflow.report8` | `report8.json` (addendum E) | 170 s |
 | 15 | | `python -m orderflow.jfm_figures` | `paper/figures_rerun/` (Figures 1 and 2) | seconds |
 | 16 | `make verify` | `python scripts/verify_outputs.py` | nothing (compares with `paper/tables/`) | about 30 s |
+| 17 | | `python3 -I scripts/aggtrades_sample.py`, `python3 -I scripts/bybit_trades.py`, then `python -m orderflow.report9` | `aggtrades_sample.json`, `bybit_sample.json`, `report9.json` (addendum F) | downloads depend on bandwidth; `report9` about 46 s |
 
-All outputs of steps 2 to 14 go to `runs/orderflow/`; steps 7 to 14 overwrite the stored result files, so run
-them in a copy if you want to compare. Steps 7 to 15 need the data and the per-bar estimates of steps 4 and 6
+All outputs of steps 2 to 14 and 17 go to `runs/orderflow/`; steps 7 to 14 and 17 overwrite the stored result files, so run
+them in a copy if you want to compare. Step 17 was added after the v1.0.0 release and is not part of `make reproduce`;
+its two scripts draw the coin-days and windows from the per-bar estimates and download the trade files they need
+(see [Data](#data)). Steps 7 to 15 and 17 need the data and the per-bar estimates of steps 4 and 6
 (`runs/orderflow/pred*/`, about 3.9 GB in 2,160 files), which are too large for the git repository and are
 attached as tar archives to the [v1.0.0 release](https://github.com/tianrunliao/bvc-ground-truth/releases/tag/v1.0.0). Run times were measured on 5 December 2026 on a
 10-core Apple-silicon machine with 24 GB of memory.
@@ -106,9 +109,13 @@ All market data are public. Nothing after 31 August 2026 is used.
 | One-minute klines of the perpetuals in the top-30 universe, with taker-buy volume (the ground truth) | data.binance.vision, monthly files | `scripts/minute_universe_data.py plan --top-n 30`, then `download --top-n 30` | 5.3 GB of archive files, 3,500 files; 7.0 GB as Parquet |
 | One-minute spot klines of BTC, ETH, SOL, XRP and ADA, January 2021 to July 2023 | data.binance.vision, monthly files | `scripts/spot_minute_data.py` | 191 MB as Parquet |
 | Aggregated trades for a few coin-days (check of the taker-buy field) | data.binance.vision, daily files | `scripts/aggtrades_check.py` | minute aggregates only |
+| Aggregated trades for 60 random test coin-days (addendum F, F1) | data.binance.vision, daily files | `scripts/aggtrades_sample.py` | minute aggregates only; the 249,602,108 bytes of daily files were not stored |
+| Trades of 12 test coins in three nine-day windows each on Bybit, a second exchange (addendum F, F2) | [public.bybit.com/trading](https://public.bybit.com/trading/), daily files | `scripts/bybit_trades.py` | minute aggregates only (324 files); the 6,226,222,895 bytes of daily files were not stored |
 | One-minute spot klines of the same five coins without taker volume (CSV) | Binance REST endpoint `/api/v3/klines` | `scripts/spot_rest_klines.py` | 1.9 GB |
 
-The archive scripts check every downloaded file against the archive's `.CHECKSUM` file (SHA-256).
+The Binance archive scripts check every downloaded file against the archive's `.CHECKSUM` file (SHA-256); the Bybit
+archive has no checksum files, so `scripts/bybit_trades.py` records the SHA-256 and size of every file in
+`runs/orderflow/bybit_sample.json`.
 [`checksums/DATA_SHA256.txt`](checksums/DATA_SHA256.txt) lists the checksum and size of every input file we used.
 The spot archive files were not kept after conversion; their checksums are in `data/minute_spot/download_log.csv`,
 which is listed. The universe ranks each name by trailing 30-day mean quote volume known at the close of each day,
@@ -150,6 +157,8 @@ and volume are identical for 99.99% of minutes in each of the five coins (`repor
 | Table C.7 | `tab_c5_returns.tex` | `jfm_tables` | `report6.json`: `C5_returns` |
 | Table C.8 | `tab_d1_volbars.tex` | `jfm_tables` | `report7.json`: `D1_volume_bars`; `report8.json`: `E3_volume_bar_scale` |
 | Table C.9 | `tab_d2_df.tex` | `jfm_tables` | `report7.json`: `D2_df_sensitivity`; `report8.json`: `E4_df_training` |
+| Table C.10 | `tab_f2_bybit.tex` | `jfm_tables` | `report9.json`: `F2` |
+| Table C.11 | `tab_f3_vpinpred.tex` | `jfm_tables` | `report9.json`: `F3` |
 
 Tables B.1 and B.5 are typed in the manuscript: B.1 reports the plan's tests, whose results are in `report.json`
 (`tests`), and B.5 lists the plans and addenda. The table above was read off the functions of
@@ -162,13 +171,13 @@ shorter letter on the same data, from which the paper takes seven tables and Fig
 
 | Path | What it is |
 |---|---|
-| `src/orderflow/` | The analysis: bar construction (`bars.py`), estimators (`estimators.py`), learned estimators (`learned.py`), metrics and tests (`evaluate.py`), VPIN and downstream measures (`downstream.py`), training and prediction (`run.py`), the result scripts `report.py` to `report8.py`, and the table and figure scripts (`jfm_tables.py`, `jfm_figures.py`, `frl_tables.py`, `frl_figures.py`) |
+| `src/orderflow/` | The analysis: bar construction (`bars.py`), estimators (`estimators.py`), learned estimators (`learned.py`), metrics and tests (`evaluate.py`), VPIN and downstream measures (`downstream.py`), training and prediction (`run.py`), the result scripts `report.py` to `report9.py`, and the table and figure scripts (`jfm_tables.py`, `jfm_figures.py`, `frl_tables.py`, `frl_figures.py`) |
 | `src/selectivity/` | Helpers taken from a related project: the point-in-time universe (`data.py`), the Newey–West $t$-statistic (`stats.py`) and the Mamba-style block (`ssm.py`) |
 | `scripts/` | Data download and checks (see [Data](#data)) and `verify_outputs.py` |
 | `tests/` | Unit tests |
 | `runs/orderflow/` | Result files (JSON, CSV), training logs, trained models (LightGBM text files, PyTorch state dictionaries) and run logs |
 | `paper/tables/`, `paper/figures/` | The table rows and figures as they appear in the paper (the expected outputs) |
-| `docs/plans/` | The analysis plan, its revision and the five addenda (Chinese originals), their English translation and their checksums |
+| `docs/plans/` | The analysis plan, its revision and the six addenda (Chinese originals), their English translation and their checksums |
 | `checksums/` | SHA-256 of every result file of the research repository, including the per-bar estimates, and of every input data file |
 | `requirements.txt` | The package versions that produced the results |
 
@@ -204,17 +213,21 @@ renders all 26 generated tables from the stored result files and finds them equa
 
 Equivalent checks passed on the code of the first commit before the reorganization. We did not rerun the data
 download (step 1) or the training (steps 2, 3 and 5), and we did not recompute the neural networks' predictions
-(part of steps 4 and 6).
+(part of steps 4 and 6). The result file `report9.json` of addendum F (step 17) and the two tables generated from it
+(Tables C.10 and C.11) were added after these checks and are not covered by them; with them, `make check` renders
+28 tables, 21 of them from `orderflow.jfm_tables`, and finds them equal to `paper/tables/`.
 
 ## Analysis plans
 
-The plan, its revision and the five addenda are internal documents; they were not registered externally, and
+The plan, its revision and the six addenda are internal documents; they were not registered externally, and
 their timing cannot be verified independently. Appendix Table B.5 of the paper describes what each one specified
 and when it was written relative to the computations. [`docs/plans/MANIFEST_SHA256.txt`](docs/plans/MANIFEST_SHA256.txt)
 gives the checksums of the files as they were at submission. The copy of the plan in this repository
 (`RESEARCH_PLAN_anonymized.md`) replaces one identifying detail and keeps the line numbers; its checksum is listed
 separately. The English translation marks internal references as such. Addendum 1 is the post-review revision
-plan in the file of the original plan, and addenda 2 to 5 are sections B to E of `ANALYSIS_ADDENDUM.md`.
+plan in the file of the original plan, and addenda 2 to 6 are sections B to F of `ANALYSIS_ADDENDUM.md`. Addendum 6 (section F,
+written on 5 December 2026 before its computations) specifies the extended aggregated-trades check, the Bybit
+comparison and the predictive regressions of `report9.py`.
 
 ## License
 
