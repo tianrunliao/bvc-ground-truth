@@ -8,8 +8,15 @@ import torch.nn as nn
 
 from selectivity.ssm import LadderNet
 
-GBM_PARAMS = {'objective': 'l1', 'learning_rate': 0.05, 'num_leaves': 63, 'min_data_in_leaf': 200,
-              'verbose': -1, 'seed': 0, 'num_threads': 8}
+GBM_PARAMS = {
+    "objective": "l1",
+    "learning_rate": 0.05,
+    "num_leaves": 63,
+    "min_data_in_leaf": 200,
+    "verbose": -1,
+    "seed": 0,
+    "num_threads": 8,
+}
 GBM_ROUNDS = 400
 NN_SAMPLE = 400_000
 NN_EPOCHS = 6
@@ -19,19 +26,25 @@ NN_SEEDS = (0, 1, 2)
 
 
 def device() -> torch.device:
-    return torch.device('mps' if torch.backends.mps.is_available() else 'cpu')
+    return torch.device("mps" if torch.backends.mps.is_available() else "cpu")
 
 
 def fit_gbm(X: np.ndarray, y: np.ndarray):
     import lightgbm as lgb
+
     return lgb.train(GBM_PARAMS, lgb.Dataset(X, y), num_boost_round=GBM_ROUNDS)
 
 
 class MLP(nn.Module):
     def __init__(self, d_in: int, width: int = 64):
         super().__init__()
-        self.net = nn.Sequential(nn.Linear(d_in, width), nn.ReLU(), nn.Linear(width, width), nn.ReLU(),
-                                 nn.Linear(width, 1))
+        self.net = nn.Sequential(
+            nn.Linear(d_in, width),
+            nn.ReLU(),
+            nn.Linear(width, width),
+            nn.ReLU(),
+            nn.Linear(width, 1),
+        )
 
     def forward(self, x):
         return torch.sigmoid(self.net(x).squeeze(-1))
@@ -49,17 +62,24 @@ class SeqNet(nn.Module):
 
 
 def make_model(kind: str, d_in: int) -> nn.Module:
-    if kind == 'mlp':
+    if kind == "mlp":
         return MLP(d_in)
-    if kind == 'lstm':
-        return SeqNet('LSTM', d_in)
-    if kind == 'mamba':
-        return SeqNet('L4', d_in)
+    if kind == "lstm":
+        return SeqNet("LSTM", d_in)
+    if kind == "mamba":
+        return SeqNet("L4", d_in)
     raise ValueError(kind)
 
 
-def train_nn(kind: str, X: np.ndarray, y: np.ndarray, seed: int, dev: torch.device | None = None,
-             epochs: int = NN_EPOCHS, batch: int = NN_BATCH) -> nn.Module:
+def train_nn(
+    kind: str,
+    X: np.ndarray,
+    y: np.ndarray,
+    seed: int,
+    dev: torch.device | None = None,
+    epochs: int = NN_EPOCHS,
+    batch: int = NN_BATCH,
+) -> nn.Module:
     dev = dev or device()
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
@@ -70,7 +90,7 @@ def train_nn(kind: str, X: np.ndarray, y: np.ndarray, seed: int, dev: torch.devi
     for _ in range(epochs):
         order = rng.permutation(len(X))
         for start in range(0, len(order), batch):
-            i = torch.from_numpy(order[start:start + batch])
+            i = torch.from_numpy(order[start : start + batch])
             xb, yb = Xt[i].to(dev), yt[i].to(dev)
             loss = (model(xb) - yb).abs().mean()
             opt.zero_grad()
@@ -81,10 +101,14 @@ def train_nn(kind: str, X: np.ndarray, y: np.ndarray, seed: int, dev: torch.devi
 
 
 @torch.no_grad()
-def predict_nn(model: nn.Module, X: np.ndarray, dev: torch.device | None = None, batch: int = 8192) -> np.ndarray:
+def predict_nn(
+    model: nn.Module, X: np.ndarray, dev: torch.device | None = None, batch: int = 8192
+) -> np.ndarray:
     dev = dev or device()
     out = []
     for start in range(0, len(X), batch):
-        xb = torch.from_numpy(np.ascontiguousarray(X[start:start + batch], dtype=np.float32)).to(dev)
+        xb = torch.from_numpy(np.ascontiguousarray(X[start : start + batch], dtype=np.float32)).to(
+            dev
+        )
         out.append(model(xb).float().cpu().numpy())
     return np.concatenate(out) if out else np.zeros(0, dtype=np.float32)

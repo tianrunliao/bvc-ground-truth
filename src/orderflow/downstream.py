@@ -10,10 +10,16 @@ VPIN_BUCKETS = 50
 
 def daily_oi(share, volume, date, symbol) -> pd.Series:
     """Order imbalance 2 * buy volume / volume - 1 of each symbol-day."""
-    d = pd.DataFrame({'b': np.asarray(share) * np.asarray(volume), 'v': np.asarray(volume),
-                      'date': np.asarray(date), 'symbol': np.asarray(symbol)})
-    g = d.groupby(['date', 'symbol'])[['b', 'v']].sum()
-    return 2.0 * g['b'] / g['v'] - 1.0
+    d = pd.DataFrame(
+        {
+            "b": np.asarray(share) * np.asarray(volume),
+            "v": np.asarray(volume),
+            "date": np.asarray(date),
+            "symbol": np.asarray(symbol),
+        }
+    )
+    g = d.groupby(["date", "symbol"])[["b", "v"]].sum()
+    return 2.0 * g["b"] / g["v"] - 1.0
 
 
 def bucket_ids(volume: np.ndarray, bucket_size: np.ndarray) -> np.ndarray:
@@ -32,7 +38,9 @@ def bucket_ids(volume: np.ndarray, bucket_size: np.ndarray) -> np.ndarray:
     return ids
 
 
-def vpin(volume: np.ndarray, shares: dict, bucket_size: np.ndarray, n: int = VPIN_BUCKETS) -> pd.DataFrame:
+def vpin(
+    volume: np.ndarray, shares: dict, bucket_size: np.ndarray, n: int = VPIN_BUCKETS
+) -> pd.DataFrame:
     """VPIN after each completed bucket for every share series (the buckets are the same for all)."""
     ids = bucket_ids(volume, bucket_size)
     complete = ids < ids.max() if len(ids) else ids.astype(bool)
@@ -59,14 +67,14 @@ def vpin_detail(volume: np.ndarray, shares: dict, bucket_size: np.ndarray, n: in
     if len(ids) == 0:
         return pd.DataFrame(), pd.DataFrame()
     V = np.bincount(ids, weights=volume)
-    vc = np.sqrt(np.bincount(ids, weights=volume ** 2)) / V
+    vc = np.sqrt(np.bincount(ids, weights=volume**2)) / V
     roll, bucket = {}, {}
     for name, s in shares.items():
         B = np.bincount(ids, weights=np.asarray(s)[complete] * volume)
         imb = np.abs(2.0 * B - V)
         bucket[name] = imb / V
         roll[name] = (pd.Series(imb).rolling(n).sum() / pd.Series(V).rolling(n).sum()).to_numpy()
-    roll['vc'] = pd.Series(vc).rolling(n).mean().to_numpy()
+    roll["vc"] = pd.Series(vc).rolling(n).mean().to_numpy()
     return pd.DataFrame(roll).dropna(), pd.DataFrame(bucket)
 
 
@@ -85,7 +93,7 @@ def equal_buckets(volume: np.ndarray, bucket_size: np.ndarray, shares: dict):
     pts = np.unique(np.concatenate([[0.0], C, np.arange(1, K + 1, dtype=float)]))
     length = np.diff(pts)
     mid = 0.5 * (pts[:-1] + pts[1:])
-    bar = np.minimum(np.searchsorted(C, mid, side='right'), len(u) - 1)
+    bar = np.minimum(np.searchsorted(C, mid, side="right"), len(u) - 1)
     bucket = np.floor(mid).astype(np.int64)
     keep = (bucket < K) & (length > 0)
     bar, bucket, length = bar[keep], bucket[keep], length[keep]
@@ -94,7 +102,7 @@ def equal_buckets(volume: np.ndarray, bucket_size: np.ndarray, shares: dict):
     for name, s in shares.items():
         B = np.bincount(bucket, weights=np.asarray(s, dtype=float)[bar] * length, minlength=K)
         out[name] = np.abs(2.0 * B / L - 1.0)
-    out['vc'] = np.sqrt(np.bincount(bucket, weights=length ** 2, minlength=K)) / L
+    out["vc"] = np.sqrt(np.bincount(bucket, weights=length**2, minlength=K)) / L
     return pd.DataFrame(out)
 
 

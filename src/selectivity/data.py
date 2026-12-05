@@ -11,9 +11,9 @@ import os
 import pandas as pd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-MINUTE_DIR = os.path.join(ROOT, 'data', 'minute_um')
-MEMBERSHIP_PATH = os.path.join(MINUTE_DIR, 'membership_top30.csv')
-LAST_DAY = pd.Timestamp('2026-08-31')
+MINUTE_DIR = os.path.join(ROOT, "data", "minute_um")
+MEMBERSHIP_PATH = os.path.join(MINUTE_DIR, "membership_top30.csv")
+LAST_DAY = pd.Timestamp("2026-08-31")
 
 
 def load_membership(path: str = MEMBERSHIP_PATH) -> pd.DataFrame:

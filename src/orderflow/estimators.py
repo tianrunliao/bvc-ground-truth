@@ -4,20 +4,36 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from scipy.stats import norm, t as tdist
+from scipy.stats import norm
+from scipy.stats import t as tdist
 
-T_DF = 0.25   # Student-t degrees of freedom of the BVC variant (research plan section 6)
+T_DF = 0.25  # Student-t degrees of freedom of the BVC variant (research plan section 6)
 DF_GRID = (0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 5.0, None)
-DF_GRID_FINE = (0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.075, 0.1, 0.25, 0.5, 1.0, 2.0, 5.0, None)   # revision R2   # None = normal (plan revision 2026-12-02 ~05:53Z, M4b)
+DF_GRID_FINE = (
+    0.001,
+    0.002,
+    0.005,
+    0.01,
+    0.02,
+    0.05,
+    0.075,
+    0.1,
+    0.25,
+    0.5,
+    1.0,
+    2.0,
+    5.0,
+    None,
+)  # revision R2   # None = normal (plan revision 2026-12-02 ~05:53Z, M4b)
 
 
 def classic(f: pd.DataFrame) -> pd.DataFrame:
     out = pd.DataFrame(index=f.index)
-    out['M0_const'] = 0.5
-    out['M1_tick'] = np.where(f['r'] > 0, 1.0, np.where(f['r'] < 0, 0.0, 0.5))
-    out['M2_clv'] = f['clv']
-    out['M3_bvc_normal'] = norm.cdf(f['z'])
-    out['M4_bvc_t'] = tdist.cdf(f['z'], T_DF)
+    out["M0_const"] = 0.5
+    out["M1_tick"] = np.where(f["r"] > 0, 1.0, np.where(f["r"] < 0, 0.0, 0.5))
+    out["M2_clv"] = f["clv"]
+    out["M3_bvc_normal"] = norm.cdf(f["z"])
+    out["M4_bvc_t"] = tdist.cdf(f["z"], T_DF)
     return out
 
 
@@ -38,9 +54,12 @@ def bvc_df(z, df) -> np.ndarray:
 
 def select_df(z, y, grid=DF_GRID):
     """Degrees of freedom with the smallest training MAE (Panayides, Shohfi and Smith 2019 tune it)."""
-    maes = {('normal' if d is None else d): float(np.abs(bvc_df(z, d) - np.asarray(y)).mean()) for d in grid}
+    maes = {
+        ("normal" if d is None else d): float(np.abs(bvc_df(z, d) - np.asarray(y)).mean())
+        for d in grid
+    }
     best = min(maes, key=maes.get)
-    return (None if best == 'normal' else best), maes
+    return (None if best == "normal" else best), maes
 
 
 def fit_ols(X: np.ndarray, y: np.ndarray) -> np.ndarray:

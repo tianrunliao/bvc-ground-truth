@@ -8,28 +8,44 @@ write to paper/figures_rerun/, to be compared visually with paper/figures/.
 
 Usage: python scripts/verify_outputs.py   (or `make verify`)
 """
+
 import os
 import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, 'src')
-FROM_FRL = ['tabA2_daily.tex', 'tabA3_dev.tex', 'tabA4_other.tex', 'tabA5_deciles.tex', 'tabA7_vpin_1min.tex',
-            'tabA8_spot.tex', 'tabA9_posthoc.tex']
+SRC = os.path.join(ROOT, "src")
+FROM_FRL = [
+    "tabA2_daily.tex",
+    "tabA3_dev.tex",
+    "tabA4_other.tex",
+    "tabA5_deciles.tex",
+    "tabA7_vpin_1min.tex",
+    "tabA8_spot.tex",
+    "tabA9_posthoc.tex",
+]
 
 
 def main():
-    env = dict(os.environ, PYTHONPATH=os.pathsep.join(filter(None, [SRC, os.environ.get('PYTHONPATH')])))
-    r = subprocess.run([sys.executable, '-m', 'orderflow.jfm_tables', '--check'], cwd=ROOT, capture_output=True,
-                       text=True, env=env)
-    print('orderflow.jfm_tables --check:', (r.stdout.strip() or r.stderr.strip()[-500:]))
+    env = dict(
+        os.environ, PYTHONPATH=os.pathsep.join(filter(None, [SRC, os.environ.get("PYTHONPATH")]))
+    )
+    r = subprocess.run(
+        [sys.executable, "-m", "orderflow.jfm_tables", "--check"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    print("orderflow.jfm_tables --check:", (r.stdout.strip() or r.stderr.strip()[-500:]))
     sys.path.insert(0, SRC)
     from orderflow import frl_tables
+
     out = frl_tables.render()
-    bad = [n for n in FROM_FRL if open(os.path.join(ROOT, 'paper', 'tables', n)).read() != out[n]]
-    print('tables from orderflow.frl_tables differing from paper/tables:', bad or 'none')
+    bad = [n for n in FROM_FRL if open(os.path.join(ROOT, "paper", "tables", n)).read() != out[n]]
+    print("tables from orderflow.frl_tables differing from paper/tables:", bad or "none")
     sys.exit(1 if (r.returncode or bad) else 0)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
