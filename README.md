@@ -47,7 +47,8 @@ make verify    # render every paper table from the stored result files and compa
 ```
 
 `make verify` needs no data: the result files are in `runs/orderflow/`. `make check` runs what CI runs (ruff,
-mypy, the unit tests and `make verify`). To match the environment of the paper exactly, install the pinned
+mypy, the unit tests and `make verify`); CI runs these checks with the pinned versions on Python 3.12, and
+all but mypy with the newest allowed versions on Python 3.10. To match the environment of the paper exactly, install the pinned
 versions in [`requirements.txt`](requirements.txt) (Python 3.12.10 on macOS, arm64).
 
 ## Reproducing the paper

@@ -22,7 +22,7 @@ classifiers = [
 # Lower bounds; requirements.txt pins the versions that produced the paper's results.
 dependencies = [
   "numpy>=1.26",
-  "pandas>=2.2",
+  "pandas>=2.2,<3",  # results produced with pandas 2.2; pandas 3 is untested
   "scipy>=1.12",
   "statsmodels>=0.14",
   "lightgbm>=4.0",
