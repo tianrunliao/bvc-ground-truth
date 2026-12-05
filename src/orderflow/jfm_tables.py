@@ -1,7 +1,7 @@
 """Tables added for the Journal of Futures Markets version (long paper). Every cell is read from a
 result file (report2.json for the scale diagnostics, report5.json for the analyses of addendum B,
 report6.json for supplement C3/C4/C5, report7.json for supplement D, report8.json for the
-draw-averaged placebo rows of supplement E1).
+draw-averaged placebo rows of supplement E1, report9.json for supplements F2 and F3).
 Tables main and vpin of the JFM version are the FRL tables (orderflow/frl_tables.py table1, table2)
 split into the rows kept in the main text and the sequence-model rows moved to the appendix (referee
 round 2, S5).
@@ -667,6 +667,117 @@ def tab_easley() -> None:
     _w("tab_easley_jfm.tex", rows)
 
 
+F2SIZES = [("5min", "5-minute bars"), ("15min", "15-minute bars"), ("1h", "Hourly bars")]
+F2EST = ["M4_bvc_t", "M5_bvc_cal", "M10_bvc1m", "M12_bvc1m_cal", "M6_gbm", "M15_gbm_bvc1m"]
+F2TESTS = ["M10_vs_M0b", "M12_vs_M5"]
+
+
+def tab_f2_bybit() -> None:
+    """Supplement F2 (report9.json F2): a second exchange. Bybit public trades aggregated to
+    minutes for 12 test coins, three nine-day windows per coin (seven evaluation days each), with
+    the estimators fitted on the Binance training coins applied unchanged; the Binance rows are
+    the same bars built from Binance klines. Per bar size and venue: MAE of the training-median
+    constant, MAE reduction (%) relative to it of six estimators (metrics.*.mae_reduction_vs_M0b),
+    sd(y), the implied slopes of one-minute and whole-bar t0.25 BVC (metrics.*.implied_slope) and
+    the Newey-West t of the two comparisons specified in addendum F (tests.*: M10 vs M0b and M12
+    vs M5; one Holm adjustment over the six tests of each venue, reported in the notes)."""
+    F = json.loads((BASE / "report9.json").read_text())["F2"]
+    M, T = F["metrics"], F["tests"]
+    rows: list[str] = []
+    for j, (sc, lab) in enumerate(F2SIZES):
+        if j:
+            rows.append(r"\midrule")
+        rows.append(r"\multicolumn{13}{l}{\textit{" + lab + r"}} \\")
+        for venue, vlab in (("bybit", "Bybit"), ("binance", "Binance")):
+            m = M[venue][sc]
+            e = m["estimators"]
+            t = T[venue]
+            assert (
+                abs(t[f"M10_vs_M0b_{sc}"]["pct_reduction"] - e["M10_bvc1m"]["mae_reduction_vs_M0b"])
+                < 1e-12
+            )
+            cells = (
+                [f"{e['M0b_median']['mae']:.4f}"]
+                + [_m(100 * e[k]["mae_reduction_vs_M0b"]) for k in F2EST]
+                + [f"{m['sd_y']:.3f}"]
+                + [f"{e[k]['implied_slope']:.2f}" for k in ("M10_bvc1m", "M4_bvc_t")]
+                + [_m(t[f"{c}_{sc}"]["t"]) for c in F2TESTS]
+            )
+            rows.append(f"{vlab} & " + " & ".join(cells) + r" \\")
+    _w("tab_f2_bybit.tex", rows)
+
+
+F3REGS = ["R1", "R2", "R3", "R4", "R5"]
+F3MAIN = (
+    ("vpin_M4", r"BVC-VPIN, whole-bar $t_{0.25}$", "{:+.4f}"),
+    ("C", r"Concentration $\bar C$", "{:+.4f}"),
+    ("vpin_y", "True VPIN", "{:+.4f}"),
+    ("lrv_cur", "Log RV, current hour", "{:+.3f}"),
+    ("lrv_24h", "Log RV, past 24 hours", "{:+.3f}"),
+    ("lvol_ratio", "Log relative volume", "{:+.3f}"),
+)
+F3OTHER = (
+    ("1h", "M10_bvc1m", "vpin_M10", r"1 hour, one-minute BVC, $t_{0.25}$"),
+    ("1h", "M3_bvc_normal", "vpin_M3", "1 hour, whole-bar BVC, normal"),
+    ("6h", "M4_bvc_t", "vpin_M4", r"6 hours, whole-bar BVC, $t_{0.25}$"),
+    ("6h", "M10_bvc1m", "vpin_M10", r"6 hours, one-minute BVC, $t_{0.25}$"),
+    ("6h", "M3_bvc_normal", "vpin_M3", "6 hours, whole-bar BVC, normal"),
+)
+
+
+def _f3_cell(reg: dict[str, Any] | None, var: str, fmt: str = "{:+.4f}") -> str:
+    """Coefficient and Driscoll-Kraay t (two decimals) of one regressor, '--' if not included."""
+    if reg is None or var not in reg["params"]:
+        return "--"
+    p = reg["params"][var]
+    return f"${fmt.format(p['coef'])}$ ({_m(p['t'], '{:.2f}')})"
+
+
+def tab_f3_vpinpred() -> None:
+    """Supplement F3 (report9.json F3): in-sample predictive regressions of the next hour's (and,
+    secondary, the next six hours') log realized volatility on VPIN, 154 coins, hourly panel,
+    coin and UTC hour-of-day fixed effects, VPIN and the concentration index standardized within
+    coin, Driscoll-Kraay standard errors (24 hourly lags). Upper panel: R1-R5 with the VPIN of
+    uncalibrated whole-bar t0.25 BVC at the 1-hour horizon (R4 and R5 contain no BVC-VPIN and are
+    stored under M4_bvc_t). Lower panel: the BVC-VPIN coefficient in R1-R3 for the other BVC
+    versions and the 6-hour horizon, the true-VPIN coefficient in R3-R5 at 6 hours, and the
+    6-hour within R2 and observations."""
+    H = json.loads((BASE / "report9.json").read_text())["F3"]["horizons"]
+    A = H["1h"]["regressions"]["M4_bvc_t"]
+    rows = [r"\multicolumn{6}{l}{\textit{Next hour; BVC-VPIN from whole-bar BVC, $t_{0.25}$}} \\"]
+    for var, lab, fmt in F3MAIN:
+        rows.append(f"{lab} & " + " & ".join(_f3_cell(A[r], var, fmt) for r in F3REGS) + r" \\")
+    rows.append(
+        r"Within $R^2$ & " + " & ".join(f"{A[r]['r2_within']:.4f}" for r in F3REGS) + r" \\"
+    )
+    for key, lab in (("n_obs", "Coin-hours"), ("n_coins", "Coins")):
+        vals = {A[r][key] for r in F3REGS}
+        assert len(vals) == 1
+        rows.append(f"{lab} & " + r"\multicolumn{5}{c}{" + f"{vals.pop():,}" + r"} \\")
+    rows += [
+        r"\midrule",
+        r"\multicolumn{6}{l}{\textit{Other BVC estimates and the next six hours}} \\",
+    ]
+    for hz, est, var, lab in F3OTHER:
+        G = H[hz]["regressions"][est]
+        rows.append(
+            f"{lab} & " + " & ".join(_f3_cell(G.get(r), var) for r in F3REGS[:3]) + r" & -- & -- \\"
+        )
+    B = H["6h"]["regressions"]["M4_bvc_t"]
+    rows.append(
+        "6 hours, true VPIN & " + " & ".join(_f3_cell(B[r], "vpin_y") for r in F3REGS) + r" \\"
+    )
+    rows.append(
+        r"6 hours, within $R^2$ & "
+        + " & ".join(f"{B[r]['r2_within']:.4f}" for r in F3REGS)
+        + r" \\"
+    )
+    n6 = {B[r]["n_obs"] for r in F3REGS}
+    assert len(n6) == 1
+    rows.append(r"6 hours, coin-hours & \multicolumn{5}{c}{" + f"{n6.pop():,}" + r"} \\")
+    _w("tab_f3_vpinpred.tex", rows)
+
+
 def main(check: bool = False) -> int:
     R = json.loads((BASE / "report5.json").read_text())
     tab_scale()
@@ -685,6 +796,8 @@ def main(check: bool = False) -> int:
     tab_d2_df()
     tab_vpinrob()
     tab_easley()
+    tab_f2_bybit()
+    tab_f3_vpinpred()
     bad = []
     for name, txt in OUT.items():
         p = TAB / name

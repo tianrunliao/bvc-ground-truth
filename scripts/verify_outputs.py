@@ -1,7 +1,7 @@
 """Check that the result files in runs/orderflow/ reproduce the paper's table rows in paper/tables/.
 
 Renders every generated table in memory from the result files, with the code in src/, and compares
-it with the file in paper/tables/: the 19 files written by orderflow.jfm_tables and the 7 files
+it with the file in paper/tables/: the 21 files written by orderflow.jfm_tables and the 7 files
 that the paper takes from orderflow.frl_tables.  Figures are not compared byte by byte (PDF files
 carry creation metadata); regenerate both with `python -m orderflow.jfm_figures`, which writes them
 to paper/figures_rerun/ for comparison with paper/figures/.
