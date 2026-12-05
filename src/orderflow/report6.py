@@ -1,5 +1,5 @@
 """Later analyses for the Journal of Futures Markets version after referee report 1, following
-ideas/06-orderflow-from-klines/jfm_paper/ANALYSIS_ADDENDUM.md, supplement C (written 2026-12-04T10:03:58Z, before
+docs/plans/ANALYSIS_ADDENDUM.md, supplement C (written 2026-12-04T10:03:58Z, before
 these computations). C1: VPIN partial correlations minus that of the strongest placebo. C3: funding-time split with
 actual settlement times. C4: C-c moderation regression with the coin-day log ratio of MAEs. C5: uncalibrated BVC with close-to-close returns
 and with a 7-day sigma window. Reads predictions and
@@ -23,7 +23,7 @@ from orderflow.report4 import _a1_rows, _stats
 from orderflow import report5 as r5
 from orderflow.run import OUT
 
-FUNDING_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'broad_universe', 'funding')
+FUNDING_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'data', 'broad_universe', 'funding')
 
 R3, R4 = (json.load(open(os.path.join(OUT, f))) for f in ('report3.json', 'report4.json'))
 C1_EST = ['M3_bvc_normal', 'M4_bvc_t', 'M5_bvc_cal', 'M10_bvc1m', 'M12_bvc1m_cal', 'M6_gbm', 'M9_mamba', 'M15_gbm_bvc1m']

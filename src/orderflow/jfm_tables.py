@@ -3,15 +3,15 @@
 report8.json for the draw-averaged placebo rows of supplement E1).
 Tables main and vpin of the JFM version are the FRL tables (orderflow/frl_tables.py table1, table2) split into the rows
 kept in the main text and the sequence-model rows moved to the appendix (referee round 2, S5).
-Writes .tex row files into paper/tables/ of the package.
-Usage: cd code && python3 -m orderflow.jfm_tables [--check]   (--check renders to memory and compares)"""
+Writes .tex row files into paper/tables/.
+Usage: python -m orderflow.jfm_tables [--check]   (--check renders to memory and compares)"""
 import json
 import os
 import sys
 
 from orderflow import frl_tables as ft
 
-BASE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'runs', 'orderflow', '')
+BASE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'runs', 'orderflow', '')
 TAB = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'paper', 'tables')
 SCALES = ['5min', '15min', '1h', '1d']
 OUT = {}

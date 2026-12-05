@@ -13,7 +13,7 @@ M0b_median (5-minute and hourly test bars) and compares it with runs/orderflow/r
 first four significant digits it writes runs/orderflow/report5_gate_failed.txt and stops.
 
 Writes (merging) runs/orderflow/report5.json and appends to runs/orderflow/report5.log.
-Usage: cd code && python3 -m orderflow.report5 [B0 B1 B2 B3]      (default: all four)"""
+Usage: python -m orderflow.report5 [B0 B1 B2 B3]      (default: all four)"""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from orderflow import bars as ob, evaluate as ev
 from orderflow.run import DEV, OUT, TRAIN
 from selectivity.stats import newey_west_t
 
-SPEC = 'ANALYSIS_ADDENDUM.md'
+SPEC = 'docs/plans/ANALYSIS_ADDENDUM.md'
 REPO = ob.ROOT
 SPOT_PQ_DIR = os.path.join(REPO, 'data', 'minute_spot', 'parquet')
 RANKS_PATH = os.path.join(REPO, 'data', 'broad_universe', 'volume_ranks.csv')

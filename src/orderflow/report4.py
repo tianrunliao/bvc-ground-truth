@@ -1,7 +1,7 @@
 """Analyses for the second referee round on the revised FRL draft (ideas/06, 2026-12-02).
 Specifications A9-A15 were written before any computation in
 [internal review document, not included] (20:10:02Z).
-Specification A16 (spot taker comparison) was added to the same file after the user agreed to download Binance
+Specification A16 (spot taker comparison) was added to the same file after the decision to download Binance
 spot minute klines (20:36:37Z), before the download and any computation.
 Reads existing predictions (runs/orderflow/pred2_*), the local USD-M minute parquet files, the local spot
 minute CSV files and (A16) the spot minute parquet files from experiments/spot_minute_data.py; trains nothing,
@@ -27,7 +27,7 @@ from orderflow.report2 import MIN_DAYS, VPIN_SET
 from orderflow.report3 import EASLEY_COINS, EASLEY_END, _boot_ci, load
 from orderflow.run import OUT
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SPOT_DIR = os.path.join(REPO, 'data', 'spot')
 SPOT_UTC_SHIFT = pd.Timedelta(0)   # spot CSV timestamps are UTC: at zero shift every close matches the archive spot
 # klines (checked 2026-12-02 for BTC, March 2021); the first row 2020-12-31 16:00 is midnight UTC+8. The first

@@ -1,5 +1,5 @@
 """Analysis addendum E (JFM long version), written 2026-12-04T19:09:39Z before these computations:
-ANALYSIS_ADDENDUM.md (package root), section "补充 E".
+docs/plans/ANALYSIS_ADDENDUM.md, section "补充 E".
 Every result here is later than supplement D and descriptive only (no tests).
 
 E1 100 further draws (np.random.default_rng(b), b = 1..100) of the five VPIN placebos (bar-shuffled true shares,
@@ -19,7 +19,7 @@ and the local one-minute klines; trains nothing, downloads nothing, uses no data
 gate; if it fails the gate values are written to report8.json and the run stops.  E1 runs on a multiprocessing pool
 (spawn) over coins; the random streams are per draw, consumed in coin order as specified (see choices E1).
 
-    cd code && python3 -m orderflow.report8 E1 E2 E3 E4     # writes / merges runs/orderflow/report8.json
+    python -m orderflow.report8 E1 E2 E3 E4     # writes / merges runs/orderflow/report8.json
 """
 
 from __future__ import annotations

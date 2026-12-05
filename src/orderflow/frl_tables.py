@@ -12,7 +12,7 @@ import json
 import os
 import sys
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TAB = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'paper', 'frl_tables')
 R1 = json.load(open(os.path.join(REPO, 'runs/orderflow/report.json')))
 R2 = json.load(open(os.path.join(REPO, 'runs/orderflow/report2.json')))

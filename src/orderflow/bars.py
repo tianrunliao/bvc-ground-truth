@@ -8,7 +8,7 @@ import os
 import numpy as np
 import pandas as pd
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # repository root
 PQ_DIR = os.path.join(ROOT, 'data', 'minute_um', 'parquet')
 LAST_DAY = pd.Timestamp('2026-08-31')
 RULES = ('5min', '15min', '1h', '1d')

@@ -1,5 +1,5 @@
 """Analysis addendum D (JFM long version), written 2026-12-04T18:03:53Z before these computations:
-ANALYSIS_ADDENDUM.md (package root), section "补充 D".
+docs/plans/ANALYSIS_ADDENDUM.md, section "补充 D".
 Every result here is later than supplement C and descriptive only (no tests).
 
 D1 volume bars at minute resolution (thresholds 1/288, 1/96, 1/24 of the previous-30-day mean daily volume):
@@ -13,7 +13,7 @@ Reads the stored predictions (runs/orderflow/pred2_*), the result files of repor
 one-minute klines; trains nothing, downloads nothing, uses no data after 2026-08-31.  Each part has a gate; if it
 fails the gate values are written to report7.json and the run stops.
 
-    cd code && python3 -m orderflow.report7 D1 D2 D3 D4     # writes / merges runs/orderflow/report7.json
+    python -m orderflow.report7 D1 D2 D3 D4     # writes / merges runs/orderflow/report7.json
 """
 
 from __future__ import annotations

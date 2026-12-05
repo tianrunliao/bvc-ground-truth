@@ -1,14 +1,14 @@
 """Figure 2 of the Journal of Futures Markets version: as orderflow.frl_figures.fig2_vpin, plus normal whole-bar BVC
 (the specification of Easley, Lopez de Prado and O'Hara 2012; values from report4.json A20_normal_row), as planned in
-jfm_paper/ANALYSIS_ADDENDUM.md supplement C2. Referee round 4 (M1, S1), supplement E1: the placebo bands use the
+docs/plans/ANALYSIS_ADDENDUM.md supplement C2. Referee round 4 (M1, S1), supplement E1: the placebo bands use the
 draw-averaged raw and linear partial correlations of the placebos (report8.json E1_placebo_draws, draw_averaged mean
 over draws 1..100), not the single draw of seed 0 in report3.json A1_vpin_equal.
 Referee round 5 (S4): the bands span all five placebos, the four of Table vpin and the time-of-day placebo of Table
 vpinrob (plc_y_tod), and each estimate's partial correlation carries its 95% coin-bootstrap interval as a whisker
 (report3.json A1_vpin_equal[k].pcorr_ci95; report4.json A20_normal_row.M3_bvc_normal.pcorr_ci95). Stored values only,
 no new computation. The plotting code follows frl_figures.fig2_vpin, which is left unchanged for the FRL letter.
-Writes jfm_paper/figures/fig2_vpin_partial.{pdf,png}.
-Usage: cd code && python3 -m orderflow.jfm_figures"""
+Writes paper/figures_rerun/fig2_vpin_partial.{pdf,png} (the paper's copy is in paper/figures/).
+Usage: python -m orderflow.jfm_figures"""
 import json
 import os
 
@@ -19,7 +19,7 @@ from matplotlib.lines import Line2D
 from orderflow import frl_figures as ff
 
 FIG = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'paper', 'figures_rerun')
-BASE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'runs', 'orderflow', '')
+BASE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'runs', 'orderflow', '')
 GROUPS = [('Whole-bar', [('M3_bvc_normal', 'BVC, normal'), ('M4_bvc_t', 'BVC $t$(0.25)'), ('M5_bvc_cal', 'BVC, calibrated')]),
           ('One-minute', [('M10_bvc1m', 'BVC $t$(0.25)'), ('M12_bvc1m_cal', 'BVC, calibrated')]),
           ('Learned', [('M6_gbm', 'LightGBM, bar features'), ('M9_mamba', 'Mamba-style block, 32 bars'),
