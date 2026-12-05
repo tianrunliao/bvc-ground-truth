@@ -13,21 +13,22 @@ from __future__ import annotations
 import hashlib
 import io
 import json
-import os
 import sys
 import zipfile
+from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "scripts"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 
 import broad_universe_data as bud  # noqa: E402
 import spot_minute_data as smd  # noqa: E402
 
-OUT_DIR = os.path.join(ROOT, "data", "aggtrades_check")
-RESULT = os.path.join(ROOT, "runs", "orderflow", "aggtrades_check.json")
+OUT_DIR = ROOT / "data" / "aggtrades_check"
+RESULT = ROOT / "runs" / "orderflow" / "aggtrades_check.json"
 ITEMS = [
     ("um", c, d)
     for c in ("BTCUSDT", "NEARUSDT")
@@ -37,7 +38,7 @@ KEY = {
     "um": "data/futures/um/daily/aggTrades/{c}/{c}-aggTrades-{d}.zip",
     "spot": "data/spot/daily/aggTrades/{c}/{c}-aggTrades-{d}.zip",
 }
-KLINES = {"um": os.path.join(ROOT, "data", "minute_um", "parquet"), "spot": smd.PQ_DIR}
+KLINES = {"um": ROOT / "data" / "minute_um" / "parquet", "spot": smd.PQ_DIR}
 
 
 def _minutes(payload: bytes) -> pd.DataFrame:
@@ -67,11 +68,12 @@ def _rel(a: pd.Series, b: pd.Series) -> pd.Series:
     return pd.Series(np.where(d == 0, 0.0, d / np.maximum(b.abs(), 1e-300)), index=a.index)
 
 
-def check_one(market: str, coin: str, day: str, prev: dict | None = None) -> dict:
-    path = os.path.join(OUT_DIR, market, coin, f"{day}.parquet")
-    if (
-        prev and prev.get("status") == "ok" and os.path.exists(path)
-    ):  # reuse the verified minute aggregates
+def check_one(
+    market: str, coin: str, day: str, prev: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    path = OUT_DIR / market / coin / f"{day}.parquet"
+    # reuse the verified minute aggregates
+    if prev and prev.get("status") == "ok" and path.exists():
         agg, sha, nbytes = pd.read_parquet(path), prev["sha256"], prev["zip_bytes"]
     else:
         key = KEY[market].format(c=coin, d=day)
@@ -81,18 +83,18 @@ def check_one(market: str, coin: str, day: str, prev: dict | None = None) -> dic
         if sha != expected:
             return {"status": "checksum_mismatch", "sha256": sha}
         agg = _minutes(payload)
-        os.makedirs(os.path.dirname(path), exist_ok=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
         agg.to_parquet(path, index=False)
         smd._compact(path)
     k = pd.read_parquet(
-        os.path.join(KLINES[market], coin, f"{day[:7]}.parquet"),
+        KLINES[market] / coin / f"{day[:7]}.parquet",
         columns=["open_time", "volume", "taker_buy_volume", "count"],
     )
     k = k[k["open_time"].dt.strftime("%Y-%m-%d") == day].set_index("open_time")
     a = agg.set_index("open_time")
     kv = k[k["volume"] > 0]
     common = a.index.intersection(kv.index)
-    r = {
+    r: dict[str, Any] = {
         "status": "ok",
         "sha256": sha,
         "zip_bytes": nbytes,
@@ -128,17 +130,18 @@ def check_one(market: str, coin: str, day: str, prev: dict | None = None) -> dic
     return r
 
 
-def main():
-    old = json.load(open(RESULT)) if os.path.exists(RESULT) else {}
+def main() -> None:
+    old = json.loads(RESULT.read_text()) if RESULT.exists() else {}
     res = {}
     for market, coin, day in ITEMS:
         try:
             r = check_one(market, coin, day, old.get(f"{market}:{coin}:{day}"))
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  (a failed coin-day is recorded in the result file)
             r = {"status": f"error: {type(exc).__name__}: {exc}"[:200]}
         res[f"{market}:{coin}:{day}"] = r
         print(market, coin, day, {k: v for k, v in r.items() if k != "sha256"}, flush=True)
-    json.dump(res, open(RESULT, "w"), indent=1)
+    with RESULT.open("w") as f:
+        json.dump(res, f, indent=1)
     print("written", RESULT)
 
 

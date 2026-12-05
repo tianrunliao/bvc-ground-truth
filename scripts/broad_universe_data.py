@@ -30,22 +30,24 @@ import threading
 import time
 import urllib.request
 import zipfile
+from collections.abc import Callable, Hashable, Iterable
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any, TypeVar, cast
 
 import pandas as pd
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, ROOT)
-sys.path.insert(0, os.path.join(ROOT, "scripts"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 
 
 def sha256(
-    path: str, chunk: int = 1 << 20
+    path: str | Path, chunk: int = 1 << 20
 ) -> str:  # = freeze_snapshot.sha256 of the research repository
     import hashlib
 
     digest = hashlib.sha256()
-    with open(path, "rb") as file_obj:
+    with Path(path).open("rb") as file_obj:
         for block in iter(lambda: file_obj.read(chunk), b""):
             digest.update(block)
     return digest.hexdigest()
@@ -53,8 +55,8 @@ def sha256(
 
 LIST_URL = "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision"
 FILE_URL = "https://data.binance.vision/"
-OUT_DIR = os.path.join(ROOT, "data", "broad_universe")
-RAW_DIR = os.path.join(OUT_DIR, "raw")
+OUT_DIR = ROOT / "data" / "broad_universe"
+RAW_DIR = OUT_DIR / "raw"
 FIRST_MONTH = "2020-12"
 LAST_MONTH = "2026-08"  # freeze cutoff: nothing after 2026-08-31 is fetched
 LAST_DAY = pd.Timestamp("2026-08-31")
@@ -71,7 +73,7 @@ class _Throttle:
     ``cool_down`` seconds instead of retrying into the block.
     """
 
-    def __init__(self, rate: float = 8.0, cool_down: float = 60.0):
+    def __init__(self, rate: float = 8.0, cool_down: float = 60.0) -> None:
         self.lock = threading.Lock()
         self.interval = 1.0 / rate
         self.cool_down_seconds = cool_down
@@ -115,29 +117,37 @@ def _get(url: str, retries: int = 6, refused_retries: int = 10, timeout: int = 3
             time.sleep(2.0 ** (attempt - 1))
 
 
-def _map_collecting(fn, items, threads: int):
+_T = TypeVar("_T", bound=Hashable)
+_R = TypeVar("_R")
+
+
+def _map_collecting(
+    fn: Callable[[_T], _R], items: Iterable[_T], threads: int
+) -> tuple[dict[_T, _R], list[str]]:
     """Thread-map ``fn`` over ``items``; failures are retried once sequentially,
     and items that still fail are returned instead of aborting the download."""
     done = [0]
 
-    def safe(item):
+    def safe(item: _T) -> tuple[_T, _R | None, Exception | None]:
+        result: tuple[_T, _R | None, Exception | None]
         try:
             result = (item, fn(item), None)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  (failures are collected and reported)
             result = (item, None, exc)
         done[0] += 1
         return result
 
     with ThreadPoolExecutor(max_workers=threads) as pool:
         results = list(pool.map(safe, items))
-    out, failed = {}, []
+    out: dict[_T, _R] = {}
+    failed: list[str] = []
     for item, value, exc in results:
         if exc is None:
-            out[item] = value
+            out[item] = cast(_R, value)
             continue
         item, value, exc = safe(item)
         if exc is None:
-            out[item] = value
+            out[item] = cast(_R, value)
         else:
             failed.append(f"{item}: {exc}")
     return out, failed
@@ -175,21 +185,22 @@ def _month_of(key: str) -> str | None:
 
 
 def _download_keys(keys: list[str], threads: int) -> list[str]:
-    def fetch(key):
-        dest = os.path.join(RAW_DIR, key.replace("data/futures/um/monthly/", ""))
-        if os.path.exists(dest) and os.path.getsize(dest) > 0:
+    def fetch(key: str) -> str | None:
+        dest = RAW_DIR / key.replace("data/futures/um/monthly/", "")
+        if dest.exists() and dest.stat().st_size > 0:
             return None
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        dest.parent.mkdir(parents=True, exist_ok=True)
         try:
             payload = _get(FILE_URL + key)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  (a failed file is recorded, not fatal)
             return f"{key}: {exc}"
-        with open(dest + ".tmp", "wb") as file_obj:
+        tmp = dest.with_name(dest.name + ".tmp")
+        with tmp.open("wb") as file_obj:
             file_obj.write(payload)
-        os.replace(dest + ".tmp", dest)
+        tmp.replace(dest)
         return None
 
-    errors = []
+    errors: list[str] = []
     with ThreadPoolExecutor(max_workers=threads) as pool:
         for k, err in enumerate(pool.map(fetch, keys), start=1):
             if err:
@@ -199,16 +210,18 @@ def _download_keys(keys: list[str], threads: int) -> list[str]:
     return errors
 
 
-def _cached_listing(name: str, prefix_of, symbols, threads: int):
+def _cached_listing(
+    name: str, prefix_of: Callable[[str], str], symbols: list[str], threads: int
+) -> tuple[dict[str, list[str]], list[str]]:
     """Per-symbol key listings, cached in OUT_DIR so a restart does not re-list."""
-    path = os.path.join(OUT_DIR, f"listing_{name}.json")
-    cached = {}
-    if os.path.exists(path):
-        with open(path, encoding="utf-8") as file_obj:
+    path = OUT_DIR / f"listing_{name}.json"
+    cached: dict[str, list[str]] = {}
+    if path.exists():
+        with path.open(encoding="utf-8") as file_obj:
             cached = json.load(file_obj)
     todo = [s for s in symbols if s not in cached]
 
-    def keys_of(symbol):
+    def keys_of(symbol: str) -> list[str]:
         keys = _list(prefix_of(symbol), delimiter=False)
         return [
             k
@@ -216,22 +229,22 @@ def _cached_listing(name: str, prefix_of, symbols, threads: int):
             if k.endswith(".zip") and FIRST_MONTH <= (_month_of(k) or "") <= LAST_MONTH
         ]
 
-    errors = []
+    errors: list[str] = []
     for start in range(0, len(todo), 50):  # persist progress every 50 symbols
         listed, chunk_errors = _map_collecting(keys_of, todo[start : start + 50], threads)
         cached.update(listed)
         errors.extend(chunk_errors)
-        with open(path, "w", encoding="utf-8") as file_obj:
+        with path.open("w", encoding="utf-8") as file_obj:
             json.dump(cached, file_obj)
         print(f"    {name}: {len(cached)}/{len(symbols)} listed, {len(errors)} failed", flush=True)
     return cached, errors
 
 
 def download(threads: int = 2, file_threads: int = 4, cached_only: bool = False) -> None:
-    os.makedirs(RAW_DIR, exist_ok=True)
+    RAW_DIR.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     if cached_only:
-        with open(os.path.join(OUT_DIR, "listing_klines.json"), encoding="utf-8") as file_obj:
+        with (OUT_DIR / "listing_klines.json").open(encoding="utf-8") as file_obj:
             symbols = sorted(json.load(file_obj))
     else:
         symbols = usdt_perpetuals()
@@ -240,9 +253,9 @@ def download(threads: int = 2, file_threads: int = 4, cached_only: bool = False)
     if cached_only:
         # S3 listing is unreliable from some networks: reuse whatever listing is
         # cached and skip uncached symbols (reported, not silently dropped).
-        with open(os.path.join(OUT_DIR, "listing_klines.json"), encoding="utf-8") as file_obj:
+        with (OUT_DIR / "listing_klines.json").open(encoding="utf-8") as file_obj:
             listed = json.load(file_obj)
-        errors = []
+        errors: list[str] = []
     else:
         listed, errors = _cached_listing(
             "klines", lambda s: f"data/futures/um/monthly/klines/{s}/1d/", symbols, threads
@@ -272,7 +285,7 @@ def download(threads: int = 2, file_threads: int = 4, cached_only: bool = False)
             for s in ever_top
             for k in listed.get(s, [])
         ]
-        ferrors = []
+        ferrors: list[str] = []
     else:
         flisted, ferrors = _cached_listing(
             "funding", lambda s: f"data/futures/um/monthly/fundingRate/{s}/", ever_top, threads
@@ -283,7 +296,7 @@ def download(threads: int = 2, file_threads: int = 4, cached_only: bool = False)
         f"{len(fkeys)} funding files; {len(errors)} total errors ({time.time() - t0:.0f}s)",
         flush=True,
     )
-    with open(os.path.join(OUT_DIR, "download_errors.json"), "w", encoding="utf-8") as file_obj:
+    with (OUT_DIR / "download_errors.json").open("w", encoding="utf-8") as file_obj:
         json.dump(errors, file_obj, indent=1)
 
 
@@ -320,10 +333,11 @@ KLINE_COLS = [
 
 def load_klines() -> dict[str, pd.DataFrame]:
     out = {}
-    for sym_dir in sorted(glob.glob(os.path.join(RAW_DIR, "klines", "*"))):
-        symbol = os.path.basename(sym_dir)
+    # glob.glob, unlike Path.glob, skips dot-files (e.g. macOS ._ AppleDouble files).
+    for sym_dir in sorted(glob.glob(str(RAW_DIR / "klines" / "*"))):  # noqa: PTH207
+        symbol = Path(sym_dir).name
         frames = []
-        for path in sorted(glob.glob(os.path.join(sym_dir, "1d", "*.zip"))):
+        for path in sorted(glob.glob(str(Path(sym_dir) / "1d" / "*.zip"))):  # noqa: PTH207
             frame = _read_zip_csv(path)
             if list(frame.columns[:1]) != ["open_time"]:
                 frame.columns = KLINE_COLS[: frame.shape[1]]
@@ -358,13 +372,12 @@ def volume_ranks(klines: dict[str, pd.DataFrame]) -> pd.DataFrame:
     return eligible.rank(axis=1, ascending=False, method="first")
 
 
-def load_funding_events(symbols) -> dict[str, pd.DataFrame]:
+def load_funding_events(symbols: Iterable[str]) -> dict[str, pd.DataFrame]:
     out = {}
     for symbol in symbols:
-        frames = [
-            _read_zip_csv(p)
-            for p in sorted(glob.glob(os.path.join(RAW_DIR, "fundingRate", symbol, "*.zip")))
-        ]
+        # glob.glob, unlike Path.glob, skips dot-files (e.g. macOS ._ AppleDouble files).
+        pattern = str(RAW_DIR / "fundingRate" / symbol / "*.zip")
+        frames = [_read_zip_csv(p) for p in sorted(glob.glob(pattern))]  # noqa: PTH207
         if not frames:
             continue
         df = pd.concat(frames, ignore_index=True)
@@ -377,7 +390,7 @@ def load_funding_events(symbols) -> dict[str, pd.DataFrame]:
     return out
 
 
-def build() -> dict:
+def build() -> dict[str, Any]:
     """Write production-format inputs: price frames pickle, funding CSVs, ranks."""
     import pickle
 
@@ -419,14 +432,14 @@ def build() -> dict:
         "asset_vol_20d": close_returns.rolling(20, min_periods=5).std(),
         "asset_momentum_20d": close_df.div(close_df.shift(20)).sub(1.0),
     }
-    os.makedirs(os.path.join(OUT_DIR, "funding"), exist_ok=True)
-    with open(os.path.join(OUT_DIR, "price_frames.pkl"), "wb") as file_obj:
+    (OUT_DIR / "funding").mkdir(parents=True, exist_ok=True)
+    with (OUT_DIR / "price_frames.pkl").open("wb") as file_obj:
         pickle.dump(frames, file_obj, protocol=pickle.HIGHEST_PROTOCOL)
     for symbol in symbols:
         funding[symbol].set_index("timestamp").to_csv(
-            os.path.join(OUT_DIR, "funding", f"{symbol}.csv"), date_format="%Y-%m-%d %H:%M:%S"
+            OUT_DIR / "funding" / f"{symbol}.csv", date_format="%Y-%m-%d %H:%M:%S"
         )
-    ranks.reindex(columns=symbols).to_csv(os.path.join(OUT_DIR, "volume_ranks.csv"))
+    ranks.reindex(columns=symbols).to_csv(OUT_DIR / "volume_ranks.csv")
     delisted = [s for s in symbols if klines[s].index.max() < LAST_DAY]
     manifest = {
         "archive": "data.binance.vision futures/um monthly klines 1d + fundingRate",
@@ -435,21 +448,22 @@ def build() -> dict:
         "n_symbols_ever_top": len(ever_top),
         "n_symbols_used": len(symbols),
         "delisted_symbols_used": delisted,
+        # glob.glob keeps the sorted str keys and, unlike Path.glob, skips dot-files.
         "files": {
             os.path.relpath(p, ROOT): sha256(p)
             for p in sorted(
-                glob.glob(os.path.join(OUT_DIR, "*.pkl"))
-                + glob.glob(os.path.join(OUT_DIR, "*.csv"))
+                glob.glob(str(OUT_DIR / "*.pkl"))  # noqa: PTH207
+                + glob.glob(str(OUT_DIR / "*.csv"))  # noqa: PTH207
             )
         },
     }
-    with open(os.path.join(OUT_DIR, "manifest.json"), "w", encoding="utf-8") as file_obj:
+    with (OUT_DIR / "manifest.json").open("w", encoding="utf-8") as file_obj:
         json.dump(manifest, file_obj, indent=1)
     print(f"{len(symbols)} symbols built ({len(delisted)} delisted before 2026-08-31)")
     return manifest
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=["download", "build"])
     parser.add_argument("--threads", type=int, default=2, help="concurrent listing requests")

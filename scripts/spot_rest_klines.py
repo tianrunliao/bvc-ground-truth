@@ -1,28 +1,32 @@
 """Binance REST minute klines for 12 symbols: data/spot/<SYMBOL>.csv (used only by part A9 of orderflow.report4).
 
-BinanceDownloader is copied verbatim from data_processing/data_processor.py of the research repository, in which
-the CSV files in data/spot/ were produced; the exact invocation was not recorded (README, Data).  run() also
-downloads USDT-margined futures klines and funding rates for the same symbols, which the paper does not use.
-SYMBOLS is the research repository's portfolio_system.data_bundle.DEFAULT_SYMBOLS.
+BinanceDownloader is copied verbatim from data_processing/data_processor.py of the research
+repository, in which the CSV files in data/spot/ were produced; the exact invocation was not
+recorded (README, Data).  run() also downloads USDT-margined futures klines and funding rates
+for the same symbols, which the paper does not use. SYMBOLS is the research repository's
+portfolio_system.data_bundle.DEFAULT_SYMBOLS. Here the class has only been linted and
+type-annotated; what it requests and writes is unchanged.
 
 Usage: python scripts/spot_rest_klines.py [--start 2021-01-01] [--end YYYY-MM-DD]
-"""
+"""  # noqa: E501  (the first line is the argparse description and is kept as it was)
 
 import argparse
 import json
-import os
 import time
 import urllib.request
+from collections.abc import Iterator
 from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Literal, cast
 
 import pandas as pd
 
-SCRIPT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.path.join(SCRIPT_DIR, "data")
-SPOT_DIR = os.path.join(DATA_DIR, "spot")
-FUTURES_DIR = os.path.join(DATA_DIR, "futures")
-FUNDING_DIR = os.path.join(DATA_DIR, "funding")
-DOWNLOAD_PROGRESS_PATH = os.path.join(DATA_DIR, "download_progress.json")
+SCRIPT_DIR = Path(__file__).resolve().parents[1]
+DATA_DIR = SCRIPT_DIR / "data"
+SPOT_DIR = DATA_DIR / "spot"
+FUTURES_DIR = DATA_DIR / "futures"
+FUNDING_DIR = DATA_DIR / "funding"
+DOWNLOAD_PROGRESS_PATH = DATA_DIR / "download_progress.json"
 
 SYMBOLS = [
     "BTCUSDT",
@@ -40,9 +44,9 @@ SYMBOLS = [
 ]
 
 
-def ensure_directories():
+def ensure_directories() -> None:
     for directory in [DATA_DIR, SPOT_DIR, FUTURES_DIR, FUNDING_DIR]:
-        os.makedirs(directory, exist_ok=True)
+        directory.mkdir(parents=True, exist_ok=True)
 
 
 class BinanceDownloader:
@@ -55,7 +59,7 @@ class BinanceDownloader:
         flush_interval_batches: int = 5,
         progress_save_interval: float = 5.0,
         max_consecutive_errors: int = 5,
-    ):
+    ) -> None:
         ensure_directories()
         self.flush_interval_batches = max(1, int(flush_interval_batches))
         self.progress_save_interval = max(1.0, float(progress_save_interval))
@@ -65,33 +69,33 @@ class BinanceDownloader:
         self.progress_state = self._load_progress_state()
         self._last_progress_save = 0.0
 
-    def _load_progress_state(self):
-        if not os.path.exists(DOWNLOAD_PROGRESS_PATH):
+    def _load_progress_state(self) -> dict[str, Any]:
+        if not DOWNLOAD_PROGRESS_PATH.exists():
             return {}
         try:
-            with open(DOWNLOAD_PROGRESS_PATH, encoding="utf-8") as file_obj:
+            with DOWNLOAD_PROGRESS_PATH.open(encoding="utf-8") as file_obj:
                 payload = json.load(file_obj)
             if isinstance(payload, dict):
                 return payload
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001  (an unreadable progress file means a fresh start)
             print(f"  Warning: failed to read download progress file: {exc}")
         return {}
 
-    def _save_progress_state(self, force: bool = False):
+    def _save_progress_state(self, force: bool = False) -> None:
         now = time.time()
         if not force and (now - self._last_progress_save) < self.progress_save_interval:
             return
-        temp_path = DOWNLOAD_PROGRESS_PATH + ".tmp"
-        with open(temp_path, "w", encoding="utf-8") as file_obj:
+        temp_path = DOWNLOAD_PROGRESS_PATH.with_name(DOWNLOAD_PROGRESS_PATH.name + ".tmp")
+        with temp_path.open("w", encoding="utf-8") as file_obj:
             json.dump(self.progress_state, file_obj, ensure_ascii=False, indent=2)
-        os.replace(temp_path, DOWNLOAD_PROGRESS_PATH)
+        temp_path.replace(DOWNLOAD_PROGRESS_PATH)
         self._last_progress_save = now
 
-    def _progress_key(self, symbol, data_type):
+    def _progress_key(self, symbol: str, data_type: str) -> str:
         return f"{data_type}:{symbol}"
 
-    def _inspect_existing_file(self, filepath):
-        if not os.path.exists(filepath):
+    def _inspect_existing_file(self, filepath: str) -> dict[str, Any] | None:
+        if not Path(filepath).exists():
             return None
         try:
             current = pd.read_csv(filepath, usecols=["timestamp"])
@@ -108,14 +112,17 @@ class BinanceDownloader:
                 "last_dt": last_dt,
                 "last_ts": int(last_dt.timestamp() * 1000),
             }
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001  (an unreadable file is reported and re-downloaded)
             print(f"    Warning: failed to inspect existing file {filepath}: {exc}")
             return None
 
-    def _describe_resume_point(self, symbol, data_type, existing_info, start_ts):
+    def _describe_resume_point(
+        self, symbol: str, data_type: str, existing_info: dict[str, Any] | None, start_ts: int
+    ) -> None:
         if existing_info is None:
             print(
-                f"  {symbol} {data_type}: no local file, starting from {datetime.fromtimestamp(start_ts / 1000):%Y-%m-%d %H:%M}"
+                f"  {symbol} {data_type}: no local file, starting from "
+                f"{datetime.fromtimestamp(start_ts / 1000):%Y-%m-%d %H:%M}"
             )
             return
         print(
@@ -124,8 +131,16 @@ class BinanceDownloader:
         )
 
     def _update_progress(
-        self, symbol, data_type, filepath, start_ts, end_ts, current_ts, rows_saved, status
-    ):
+        self,
+        symbol: str,
+        data_type: str,
+        filepath: str,
+        start_ts: int,
+        end_ts: int,
+        current_ts: int,
+        rows_saved: int,
+        status: str,
+    ) -> None:
         key = self._progress_key(symbol, data_type)
         self.progress_state[key] = {
             "symbol": symbol,
@@ -141,8 +156,15 @@ class BinanceDownloader:
         self._save_progress_state(force=False)
 
     def _print_chunk_progress(
-        self, symbol, data_type, start_ts, current_ts, end_ts, rows_saved, batch_rows
-    ):
+        self,
+        symbol: str,
+        data_type: str,
+        start_ts: int,
+        current_ts: int,
+        end_ts: int,
+        rows_saved: int,
+        batch_rows: int,
+    ) -> None:
         covered = max(0, min(current_ts, end_ts) - start_ts)
         total = max(end_ts - start_ts, 1)
         progress = covered / total
@@ -152,7 +174,9 @@ class BinanceDownloader:
             f"total_rows={rows_saved} | progress={progress:.2%}"
         )
 
-    def fetch_data(self, symbol, start_ts, end_ts, data_type="futures"):
+    def fetch_data(
+        self, symbol: str, start_ts: int, end_ts: int, data_type: str = "futures"
+    ) -> Iterator[list[list[Any]]]:
         url_base = self.BASE_URL_FUTURES if data_type == "futures" else self.BASE_URL_SPOT
         current_start = start_ts
         interval = "1m"
@@ -160,7 +184,10 @@ class BinanceDownloader:
         consecutive_errors = 0
 
         while current_start < end_ts:
-            params = f"?symbol={symbol}&interval={interval}&startTime={current_start}&endTime={end_ts}&limit={limit}"
+            params = (
+                f"?symbol={symbol}&interval={interval}"
+                f"&startTime={current_start}&endTime={end_ts}&limit={limit}"
+            )
             url = url_base + params
             try:
                 with urllib.request.urlopen(url, timeout=10) as response:
@@ -189,7 +216,9 @@ class BinanceDownloader:
             yield payload
             time.sleep(0.05)
 
-    def process_and_save(self, raw_data, filepath, mode="w"):
+    def process_and_save(
+        self, raw_data: list[list[Any]], filepath: str, mode: Literal["w", "a"] = "w"
+    ) -> tuple[int, pd.Timestamp | None]:
         if not raw_data:
             return 0, None
         df = pd.DataFrame(
@@ -218,14 +247,16 @@ class BinanceDownloader:
         final_df.to_csv(filepath, mode=mode, header=(mode == "w"))
         return len(final_df), final_df.index[-1]
 
-    def _download_symbol(self, symbol, data_type, base_dir, start_ts, end_ts):
-        path = os.path.join(base_dir, f"{symbol}.csv")
+    def _download_symbol(
+        self, symbol: str, data_type: str, base_dir: Path, start_ts: int, end_ts: int
+    ) -> None:
+        path = str(base_dir / f"{symbol}.csv")
         existing_info = self._inspect_existing_file(path)
         self._describe_resume_point(symbol, data_type, existing_info, start_ts)
 
         current_start_ts = start_ts
         rows_saved = 0
-        write_mode = "w"
+        write_mode: Literal["w", "a"] = "w"
         if existing_info is not None:
             current_start_ts = existing_info["last_ts"] + 60000
             rows_saved = existing_info["rows"]
@@ -238,7 +269,7 @@ class BinanceDownloader:
             )
             return
 
-        pending_batches = []
+        pending_batches: list[list[Any]] = []
         last_saved_ts = current_start_ts
         for batch_idx, payload in enumerate(
             self.fetch_data(symbol, current_start_ts, end_ts, data_type), start=1
@@ -252,7 +283,7 @@ class BinanceDownloader:
                     rows_saved += saved_rows
                     write_mode = "a"
                     pending_batches = []
-                    saved_ts = int(saved_dt.timestamp() * 1000)
+                    saved_ts = int(cast(pd.Timestamp, saved_dt).timestamp() * 1000)
                     self._print_chunk_progress(
                         symbol, data_type, start_ts, saved_ts, end_ts, rows_saved, saved_rows
                     )
@@ -271,7 +302,7 @@ class BinanceDownloader:
             saved_rows, saved_dt = self.process_and_save(pending_batches, path, mode=write_mode)
             if saved_rows > 0:
                 rows_saved += saved_rows
-                saved_ts = int(saved_dt.timestamp() * 1000)
+                saved_ts = int(cast(pd.Timestamp, saved_dt).timestamp() * 1000)
                 self._print_chunk_progress(
                     symbol, data_type, start_ts, saved_ts, end_ts, rows_saved, saved_rows
                 )
@@ -286,7 +317,9 @@ class BinanceDownloader:
         )
         print(f"  {symbol} {data_type}: completed, total_rows={rows_saved}")
 
-    def fetch_funding(self, symbol, start_ts, end_ts):
+    def fetch_funding(
+        self, symbol: str, start_ts: int, end_ts: int
+    ) -> Iterator[list[dict[str, Any]]]:
         """Page through the USDT-M funding-rate history for one symbol."""
         current_start = start_ts
         limit = 1000
@@ -321,14 +354,14 @@ class BinanceDownloader:
             yield payload
             time.sleep(0.05)
 
-    def _download_symbol_funding(self, symbol, start_ts, end_ts):
-        path = os.path.join(FUNDING_DIR, f"{symbol}.csv")
+    def _download_symbol_funding(self, symbol: str, start_ts: int, end_ts: int) -> None:
+        path = str(FUNDING_DIR / f"{symbol}.csv")
         existing_info = self._inspect_existing_file(path)
         self._describe_resume_point(symbol, "funding", existing_info, start_ts)
 
         current_start_ts = start_ts
         rows_saved = 0
-        write_mode = "w"
+        write_mode: Literal["w", "a"] = "w"
         if existing_info is not None:
             current_start_ts = existing_info["last_ts"] + 1
             rows_saved = existing_info["rows"]
@@ -338,7 +371,7 @@ class BinanceDownloader:
             print(f"  {symbol} funding: already up to date.")
             return
 
-        pending_rows = []
+        pending_rows: list[dict[str, Any]] = []
         for payload in self.fetch_funding(symbol, current_start_ts, end_ts):
             for event in payload:
                 # Floor to the second: Binance adds a few-ms offset to snapshot
@@ -374,7 +407,7 @@ class BinanceDownloader:
 
         print(f"  {symbol} funding: completed, total_rows={rows_saved}")
 
-    def run(self, start_date="2021-01-01", end_date=None):
+    def run(self, start_date: str = "2021-01-01", end_date: str | None = None) -> None:
         # Anchor the download range in UTC: bar timestamps are UTC and daily
         # bars are resampled on UTC midnight, so the range must not depend on
         # the machine's local timezone.
@@ -397,7 +430,7 @@ class BinanceDownloader:
         self._save_progress_state(force=True)
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--start", default="2021-01-01")
     parser.add_argument("--end", default=None)

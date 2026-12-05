@@ -32,22 +32,23 @@ import argparse
 import hashlib
 import io
 import json
-import os
 import sys
 import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any, cast
 
 import pandas as pd
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "scripts"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 
 import broad_universe_data as bud  # noqa: E402
 
-OUT_DIR = os.path.join(ROOT, "data", "minute_um")
-RAW_DIR = os.path.join(OUT_DIR, "raw")
-PQ_DIR = os.path.join(OUT_DIR, "parquet")
+OUT_DIR = ROOT / "data" / "minute_um"
+RAW_DIR = OUT_DIR / "raw"
+PQ_DIR = OUT_DIR / "parquet"
 FIRST_UNIVERSE_DAY = pd.Timestamp("2021-02-01")
 COLS = [
     "open_time",
@@ -104,7 +105,8 @@ REVIEWED_DEPTH = 60
 
 
 def member_ranks(klines: dict[str, pd.DataFrame], top_n: int) -> pd.DataFrame:
-    """Point-in-time universe (date x symbol booleans) with TRADFI_EXCLUDED removed before ranking."""
+    """Point-in-time universe (date x symbol booleans) with TRADFI_EXCLUDED removed
+    before ranking."""
     reviewed = (
         bud.volume_ranks(klines).loc[FIRST_UNIVERSE_DAY : bud.LAST_DAY].min() <= REVIEWED_DEPTH
     )
@@ -123,7 +125,7 @@ def member_ranks(klines: dict[str, pd.DataFrame], top_n: int) -> pd.DataFrame:
 def needed_months(top_n: int) -> pd.DataFrame:
     klines = bud.load_klines()
     member = member_ranks(klines, top_n)
-    rows = set()
+    rows: set[tuple[str, str]] = set()
     for symbol in member.columns[member.any(axis=0)]:
         months = pd.PeriodIndex(member.index[member[symbol]], freq="M").unique()
         for month in months:
@@ -140,16 +142,16 @@ def needed_months(top_n: int) -> pd.DataFrame:
         "last_month": bud.LAST_MONTH,
         "excluded_tradfi": list(TRADFI_EXCLUDED),
     }
-    os.makedirs(OUT_DIR, exist_ok=True)
-    plan.to_csv(os.path.join(OUT_DIR, f"plan_top{top_n}.csv"), index=False)
-    member.to_csv(os.path.join(OUT_DIR, f"membership_top{top_n}.csv"))
-    with open(os.path.join(OUT_DIR, f"plan_top{top_n}.json"), "w", encoding="utf-8") as f:
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    plan.to_csv(OUT_DIR / f"plan_top{top_n}.csv", index=False)
+    member.to_csv(OUT_DIR / f"membership_top{top_n}.csv")
+    with (OUT_DIR / f"plan_top{top_n}.json").open("w", encoding="utf-8") as f:
         json.dump(summary, f, indent=1)
     print(json.dumps(summary, indent=1), flush=True)
     return plan
 
 
-def _to_parquet(zip_path: str, pq_path: str) -> int:
+def _to_parquet(zip_path: Path, pq_path: Path) -> int:
     with zipfile.ZipFile(zip_path) as archive:
         text = archive.read(archive.namelist()[0]).decode()
     df = pd.read_csv(io.StringIO(text), header=0 if not text[:1].isdigit() else None)
@@ -169,30 +171,32 @@ def _to_parquet(zip_path: str, pq_path: str) -> int:
         out[col] = pd.to_numeric(df[col], errors="coerce").astype("float64")
     out["count"] = pd.to_numeric(df["count"], errors="coerce").astype("Int64")
     out = out.drop_duplicates("open_time").sort_values("open_time")
-    os.makedirs(os.path.dirname(pq_path), exist_ok=True)
-    out.to_parquet(pq_path + ".tmp", compression="zstd", index=False)
-    os.replace(pq_path + ".tmp", pq_path)
+    pq_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = pq_path.with_name(pq_path.name + ".tmp")
+    out.to_parquet(tmp, compression="zstd", index=False)
+    tmp.replace(pq_path)
     return len(out)
 
 
-def fetch_one(item: tuple[str, str]) -> dict:
+def fetch_one(item: tuple[str, str]) -> dict[str, Any]:
     symbol, month = item
     key = f"data/futures/um/monthly/klines/{symbol}/1m/{symbol}-1m-{month}.zip"
-    zip_path = os.path.join(RAW_DIR, symbol, f"{symbol}-1m-{month}.zip")
-    pq_path = os.path.join(PQ_DIR, symbol, f"{month}.parquet")
-    if os.path.exists(pq_path) and os.path.exists(zip_path):
+    zip_path = RAW_DIR / symbol / f"{symbol}-1m-{month}.zip"
+    pq_path = PQ_DIR / symbol / f"{month}.parquet"
+    if pq_path.exists() and zip_path.exists():
         return {"symbol": symbol, "month": month, "status": "cached"}
     try:
-        if not (os.path.exists(zip_path) and os.path.getsize(zip_path) > 0):
+        if not (zip_path.exists() and zip_path.stat().st_size > 0):
             payload = bud._get(bud.FILE_URL + key)
             expected = bud._get(bud.FILE_URL + key + ".CHECKSUM").decode().split()[0]
             actual = hashlib.sha256(payload).hexdigest()
             if actual != expected:
                 return {"symbol": symbol, "month": month, "status": "checksum_mismatch"}
-            os.makedirs(os.path.dirname(zip_path), exist_ok=True)
-            with open(zip_path + ".tmp", "wb") as f:
+            zip_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = zip_path.with_name(zip_path.name + ".tmp")
+            with tmp.open("wb") as f:
                 f.write(payload)
-            os.replace(zip_path + ".tmp", zip_path)
+            tmp.replace(zip_path)
         rows = _to_parquet(zip_path, pq_path)
         return {"symbol": symbol, "month": month, "status": "ok", "rows": rows}
     except Exception as exc:  # noqa: BLE001  (404 for months the archive lacks, network errors)
@@ -204,13 +208,13 @@ def fetch_one(item: tuple[str, str]) -> dict:
 
 
 def download(top_n: int, file_threads: int, limit: int | None) -> None:
-    plan_path = os.path.join(OUT_DIR, f"plan_top{top_n}.csv")
-    plan = pd.read_csv(plan_path) if os.path.exists(plan_path) else needed_months(top_n)
-    items = list(plan.itertuples(index=False, name=None))
+    plan_path = OUT_DIR / f"plan_top{top_n}.csv"
+    plan = pd.read_csv(plan_path) if plan_path.exists() else needed_months(top_n)
+    items = cast(list[tuple[str, str]], list(plan.itertuples(index=False, name=None)))
     if limit:
         items = items[:limit]
     t0 = time.time()
-    results = []
+    results: list[dict[str, Any]] = []
     with ThreadPoolExecutor(max_workers=file_threads) as pool:
         for k, res in enumerate(pool.map(fetch_one, items), start=1):
             results.append(res)
@@ -220,12 +224,12 @@ def download(top_n: int, file_threads: int, limit: int | None) -> None:
                     f"{k}/{len(items)} files, {bad} problems, {time.time() - t0:.0f}s", flush=True
                 )
     log = pd.DataFrame(results)
-    log.to_csv(os.path.join(OUT_DIR, f"download_log_top{top_n}.csv"), index=False)
+    log.to_csv(OUT_DIR / f"download_log_top{top_n}.csv", index=False)
     counts = log["status"].str.split(":").str[0].value_counts().to_dict()
     print("status counts:", counts, flush=True)
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=["plan", "download"])
     parser.add_argument("--top-n", type=int, default=30)
