@@ -120,6 +120,9 @@ All market data are public. Nothing after 31 August 2026 is used.
 The Binance archive scripts check every downloaded file against the archive's `.CHECKSUM` file (SHA-256); the Bybit
 archive has no checksum files, so `scripts/bybit_trades.py` records the SHA-256 and size of every file in
 `runs/orderflow/bybit_sample.json`.
+The manifests and logs of the first runs of the two step-17 download scripts, which the dated correction to
+addendum F cites, are in `runs/orderflow/addendum6_first_runs/`; each script was run a second time, and the stored
+manifests `runs/orderflow/aggtrades_sample.json` and `bybit_sample.json` are those of the second runs.
 The minute aggregates of step 17 are not under version control. They are attached to the
 [v1.1.0 release](https://github.com/tianrunliao/bvc-ground-truth/releases/tag/v1.1.0) as one tar archive,
 `minute_aggregates_addenda6_7.tar` (21,252,096 bytes, SHA-256
