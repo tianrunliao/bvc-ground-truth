@@ -1,0 +1,5890 @@
+{
+ "spec": "docs/plans/ANALYSIS_ADDENDUM.md -- section \"\u8865\u5145 F\" (written 2026-12-05T09:11:32Z, before these computations)",
+ "choices": {
+  "common": {
+   "label": "all F results are later than supplement E (\u8865\u5145 F, written 2026-12-05T09:11:32Z before computing).",
+   "data": "test period 2023-01-01..2026-08-31, nothing after 2026-08-31; main-sample days = dates of the pred2_5min rows with set == 'main'.",
+   "gates": "each part stops if its gate fails (gate values written, results not)."
+  },
+  "F3": {
+   "sample": "pred2_5min main rows; report4._a1_rows (>= 30 days, rows with a positive stored bucket size, >= 2,000 such bars); split equal-volume buckets of downstream.equal_buckets with the stored bucket column; 50-bucket rolling means (downstream.vpin_equal); coins with >= 100 rolling values: the 154 coins of Table vpin (gate: the index of vpin3_by_symbol.csv). Share series y, M4_bvc_t, M10_bvc1m, M3_bvc_normal; C-bar = the rolling mean of vc.",
+   "bucket_end": "equal_buckets_end repeats the statements of downstream.equal_buckets and returns for each bucket the bar of its last piece; gate: table and rolling values equal downstream.equal_buckets / vpin_equal exactly (DataFrame.equals) for every coin, and the bar equals the first bar whose cumulative bucket units reach k + 1 (crossing_bar; the last bucket, which equal_buckets lets end up to 1e-12 beyond the final cumulative sum, in the last bar). End time of a bucket = open time of that bar + 5 minutes. A rolling value's end time = end time of its last (50th) bucket.",
+   "hourly_value": "forecast origins h = every UTC hour 00:00..23:00 of the coin's main-sample days (dates of all main rows of the coin, before the bucket-size filter); value at h = the rolling value with the largest bucket index among those whose end time <= h (several rolling values can end in the same bar; the last is taken); missing if none, or if its end time < h - 24 hours (end time exactly h - 24 h is kept). The same rolling row gives all four VPIN series and C-bar, so they are missing together.",
+   "realized_volatility": "orderflow.bars.aggregate(orderflow.bars.load_minutes(coin) from 2023-01-01 00:00, '5min') (all 5-minute bars of the test period, not only the pred2 rows); r = log(close / open) of each 5-minute bar (as r in orderflow.bars.features); log RV = 0.5 log sum r^2 (natural log). aggregate drops bars without volume, so '12 bars present with positive volume' = 12 bars in the hour. A window whose sum of r^2 is 0 has no log RV and is dropped (counts in attrition). Gate: every pred2 bar used for the buckets is a 5-minute kline bar with the same volume.",
+   "dependent": "1h (primary): [h, h + 1), 12 bars, the hour on a main-sample day of the coin; 6h (secondary): [h, h + 6), 72 bars, every one of the six hours on a main-sample day. Windows reaching past 2026-08-31 23:59 are incomplete and dropped.",
+   "controls": "current hour = [h - 1, h) (12 bars); trailing 24 hours = [h - 24, h) (288 bars, including the current hour); log relative volume = log(base-asset volume of [h - 1, h) / (volume of [h - 24, h) / 24)). Completeness required as for the dependent variable; the main-sample-day condition is applied to the dependent variable only (as worded); one-minute klines before 2023-01-01 are not used, so origins in the first 24 hours of 2023 have no controls.",
+   "fixed_effects": "within transformation on each horizon's estimation sample (rows with the dependent variable, the three controls, the four VPIN series and C-bar all defined; the same rows for every regression of the horizon): dependent variable, controls and the 23 dummies for the UTC hour of day of h (hour 0 omitted) demeaned within coin; VPIN series and C-bar standardized within coin on the same rows (minus coin mean, divided by the coin standard deviation, ddof = 1), so their coefficients are per within-coin standard deviation; no constant (equivalent to coin dummies).",
+   "driscoll_kraay": "statsmodels 0.14.5: sm.OLS(y, X).fit(cov_type='hac-groupsum', cov_kwds={'time': hour_code, 'maxlags': 24}). statsmodels requires 'time' as integer codes of equally spaced periods (S_hac_groupsum sums x_it e_it with np.bincount over the codes, then applies the Bartlett HAC over consecutive codes); hour_code = whole hours since the first hour of the estimation sample, so hours without observations give zero sums and the 24-lag window is in calendar hours (codes < 2 N, so statsmodels does not re-factorize them). Defaults kept: Bartlett kernel (weights 1 - l / 25, l = 0..24), use_correction='cluster' (factor G / (G - 1) * (N - 1) / (N - K), G = distinct hours, K = regressors including the 23 dummies, the absorbed coin means not counted), use_t=False: t-statistics with two-sided p-values from the standard normal. Checks (gate, 1e-8): coefficients (difference in standard errors) and R2 equal report5.driscoll_kraay on the same data; the standard errors equal dk_se_calendar (the report5 formula over calendar hour codes, zero sums for hours without observations, times the 'cluster' factor). report5.driscoll_kraay itself is not used for the standard errors because it treats the sorted distinct hours as consecutive; the number of hours without observations inside each sample's span is listed in the gate.",
+   "r2_within": "statsmodels rsquared of the regression on the within-transformed data without constant = 1 - SSR / sum of squared demeaned dependent variable (the hour dummies count towards it).",
+   "judgement": "pre-registered rule applied to each BVC version (M4 primary, M10, M3) and horizon: the R3 coefficient of the BVC-VPIN has the sign of its R1 coefficient and two-sided p < 0.05; proportional change = (coef R3 - coef R1) / coef R1. R4 and R5 contain no BVC-VPIN and are run once (listed under M4_bvc_t).",
+   "correlations": "pooled Pearson correlations over the estimation sample of the within-transformed regressors (standardized VPIN series and C-bar, demeaned controls)."
+  },
+  "F1": {
+   "source": "runs/orderflow/aggtrades_sample.json written by scripts/aggtrades_sample.py (coin and day draws, per coin-day statistics of aggtrades_check.check_one and bar statistics of aggtrades_sample.bar_stats; its own choices are stored there). Every statistic the spec lists is in the manifest, so nothing is recomputed except in the gate.",
+   "statistics": "all numeric per coin-day statistics of the manifest: the spec's list (minutes on the aggTrades side = agg_minutes and on the kline side = kline_minutes_with_volume; share of minutes with identical volume and with identical taker-buy volume; median, 99th percentile and maximum of the minute |dy|; whole-day relative differences of volume and taker-buy volume; correlation of the minute volume difference with the next minute's) and the other A17 fields (common and one-sided minutes, maximum relative differences, trade-count comparisons); bar statistics at 5 minutes and 1 hour: maximum, 99th percentile and median of the bar |dy|, correlation, bar counts. Each coin-day uses its accepted attempt (no redraw happened).",
+   "summary": "across the 60 coin-days: median, 5th and 95th percentiles (pandas Series.quantile, linear interpolation), minimum and maximum of the defined values; undefined values (correlation None when one side is constant) are excluded and counted (n_undefined). Signed statistics (daily relative differences, correlations) are summarized signed.",
+   "terciles": "liquidity_tercile of runs/orderflow/bybit_sample.json (report5 B3 liquidity of the 260 test coins, report5.tertiles: equal-count groups, T1 least liquid); each coin-day gets its coin's tercile, so the group sizes follow the unstratified draw.",
+   "expectation": "'daily relative difference 0 or close to 0': coin-days with the volume and the taker-buy volume difference exactly 0 and the maximum absolute values (no threshold for 'close to 0' is set); 'minute |dy| p99 below 0.01': coin-days with y_abs_diff_p99 < 0.01.",
+   "gate": "60 coin-days with status ok; 60 distinct coins equal to the draw order; the candidate list equals orderflow.run.test_coins(); every coin in the tercile table; every day a main-sample day of its coin (pred2_5min, set == 'main') and not an A17 coin-day; the minute aggregate file exists; agg_minutes, kline minutes with volume and the two whole-day relative differences recomputed from data/aggtrades_check/um and orderflow.bars.load_minutes equal the manifest within 1e-12."
+  },
+  "F2": {
+   "sample": "runs/orderflow/bybit_sample.json written by scripts/bybit_trades.py (liquidity terciles, the 12 coins, replacements, three 9-day windows per coin, per-file sha256, bytes and side x tickDirection counts; its own choices are stored there).",
+   "minutes": "Bybit: orderflow.bars.load_minutes(coin, pq_dir='data/bybit_minute'); Binance: orderflow.bars.load_minutes(coin); both restricted to the window's nine UTC days (day 1 00:00 to day 9 23:59), so the standardization windows and lags of both venues use only the window's minutes and bars.",
+   "empty_minutes": "checked first: in all 36 windows the Binance klines have every minute and each zero-volume minute has open = high = low = close = previous close and zero taker-buy volume (gate). Bybit minutes without trades (no row) are therefore added on the full minute grid with volume = taker_buy_volume = 0 and open = high = low = close = the previous minute's close (carried through runs of empty minutes). The gate requires a Bybit trade in the first minute of every window, so every filled minute has a previous close inside the window (it holds for all 36). load_minutes reads only the kline columns (no trade count), and no estimator uses trade counts, so no trades column is filled.",
+   "bars": "window_frames repeats orderflow.run.frames2 for 5min, 15min and 1h: minute_features on the window's minutes, then aggregate (bars without volume dropped, on both venues), minute_bvc and features (usable2); daily bars and intrabar windows are not built.",
+   "evaluation_rows": "bars whose date (UTC day of the bar's open time) is one of the window's seven evaluation days and whose usable2 is true on both venues, intersected by open_time; the same rows for every estimator and both venues.",
+   "estimators": "statements of orderflow.run.predict2 with the stored Binance parameters, no refitting: M0b_median = train2_log.json[rule]['median'] (median of y on the training rows, run.train2); M3_bvc_normal and M4_bvc_t = estimators.classic; M5_bvc_cal = apply_calibration(M4_bvc_t, load_models()[rule]['cal']); M10_bvc1m / M11_bvc1m_normal = bvc1m_t / bvc1m_n; M12_bvc1m_cal = apply_calibration(bvc1m_t, train2_log.json cal['M12_bvc1m_cal']); M6_gbm = clip(gbm_<rule>.predict(FEATURES), 0, 1); M15_gbm_bvc1m = clip(gbm15_<rule>.predict(run._x15), 0, 1). Predictions and y cast to float32 as predict2 stores them.",
+   "metrics": "absolute errors in float64 from the float32 values; report2.metric_row per venue and bar size over the pooled evaluation rows (MAE; R2 = 1 - MSE / var(y), var with ddof 0; corr = rho; sd = s with ddof 0; bias, volume-weighted MAE, direction accuracy); MAE reduction = 1 - MAE / MAE(M0b_median); sd(y) with ddof 0; implied slope = rho sd(y) / s (as report2.scale); None for the constant.",
+   "tests": "per bar size M10_bvc1m vs M0b_median and M12_bvc1m_cal vs M5_bvc_cal: evaluate.daily_differential of |a - y| - |b - y| (mean within coin-day, then across the coins of each date), evaluate.one_sided_less (selectivity.stats.newey_west_t with its default lag floor(4 (T / 100)^(2/9)) over the T sorted dates, normal p, one-sided, H1: a has the smaller error); evaluate.holm over the six Bybit p-values; the same six on the Binance side of the same rows with their own Holm adjustment (comparison only). The dates are those of 36 windows spread over 2023-2026, so the series is not a run of consecutive days; the Newey-West lags run over the sorted dates as in the main tests.",
+   "expected_signs": "pooled MAE comparisons on each venue and bar size: M10 below M0b, M12 below M5, M4 above M0b (the spec states the last for 1-hour bars only; reported for all three).",
+   "cross_venue": "Pearson correlation and mean absolute difference of the two venues' float32 true shares over the evaluation rows of each bar size.",
+   "gate_vs_stored": "Binance side: rows with usable2 on the evaluation days that also exist (same open_time) in runs/orderflow/pred2_<rule>/<coin>.parquet; y must match exactly (float32); for the nine estimator columns the maximum absolute difference and the share of exactly equal values are reported, not gated (the window-only history can change the start of the rolling standardization). Row counts present on one side only are listed.",
+   "tick_check": "from the manifest counts over all 27 day files per coin (warm-up days included): per coin-day, per coin and pooled share of side == Buy trades with PlusTick or ZeroPlusTick and of side == Sell trades with MinusTick or ZeroMinusTick (ratios of summed counts); gate: the per-coin shares equal the manifest's tick_check_by_coin.",
+   "descriptive_additions_not_in_spec": "Bybit files dated 2024-04-22 or earlier contain no ZeroPlusTick trade and their Buy-side share is low while the Sell-side share is high; therefore (1) the tick shares are also given per coin and pooled for files dated before 2024-04-23 and from 2024-04-23, and (2) as a check of the side field that does not depend on tickDirection, the cross-venue correlation and mean absolute difference of the true shares are given separately for evaluation days before and from 2024-04-23 (5-minute and 1-hour bars). Neither split is in the spec; both are descriptive."
+  }
+ },
+ "gates": {
+  "F3": {
+   "n_coins": 154,
+   "coins_equal_vpin3_by_symbol": true,
+   "coins_table_not_equal": [],
+   "coins_rolling_not_equal": [],
+   "coins_end_bar_not_crossing_bar": [],
+   "coins_end_bar_decreasing": [],
+   "bucket_bars_missing_in_klines": 0,
+   "bucket_bars_max_abs_volume_diff": 0.0,
+   "standardized_and_demeaned_finite": {
+    "1h": true,
+    "6h": true
+   },
+   "dk_check_vs_report5_driscoll_kraay": {
+    "1h/M4_bvc_t/R1": {
+     "max_abs_diff_coef_over_se": 2.6589831302074205e-10,
+     "max_rel_diff_se": 5.717648576819556e-12,
+     "max_rel_diff_r2": 0.0,
+     "hour_codes_span": 32112,
+     "hour_codes_distinct": 32007
+    },
+    "1h/M4_bvc_t/R2": {
+     "max_abs_diff_coef_over_se": 2.64146542366378e-10,
+     "max_rel_diff_se": 5.756617404983899e-12,
+     "max_rel_diff_r2": 0.0,
+     "hour_codes_span": 32112,
+     "hour_codes_distinct": 32007
+    },
+    "1h/M4_bvc_t/R3": {
+     "max_abs_diff_coef_over_se": 2.630291999789678e-10,
+     "max_rel_diff_se": 5.779043910081327e-12,
+     "max_rel_diff_r2": 0.0,
+     "hour_codes_span": 32112,
+     "hour_codes_distinct": 32007
+    },
+    "1h/M4_bvc_t/R4": {
+     "max_abs_diff_coef_over_se": 2.6521532952680427e-10,
+     "max_rel_diff_se": 5.744960063225335e-12,
+     "max_rel_diff_r2": 0.0,
+     "hour_codes_span": 32112,
+     "hour_codes_distinct": 32007
+    },
+    "1h/M4_bvc_t/R5": {
+     "max_abs_diff_coef_over_se": 2.623794367106785e-10,
+     "max_rel_diff_se": 5.767053501415376e-12,
+     "max_rel_diff_r2": 2.0737311950303108e-16,
+     "hour_codes_span": 32112,
+     "hour_codes_distinct": 32007
+    },
+    "1h/M10_bvc1m/R1": {
+     "max_abs_diff_coef_over_se": 2.6723864743837243e-10,
+     "max_rel_diff_se": 5.756062293471587e-12,
+     "max_rel_diff_r2": 0.0,
+     "hour_codes_span": 32112,
+     "hour_codes_distinct": 32007
+    },
+    "1h/M10_bvc1m/R2": {
+     "max_abs_diff_coef_over_se": 2.6514863104817407e-10,
+     "max_rel_diff_se": 5.769495992069551e-12,
+     "max_rel_diff_r2": 0.0,
+     "hour_codes_span": 32112,
+     "hour_codes_distinct": 32007
+    },
+    "1h/M10_bvc1m/R3": {
+     "max_abs_diff_coef_over_se": 2.642147679182999e-10,
+     "max_rel_diff_se": 5.760281140965162e-12,
+     "max_rel_diff_r2": 0.0,
+     "hour_codes_span": 32112,
+     "hour_codes_distinct": 32007
+    },
+    "1h/M3_bvc_normal/R1": {
+     "max_abs_diff_coef_over_se": 2.6543071396278196e-10,
+     "max_rel_diff_se": 5.7347460113987836e-12,
+     "max_rel_diff_r2": 4.15291970130826e-16,
+     "hour_codes_span": 32112,
+     "hour_codes_distinct": 32007
+    },
+    "1h/M3_bvc_normal/R2": {
+     "max_abs_diff_coef_over_se": 2.6228532383084807e-10,
+     "max_rel_diff_se": 5.74562619704011e-12,
+     "max_rel_diff_r2": 0.0,
+     "hour_codes_span": 32112,
+     "hour_codes_distinct": 32007
+    },
+    "1h/M3_bvc_normal/R3": {
+     "max_abs_diff_coef_over_se": 2.6140757473411466e-10,
+     "max_rel_diff_se": 5.753397758212486e-12,
+     "max_rel_diff_r2": 0.0,
+     "hour_codes_span": 32112,
+     "hour_codes_distinct": 32007
+    },
+    "6h/M4_bvc_t/R1": {
+     "max_abs_diff_coef_over_se": 3.8939926540556573e-10,
+     "max_rel_diff_se": 2.0499824060493665e-11,
+     "max_rel_diff_r2": 0.0,
+     "hour_codes_span": 32107,
+     "hour_codes_distinct": 31982
+    },
+    "6h/M4_bvc_t/R2": {
+     "max_abs_diff_coef_over_se": 3.779579325587357e-10,
+     "max_rel_diff_se": 1.9779067272907014e-11,
+     "max_rel_diff_r2": 0.0,
+     "hour_codes_span": 32107,
+     "hour_codes_distinct": 31982
+    },
+    "6h/M4_bvc_t/R3": {
+     "max_abs_diff_coef_over_se": 3.5240846763925495e-10,
+     "max_rel_diff_se": 1.9055423905456337e-11,
+     "max_rel_diff_r2": 0.0,
+     "hour_codes_span": 32107,
+     "hour_codes_distinct": 31982
+    },
+    "6h/M4_bvc_t/R4": {
+     "max_abs_diff_coef_over_se": 3.8069240429545296e-10,
+     "max_rel_diff_se": 2.0836443681560013e-11,
+     "max_rel_diff_r2": 4.1361331598530357e-16,
+     "hour_codes_span": 32107,
+     "hour_codes_distinct": 31982
+    },
+    "6h/M4_bvc_t/R5": {
+     "max_abs_diff_coef_over_se": 3.6698789602191906e-10,
+     "max_rel_diff_se": 2.0011770018868447e-11,
+     "max_rel_diff_r2": 0.0,
+     "hour_codes_span": 32107,
+     "hour_codes_distinct": 31982
+    },
+    "6h/M10_bvc1m/R1": {
+     "max_abs_diff_coef_over_se": 3.9273714578295466e-10,
+     "max_rel_diff_se": 2.063060833279451e-11,
+     "max_rel_diff_r2": 0.0,
+     "hour_codes_span": 32107,
+     "hour_codes_distinct": 31982
+    },
+    "6h/M10_bvc1m/R2": {
+     "max_abs_diff_coef_over_se": 3.805030597600231e-10,
+     "max_rel_diff_se": 1.990207998403548e-11,
+     "max_rel_diff_r2": 0.0,
+     "hour_codes_span": 32107,
+     "hour_codes_distinct": 31982
+    },
+    "6h/M10_bvc1m/R3": {
+     "max_abs_diff_coef_over_se": 3.556598627200331e-10,
+     "max_rel_diff_se": 1.9089618774614792e-11,
+     "max_rel_diff_r2": 2.0622990365930724e-16,
+     "hour_codes_span": 32107,
+     "hour_codes_distinct": 31982
+    },
+    "6h/M3_bvc_normal/R1": {
+     "max_abs_diff_coef_over_se": 3.8589703924017606e-10,
+     "max_rel_diff_se": 2.0533796885047195e-11,
+     "max_rel_diff_r2": 0.0,
+     "hour_codes_span": 32107,
+     "hour_codes_distinct": 31982
+    },
+    "6h/M3_bvc_normal/R2": {
+     "max_abs_diff_coef_over_se": 3.74049794585225e-10,
+     "max_rel_diff_se": 1.9787949057104015e-11,
+     "max_rel_diff_r2": 0.0,
+     "hour_codes_span": 32107,
+     "hour_codes_distinct": 31982
+    },
+    "6h/M3_bvc_normal/R3": {
+     "max_abs_diff_coef_over_se": 3.4837870330710897e-10,
+     "max_rel_diff_se": 1.9170887100017353e-11,
+     "max_rel_diff_r2": 0.0,
+     "hour_codes_span": 32107,
+     "hour_codes_distinct": 31982
+    }
+   },
+   "dk_check_worst": {
+    "max_abs_diff_coef_over_se": 3.9273714578295466e-10,
+    "max_rel_diff_se": 2.0836443681560013e-11,
+    "max_rel_diff_r2": 4.15291970130826e-16
+   },
+   "hour_codes_without_observation": {
+    "1h/M4_bvc_t/R1": 105,
+    "1h/M4_bvc_t/R2": 105,
+    "1h/M4_bvc_t/R3": 105,
+    "1h/M4_bvc_t/R4": 105,
+    "1h/M4_bvc_t/R5": 105,
+    "1h/M10_bvc1m/R1": 105,
+    "1h/M10_bvc1m/R2": 105,
+    "1h/M10_bvc1m/R3": 105,
+    "1h/M3_bvc_normal/R1": 105,
+    "1h/M3_bvc_normal/R2": 105,
+    "1h/M3_bvc_normal/R3": 105,
+    "6h/M4_bvc_t/R1": 125,
+    "6h/M4_bvc_t/R2": 125,
+    "6h/M4_bvc_t/R3": 125,
+    "6h/M4_bvc_t/R4": 125,
+    "6h/M4_bvc_t/R5": 125,
+    "6h/M10_bvc1m/R1": 125,
+    "6h/M10_bvc1m/R2": 125,
+    "6h/M10_bvc1m/R3": 125,
+    "6h/M3_bvc_normal/R1": 125,
+    "6h/M3_bvc_normal/R2": 125,
+    "6h/M3_bvc_normal/R3": 125
+   },
+   "passed": true
+  },
+  "F1": {
+   "coin_days": 60,
+   "coin_days_status_ok": 60,
+   "distinct_coins": 60,
+   "coins_equal_draw_order": true,
+   "candidates_equal_test_coins": true,
+   "tercile_table_coins": 260,
+   "coins_without_tercile": [],
+   "redraws": 0,
+   "days_not_main_sample": [],
+   "a17_coin_days_drawn": [],
+   "minute_files_missing": [],
+   "recomputed_max_abs_diff": {
+    "agg_minutes": 0.0,
+    "kline_minutes_with_volume": 0.0,
+    "volume_daily_rel_diff": 0.0,
+    "taker_buy_volume_daily_rel_diff": 0.0
+   },
+   "passed": true
+  },
+  "F2": {
+   "manifest_status": "complete",
+   "files_selected": 324,
+   "files_stored": 324,
+   "download_failures": 0,
+   "n_coins": 12,
+   "coins_per_tercile": {
+    "T1": 4,
+    "T2": 4,
+    "T3": 4
+   },
+   "windows_per_coin": [
+    3
+   ],
+   "days_per_window": [
+    9
+   ],
+   "warmup_days_per_window": [
+    2
+   ],
+   "windows_overlapping_within_coin": [],
+   "tick_check_equals_manifest": true,
+   "window_days_not_main_sample": [],
+   "binance_windows_not_full_grid": 0,
+   "binance_zero_volume_minutes": 683,
+   "binance_zero_volume_minutes_not_flat_at_previous_close": 0,
+   "bybit_windows_first_minute_without_trade": 0,
+   "bybit_windows_minutes_not_equal_manifest": 0,
+   "bybit_filled_minutes": 9798,
+   "bybit_nan_prices_after_fill": 0,
+   "evaluation_rows_finite": {
+    "bybit/5min": true,
+    "bybit/15min": true,
+    "bybit/1h": true,
+    "binance/5min": true,
+    "binance/15min": true,
+    "binance/1h": true
+   },
+   "venues_aligned": true,
+   "binance_vs_stored_pred2": {
+    "5min": {
+     "rows_compared": 72573,
+     "y_mismatches": 0,
+     "binance_rows_not_in_stored": 0,
+     "stored_rows_not_in_binance_rows": 0,
+     "max_abs_diff": {
+      "M0b_median": 0.0,
+      "M3_bvc_normal": 0.0,
+      "M4_bvc_t": 0.0,
+      "M5_bvc_cal": 0.0,
+      "M10_bvc1m": 0.0,
+      "M11_bvc1m_normal": 0.0,
+      "M12_bvc1m_cal": 0.0,
+      "M6_gbm": 0.0,
+      "M15_gbm_bvc1m": 0.0
+     },
+     "share_exactly_equal": {
+      "M0b_median": 1.0,
+      "M3_bvc_normal": 1.0,
+      "M4_bvc_t": 1.0,
+      "M5_bvc_cal": 1.0,
+      "M10_bvc1m": 1.0,
+      "M11_bvc1m_normal": 1.0,
+      "M12_bvc1m_cal": 1.0,
+      "M6_gbm": 1.0,
+      "M15_gbm_bvc1m": 1.0
+     }
+    },
+    "15min": {
+     "rows_compared": 24192,
+     "y_mismatches": 0,
+     "binance_rows_not_in_stored": 0,
+     "stored_rows_not_in_binance_rows": 0,
+     "max_abs_diff": {
+      "M0b_median": 0.0,
+      "M3_bvc_normal": 0.0,
+      "M4_bvc_t": 0.0,
+      "M5_bvc_cal": 0.0,
+      "M10_bvc1m": 0.0,
+      "M11_bvc1m_normal": 0.0,
+      "M12_bvc1m_cal": 0.0,
+      "M6_gbm": 0.0,
+      "M15_gbm_bvc1m": 0.0
+     },
+     "share_exactly_equal": {
+      "M0b_median": 1.0,
+      "M3_bvc_normal": 1.0,
+      "M4_bvc_t": 1.0,
+      "M5_bvc_cal": 1.0,
+      "M10_bvc1m": 1.0,
+      "M11_bvc1m_normal": 1.0,
+      "M12_bvc1m_cal": 1.0,
+      "M6_gbm": 1.0,
+      "M15_gbm_bvc1m": 1.0
+     }
+    },
+    "1h": {
+     "rows_compared": 6048,
+     "y_mismatches": 0,
+     "binance_rows_not_in_stored": 0,
+     "stored_rows_not_in_binance_rows": 0,
+     "max_abs_diff": {
+      "M0b_median": 0.0,
+      "M3_bvc_normal": 0.0,
+      "M4_bvc_t": 0.0,
+      "M5_bvc_cal": 0.0,
+      "M10_bvc1m": 0.0,
+      "M11_bvc1m_normal": 0.0,
+      "M12_bvc1m_cal": 0.0,
+      "M6_gbm": 0.0,
+      "M15_gbm_bvc1m": 0.0
+     },
+     "share_exactly_equal": {
+      "M0b_median": 1.0,
+      "M3_bvc_normal": 1.0,
+      "M4_bvc_t": 1.0,
+      "M5_bvc_cal": 1.0,
+      "M10_bvc1m": 1.0,
+      "M11_bvc1m_normal": 1.0,
+      "M12_bvc1m_cal": 1.0,
+      "M6_gbm": 1.0,
+      "M15_gbm_bvc1m": 1.0
+     }
+    }
+   },
+   "passed": true
+  }
+ },
+ "runtime_seconds": {
+  "F3": 39.37553906440735,
+  "F1": 2.150815963745117,
+  "F2": 4.472588777542114
+ },
+ "generated_utc": "2026-12-05T09:53:36Z",
+ "F3": {
+  "n_coins": 154,
+  "median_windows_per_coin": 3785.5,
+  "coin_hours_on_main_days": 615216,
+  "horizons": {
+   "1h": {
+    "role": "primary",
+    "attrition": {
+     "coin_hours_on_main_days": 615216,
+     "dependent_window_complete": 615045,
+     "dependent_zero_rv_dropped": 0,
+     "dependent_defined": 615045,
+     "vpin_exists": 611884,
+     "vpin_fresh_within_24h": 611403,
+     "vpin_stale_dropped": 481,
+     "vpin_all_series_defined": 611403,
+     "controls_complete": 612707,
+     "controls_zero_rv_dropped": 0,
+     "controls_defined": 612707,
+     "estimation_sample": 609234
+    },
+    "sample": {
+     "n_obs": 609234,
+     "n_coins": 154,
+     "n_hours": 32007,
+     "first_hour": "2023-01-02 00:00:00",
+     "last_hour": "2026-08-31 23:00:00",
+     "min_rows_per_coin": 681,
+     "median_rows_per_coin": 1801.0,
+     "min_within_coin_sd_of_standardized": 0.004188553813682722,
+     "all_transformed_finite": true
+    },
+    "regressions": {
+     "M4_bvc_t": {
+      "R1": {
+       "regressors": [
+        "vpin_M4"
+       ],
+       "controls": [
+        "lrv_cur",
+        "lrv_24h",
+        "lvol_ratio"
+       ],
+       "n_hour_dummies": 23,
+       "params": {
+        "vpin_M4": {
+         "coef": -0.010948682034738094,
+         "se_dk": 0.00446418231492249,
+         "t": -2.4525615806818126,
+         "p_two_sided": 0.014184309855859103
+        },
+        "lrv_cur": {
+         "coef": 0.3037192276865406,
+         "se_dk": 0.01762115934183064,
+         "t": 17.236052509073307,
+         "p_two_sided": 1.424370922273094e-66
+        },
+        "lrv_24h": {
+         "coef": 0.5570355892876572,
+         "se_dk": 0.02961435436604605,
+         "t": 18.809648267271328,
+         "p_two_sided": 6.295407169734716e-79
+        },
+        "lvol_ratio": {
+         "coef": 0.14162789491832586,
+         "se_dk": 0.010423919968394806,
+         "t": 13.586817180843662,
+         "p_two_sided": 4.7948211337265125e-42
+        }
+       },
+       "n_obs": 609234,
+       "n_coins": 154,
+       "n_hours": 32007,
+       "r2_within": 0.5349432205789193
+      },
+      "R2": {
+       "regressors": [
+        "vpin_M4",
+        "C"
+       ],
+       "controls": [
+        "lrv_cur",
+        "lrv_24h",
+        "lvol_ratio"
+       ],
+       "n_hour_dummies": 23,
+       "params": {
+        "vpin_M4": {
+         "coef": -0.017572753023289957,
+         "se_dk": 0.007569430176523456,
+         "t": -2.3215423900456535,
+         "p_two_sided": 0.02025758903750664
+        },
+        "C": {
+         "coef": 0.009579934126540995,
+         "se_dk": 0.005069226650095576,
+         "t": 1.8898216212842591,
+         "p_two_sided": 0.05878182086116449
+        },
+        "lrv_cur": {
+         "coef": 0.30367724755928427,
+         "se_dk": 0.017741556124553505,
+         "t": 17.11671994425612,
+         "p_two_sided": 1.1137676805659662e-65
+        },
+        "lrv_24h": {
+         "coef": 0.5501960998877341,
+         "se_dk": 0.028041745532598472,
+         "t": 19.62060811257745,
+         "p_two_sided": 1.0311232995203034e-85
+        },
+        "lvol_ratio": {
+         "coef": 0.14269908674251444,
+         "se_dk": 0.01078958656961249,
+         "t": 13.22563064134528,
+         "p_two_sided": 6.241155128679754e-40
+        }
+       },
+       "n_obs": 609234,
+       "n_coins": 154,
+       "n_hours": 32007,
+       "r2_within": 0.535010853511587
+      },
+      "R3": {
+       "regressors": [
+        "vpin_M4",
+        "C",
+        "vpin_y"
+       ],
+       "controls": [
+        "lrv_cur",
+        "lrv_24h",
+        "lvol_ratio"
+       ],
+       "n_hour_dummies": 23,
+       "params": {
+        "vpin_M4": {
+         "coef": -0.01514045624979534,
+         "se_dk": 0.007584762434888908,
+         "t": -1.9961674976333124,
+         "p_two_sided": 0.04591569399810802
+        },
+        "C": {
+         "coef": 0.015243173481346637,
+         "se_dk": 0.004733666236511658,
+         "t": 3.220162284314254,
+         "p_two_sided": 0.0012811804735546784
+        },
+        "vpin_y": {
+         "coef": -0.014780878164726508,
+         "se_dk": 0.002006851236762818,
+         "t": -7.36520868809839,
+         "p_two_sided": 1.7686995848274655e-13
+        },
+        "lrv_cur": {
+         "coef": 0.3031534320510483,
+         "se_dk": 0.017254728754576728,
+         "t": 17.569295719623433,
+         "p_two_sided": 4.2339587637396947e-69
+        },
+        "lrv_24h": {
+         "coef": 0.5372376497357959,
+         "se_dk": 0.028749610981420374,
+         "t": 18.6867797996637,
+         "p_two_sided": 6.342775471030265e-78
+        },
+        "lvol_ratio": {
+         "coef": 0.14165316048727516,
+         "se_dk": 0.010639759992455821,
+         "t": 13.313567278558454,
+         "p_two_sided": 1.930400787485351e-40
+        }
+       },
+       "n_obs": 609234,
+       "n_coins": 154,
+       "n_hours": 32007,
+       "r2_within": 0.535592417905743
+      },
+      "R4": {
+       "regressors": [
+        "vpin_y"
+       ],
+       "controls": [
+        "lrv_cur",
+        "lrv_24h",
+        "lvol_ratio"
+       ],
+       "n_hour_dummies": 23,
+       "params": {
+        "vpin_y": {
+         "coef": -0.01500231631198298,
+         "se_dk": 0.001248138104362475,
+         "t": -12.019756675601114,
+         "p_two_sided": 2.797941586596393e-33
+        },
+        "lrv_cur": {
+         "coef": 0.3030368413222289,
+         "se_dk": 0.016989757114205258,
+         "t": 17.83644341029794,
+         "p_two_sided": 3.6841166492104435e-71
+        },
+        "lrv_24h": {
+         "coef": 0.5433249612251313,
+         "se_dk": 0.024886228027450736,
+         "t": 21.832354852081927,
+         "p_two_sided": 1.1437405836005977e-105
+        },
+        "lvol_ratio": {
+         "coef": 0.1391952595937767,
+         "se_dk": 0.009515645668746003,
+         "t": 14.62804148445349,
+         "p_two_sided": 1.8606650517312455e-48
+        }
+       },
+       "n_obs": 609234,
+       "n_coins": 154,
+       "n_hours": 32007,
+       "r2_within": 0.535367559136026
+      },
+      "R5": {
+       "regressors": [
+        "vpin_y",
+        "C"
+       ],
+       "controls": [
+        "lrv_cur",
+        "lrv_24h",
+        "lvol_ratio"
+       ],
+       "n_hour_dummies": 23,
+       "params": {
+        "vpin_y": {
+         "coef": -0.015670199330736833,
+         "se_dk": 0.001777664310182738,
+         "t": -8.815049748692985,
+         "p_two_sided": 1.1963192824873287e-18
+        },
+        "C": {
+         "coef": 0.0020859293374031803,
+         "se_dk": 0.003312334673424853,
+         "t": 0.6297459475151383,
+         "p_two_sided": 0.5288608154235006
+        },
+        "lrv_cur": {
+         "coef": 0.30296003801351873,
+         "se_dk": 0.016832334235299094,
+         "t": 17.998694285560298,
+         "p_two_sided": 1.994662242776434e-72
+        },
+        "lrv_24h": {
+         "coef": 0.540237306164786,
+         "se_dk": 0.028901049435919594,
+         "t": 18.692653613240548,
+         "p_two_sided": 5.68154967768545e-78
+        },
+        "lvol_ratio": {
+         "coef": 0.13916584081528993,
+         "se_dk": 0.009520375526902762,
+         "t": 14.617683979170135,
+         "p_two_sided": 2.1664549981333914e-48
+        }
+       },
+       "n_obs": 609234,
+       "n_coins": 154,
+       "n_hours": 32007,
+       "r2_within": 0.5353746075121993
+      }
+     },
+     "M10_bvc1m": {
+      "R1": {
+       "regressors": [
+        "vpin_M10"
+       ],
+       "controls": [
+        "lrv_cur",
+        "lrv_24h",
+        "lvol_ratio"
+       ],
+       "n_hour_dummies": 23,
+       "params": {
+        "vpin_M10": {
+         "coef": -0.018989264321083534,
+         "se_dk": 0.0037721252223397728,
+         "t": -5.034102316811444,
+         "p_two_sided": 4.800932132224694e-07
+        },
+        "lrv_cur": {
+         "coef": 0.3021593799633055,
+         "se_dk": 0.018140365080814937,
+         "t": 16.65674194632754,
+         "p_two_sided": 2.703563848267319e-62
+        },
+        "lrv_24h": {
+         "coef": 0.5619170925204613,
+         "se_dk": 0.02864371957947565,
+         "t": 19.617462423528856,
+         "p_two_sided": 1.0969391283374011e-85
+        },
+        "lvol_ratio": {
+         "coef": 0.1437379628512957,
+         "se_dk": 0.01051081216131628,
+         "t": 13.675247987049485,
+         "p_two_sided": 1.427198945075397e-42
+        }
+       },
+       "n_obs": 609234,
+       "n_coins": 154,
+       "n_hours": 32007,
+       "r2_within": 0.5356669463632115
+      },
+      "R2": {
+       "regressors": [
+        "vpin_M10",
+        "C"
+       ],
+       "controls": [
+        "lrv_cur",
+        "lrv_24h",
+        "lvol_ratio"
+       ],
+       "n_hour_dummies": 23,
+       "params": {
+        "vpin_M10": {
+         "coef": -0.029902459516122675,
+         "se_dk": 0.004937197053087939,
+         "t": -6.056565941077917,
+         "p_two_sided": 1.3905815190844169e-09
+        },
+        "C": {
+         "coef": 0.018937350930382457,
+         "se_dk": 0.003276994897084092,
+         "t": 5.778877149681597,
+         "p_two_sided": 7.520080965917262e-09
+        },
+        "lrv_cur": {
+         "coef": 0.300914362628591,
+         "se_dk": 0.01814697995630457,
+         "t": 16.582062875098302,
+         "p_two_sided": 9.39477716045493e-62
+        },
+        "lrv_24h": {
+         "coef": 0.5441642271021804,
+         "se_dk": 0.028686885307804267,
+         "t": 18.9690941091517,
+         "p_two_sided": 3.0715408131519352e-80
+        },
+        "lvol_ratio": {
+         "coef": 0.14596856453397883,
+         "se_dk": 0.010548384460549787,
+         "t": 13.838001930996255,
+         "p_two_sided": 1.503272866451825e-43
+        }
+       },
+       "n_obs": 609234,
+       "n_coins": 154,
+       "n_hours": 32007,
+       "r2_within": 0.5360273104915836
+      },
+      "R3": {
+       "regressors": [
+        "vpin_M10",
+        "C",
+        "vpin_y"
+       ],
+       "controls": [
+        "lrv_cur",
+        "lrv_24h",
+        "lvol_ratio"
+       ],
+       "n_hour_dummies": 23,
+       "params": {
+        "vpin_M10": {
+         "coef": -0.02566734538902009,
+         "se_dk": 0.005722803799370546,
+         "t": -4.485099662484193,
+         "p_two_sided": 7.287986172267986e-06
+        },
+        "C": {
+         "coef": 0.020288396289629366,
+         "se_dk": 0.003211747364483905,
+         "t": 6.316934050910167,
+         "p_two_sided": 2.668033688371743e-10
+        },
+        "vpin_y": {
+         "coef": -0.009254663744772969,
+         "se_dk": 0.002624021332793153,
+         "t": -3.52690110751569,
+         "p_two_sided": 0.0004204537730259708
+        },
+        "lrv_cur": {
+         "coef": 0.3009672709601592,
+         "se_dk": 0.01782937565197209,
+         "t": 16.88041560372135,
+         "p_two_sided": 6.270185093252059e-64
+        },
+        "lrv_24h": {
+         "coef": 0.537148395072035,
+         "se_dk": 0.029838271696549325,
+         "t": 18.001994235281195,
+         "p_two_sided": 1.879286701254677e-72
+        },
+        "lvol_ratio": {
+         "coef": 0.1446944455545191,
+         "se_dk": 0.010651838512713957,
+         "t": 13.583987907985355,
+         "p_two_sided": 4.9837333358065974e-42
+        }
+       },
+       "n_obs": 609234,
+       "n_coins": 154,
+       "n_hours": 32007,
+       "r2_within": 0.5362311946223349
+      }
+     },
+     "M3_bvc_normal": {
+      "R1": {
+       "regressors": [
+        "vpin_M3"
+       ],
+       "controls": [
+        "lrv_cur",
+        "lrv_24h",
+        "lvol_ratio"
+       ],
+       "n_hour_dummies": 23,
+       "params": {
+        "vpin_M3": {
+         "coef": -0.003607662067034909,
+         "se_dk": 0.004528470900651577,
+         "t": -0.7966623052641946,
+         "p_two_sided": 0.42564718158877024
+        },
+        "lrv_cur": {
+         "coef": 0.3037798117528115,
+         "se_dk": 0.0168908208407368,
+         "t": 17.984905210773654,
+         "p_two_sided": 2.558258494976816e-72
+        },
+        "lrv_24h": {
+         "coef": 0.549244838937243,
+         "se_dk": 0.029131782648384813,
+         "t": 18.853801209714003,
+         "p_two_sided": 2.73467533982921e-79
+        },
+        "lvol_ratio": {
+         "coef": 0.1402064941496936,
+         "se_dk": 0.010053824407826512,
+         "t": 13.945588112773116,
+         "p_two_sided": 3.3467783228289577e-44
+        }
+       },
+       "n_obs": 609234,
+       "n_coins": 154,
+       "n_hours": 32007,
+       "r2_within": 0.5346710769656406
+      },
+      "R2": {
+       "regressors": [
+        "vpin_M3",
+        "C"
+       ],
+       "controls": [
+        "lrv_cur",
+        "lrv_24h",
+        "lvol_ratio"
+       ],
+       "n_hour_dummies": 23,
+       "params": {
+        "vpin_M3": {
+         "coef": 0.002586855077045421,
+         "se_dk": 0.00807414464889288,
+         "t": 0.32038750722655535,
+         "p_two_sided": 0.7486745946371158
+        },
+        "C": {
+         "coef": -0.008617498062405849,
+         "se_dk": 0.005543528785054957,
+         "t": -1.5545148941299163,
+         "p_two_sided": 0.12006164672971188
+        },
+        "lrv_cur": {
+         "coef": 0.3032121864059284,
+         "se_dk": 0.016510029160363426,
+         "t": 18.36533318389693,
+         "p_two_sided": 2.4891745166525182e-75
+        },
+        "lrv_24h": {
+         "coef": 0.5554877263542736,
+         "se_dk": 0.026067900253779194,
+         "t": 21.309262385785818,
+         "p_two_sided": 9.315123452206778e-101
+        },
+        "lvol_ratio": {
+         "coef": 0.1396077858896582,
+         "se_dk": 0.010219225525247738,
+         "t": 13.661288279110932,
+         "p_two_sided": 1.7289762065656303e-42
+        }
+       },
+       "n_obs": 609234,
+       "n_coins": 154,
+       "n_hours": 32007,
+       "r2_within": 0.5347202420721331
+      },
+      "R3": {
+       "regressors": [
+        "vpin_M3",
+        "C",
+        "vpin_y"
+       ],
+       "controls": [
+        "lrv_cur",
+        "lrv_24h",
+        "lvol_ratio"
+       ],
+       "n_hour_dummies": 23,
+       "params": {
+        "vpin_M3": {
+         "coef": 0.00521162488600404,
+         "se_dk": 0.008061560939130833,
+         "t": 0.6464783836969838,
+         "p_two_sided": 0.5179695918751177
+        },
+        "C": {
+         "coef": -0.0025615237064832578,
+         "se_dk": 0.0050639381034689335,
+         "t": -0.5058362985772961,
+         "p_two_sided": 0.612971574262841
+        },
+        "vpin_y": {
+         "coef": -0.015940516714343985,
+         "se_dk": 0.0020072078918095303,
+         "t": -7.941637126572551,
+         "p_two_sided": 1.9952995486010486e-15
+        },
+        "lrv_cur": {
+         "coef": 0.3023962142809543,
+         "se_dk": 0.0159675698092747,
+         "t": 18.938148878817405,
+         "p_two_sided": 5.530771006726061e-80
+        },
+        "lrv_24h": {
+         "coef": 0.5417264287899253,
+         "se_dk": 0.02669545627487243,
+         "t": 20.292832728236036,
+         "p_two_sided": 1.4877136607472028e-91
+        },
+        "lvol_ratio": {
+         "coef": 0.13865029622622133,
+         "se_dk": 0.010025909050976289,
+         "t": 13.829199479195358,
+         "p_two_sided": 1.699007186284399e-43
+        }
+       },
+       "n_obs": 609234,
+       "n_coins": 154,
+       "n_hours": 32007,
+       "r2_within": 0.5353974082426939
+      }
+     }
+    },
+    "judgement": {
+     "M4_bvc_t": {
+      "vpin_variable": "vpin_M4",
+      "coef_R1": -0.010948682034738094,
+      "t_R1": -2.4525615806818126,
+      "p_R1": 0.014184309855859103,
+      "coef_R3": -0.01514045624979534,
+      "t_R3": -1.9961674976333124,
+      "p_R3": 0.04591569399810802,
+      "same_sign_R3_as_R1": true,
+      "p_R3_below_0.05": true,
+      "persists_after_C_and_true_vpin": true,
+      "proportional_change_R1_to_R3": 0.3828565120219531,
+      "R1_positive_as_expected": false
+     },
+     "M10_bvc1m": {
+      "vpin_variable": "vpin_M10",
+      "coef_R1": -0.018989264321083534,
+      "t_R1": -5.034102316811444,
+      "p_R1": 4.800932132224694e-07,
+      "coef_R3": -0.02566734538902009,
+      "t_R3": -4.485099662484193,
+      "p_R3": 7.287986172267986e-06,
+      "same_sign_R3_as_R1": true,
+      "p_R3_below_0.05": true,
+      "persists_after_C_and_true_vpin": true,
+      "proportional_change_R1_to_R3": 0.3516766608236619,
+      "R1_positive_as_expected": false
+     },
+     "M3_bvc_normal": {
+      "vpin_variable": "vpin_M3",
+      "coef_R1": -0.003607662067034909,
+      "t_R1": -0.7966623052641946,
+      "p_R1": 0.42564718158877024,
+      "coef_R3": 0.00521162488600404,
+      "t_R3": 0.6464783836969838,
+      "p_R3": 0.5179695918751177,
+      "same_sign_R3_as_R1": false,
+      "p_R3_below_0.05": false,
+      "persists_after_C_and_true_vpin": false,
+      "proportional_change_R1_to_R3": -2.4445989644167,
+      "R1_positive_as_expected": false
+     }
+    },
+    "correlations_within": {
+     "vpin_y": {
+      "vpin_y": 0.9999999999999999,
+      "vpin_M4": 0.2980114757522576,
+      "vpin_M10": 0.44617437501308127,
+      "vpin_M3": 0.29735612976032205,
+      "C": 0.27101188061697684,
+      "lrv_cur": -0.0665954746651989,
+      "lrv_24h": -0.07325800018603282,
+      "lvol_ratio": -0.020136322694895882
+     },
+     "vpin_M4": {
+      "vpin_y": 0.29801147575225767,
+      "vpin_M4": 1.0,
+      "vpin_M10": 0.8913246804924452,
+      "vpin_M3": 0.990304407647297,
+      "C": 0.8306621807330491,
+      "lrv_cur": 0.36167576635680754,
+      "lrv_24h": 0.456539554371753,
+      "lvol_ratio": 0.053779531862827835
+     },
+     "vpin_M10": {
+      "vpin_y": 0.44617437501308127,
+      "vpin_M4": 0.8913246804924452,
+      "vpin_M10": 1.0,
+      "vpin_M3": 0.8707407593739855,
+      "C": 0.7214311644276475,
+      "lrv_cur": 0.2685626138426461,
+      "lrv_24h": 0.340208177619928,
+      "lvol_ratio": 0.05446908799130406
+     },
+     "vpin_M3": {
+      "vpin_y": 0.29735612976032205,
+      "vpin_M4": 0.990304407647297,
+      "vpin_M10": 0.8707407593739855,
+      "vpin_M3": 1.0,
+      "C": 0.8514030177591378,
+      "lrv_cur": 0.37983336704593174,
+      "lrv_24h": 0.47091703959089276,
+      "lvol_ratio": 0.0494901454836206
+     },
+     "C": {
+      "vpin_y": 0.27101188061697684,
+      "vpin_M4": 0.8306621807330491,
+      "vpin_M10": 0.7214311644276474,
+      "vpin_M3": 0.8514030177591378,
+      "C": 1.0,
+      "lrv_cur": 0.42728733786984463,
+      "lrv_24h": 0.6315449341167445,
+      "lvol_ratio": -0.03833793291574993
+     },
+     "lrv_cur": {
+      "vpin_y": -0.0665954746651989,
+      "vpin_M4": 0.36167576635680754,
+      "vpin_M10": 0.2685626138426461,
+      "vpin_M3": 0.37983336704593174,
+      "C": 0.42728733786984463,
+      "lrv_cur": 1.0,
+      "lrv_24h": 0.659526970799349,
+      "lvol_ratio": 0.5479872843098303
+     },
+     "lrv_24h": {
+      "vpin_y": -0.07325800018603283,
+      "vpin_M4": 0.45653955437175303,
+      "vpin_M10": 0.34020817761992794,
+      "vpin_M3": 0.47091703959089276,
+      "C": 0.6315449341167446,
+      "lrv_cur": 0.659526970799349,
+      "lrv_24h": 1.0,
+      "lvol_ratio": -0.07264605611961043
+     },
+     "lvol_ratio": {
+      "vpin_y": -0.020136322694895882,
+      "vpin_M4": 0.05377953186282784,
+      "vpin_M10": 0.05446908799130406,
+      "vpin_M3": 0.049490145483620594,
+      "C": -0.038337932915749925,
+      "lrv_cur": 0.5479872843098303,
+      "lrv_24h": -0.07264605611961043,
+      "lvol_ratio": 1.0
+     }
+    }
+   },
+   "6h": {
+    "role": "secondary",
+    "attrition": {
+     "coin_hours_on_main_days": 615216,
+     "dependent_window_complete": 611486,
+     "dependent_zero_rv_dropped": 0,
+     "dependent_defined": 611486,
+     "vpin_exists": 611884,
+     "vpin_fresh_within_24h": 611403,
+     "vpin_stale_dropped": 481,
+     "vpin_all_series_defined": 611403,
+     "controls_complete": 612707,
+     "controls_zero_rv_dropped": 0,
+     "controls_defined": 612707,
+     "estimation_sample": 605769
+    },
+    "sample": {
+     "n_obs": 605769,
+     "n_coins": 154,
+     "n_hours": 31982,
+     "first_hour": "2023-01-02 00:00:00",
+     "last_hour": "2026-08-31 18:00:00",
+     "min_rows_per_coin": 666,
+     "median_rows_per_coin": 1783.5,
+     "min_within_coin_sd_of_standardized": 0.00419926982343522,
+     "all_transformed_finite": true
+    },
+    "regressions": {
+     "M4_bvc_t": {
+      "R1": {
+       "regressors": [
+        "vpin_M4"
+       ],
+       "controls": [
+        "lrv_cur",
+        "lrv_24h",
+        "lvol_ratio"
+       ],
+       "n_hour_dummies": 23,
+       "params": {
+        "vpin_M4": {
+         "coef": -0.016658307899358713,
+         "se_dk": 0.005577141092243986,
+         "t": -2.9868901689657945,
+         "p_two_sided": 0.0028183095309519345
+        },
+        "lrv_cur": {
+         "coef": 0.23719590732678095,
+         "se_dk": 0.01930145199573012,
+         "t": 12.289018845797383,
+         "p_two_sided": 1.0375769929198285e-34
+        },
+        "lrv_24h": {
+         "coef": 0.56219172738394,
+         "se_dk": 0.03334558339030319,
+         "t": 16.859555905908184,
+         "p_two_sided": 8.925716787514957e-64
+        },
+        "lvol_ratio": {
+         "coef": 0.060526171284212234,
+         "se_dk": 0.011467482118210756,
+         "t": 5.278069820409363,
+         "p_two_sided": 1.3055172485362855e-07
+        }
+       },
+       "n_obs": 605769,
+       "n_coins": 154,
+       "n_hours": 31982,
+       "r2_within": 0.5364765340107406
+      },
+      "R2": {
+       "regressors": [
+        "vpin_M4",
+        "C"
+       ],
+       "controls": [
+        "lrv_cur",
+        "lrv_24h",
+        "lvol_ratio"
+       ],
+       "n_hour_dummies": 23,
+       "params": {
+        "vpin_M4": {
+         "coef": -0.025493239506306473,
+         "se_dk": 0.009162209759777704,
+         "t": -2.7824335149171477,
+         "p_two_sided": 0.005395291839794715
+        },
+        "C": {
+         "coef": 0.012781860628248699,
+         "se_dk": 0.006323656724890273,
+         "t": 2.0212767998519854,
+         "p_two_sided": 0.043251119399246134
+        },
+        "lrv_cur": {
+         "coef": 0.23713885275604132,
+         "se_dk": 0.019468944108961106,
+         "t": 12.18036537723131,
+         "p_two_sided": 3.955060347330434e-34
+        },
+        "lrv_24h": {
+         "coef": 0.553054812881245,
+         "se_dk": 0.03153951642803061,
+         "t": 17.53529779517228,
+         "p_two_sided": 7.704493024284333e-69
+        },
+        "lvol_ratio": {
+         "coef": 0.061957325644853074,
+         "se_dk": 0.011927629749723643,
+         "t": 5.194437364748733,
+         "p_two_sided": 2.0533989025068264e-07
+        }
+       },
+       "n_obs": 605769,
+       "n_coins": 154,
+       "n_hours": 31982,
+       "r2_within": 0.536637591910194
+      },
+      "R3": {
+       "regressors": [
+        "vpin_M4",
+        "C",
+        "vpin_y"
+       ],
+       "controls": [
+        "lrv_cur",
+        "lrv_24h",
+        "lvol_ratio"
+       ],
+       "n_hour_dummies": 23,
+       "params": {
+        "vpin_M4": {
+         "coef": -0.02291368303028297,
+         "se_dk": 0.00920710412914144,
+         "t": -2.488695979635854,
+         "p_two_sided": 0.012821255138470837
+        },
+        "C": {
+         "coef": 0.018790379526725833,
+         "se_dk": 0.0059995065046481635,
+         "t": 3.1319875246685442,
+         "p_two_sided": 0.0017362725281712687
+        },
+        "vpin_y": {
+         "coef": -0.015664215410944562,
+         "se_dk": 0.0025820613731788356,
+         "t": -6.0665542553157765,
+         "p_two_sided": 1.3068359318282812e-09
+        },
+        "lrv_cur": {
+         "coef": 0.23659510792168467,
+         "se_dk": 0.01895096420790449,
+         "t": 12.48459473228282,
+         "p_two_sided": 9.060349576512423e-36
+        },
+        "lrv_24h": {
+         "coef": 0.5393060065914674,
+         "se_dk": 0.03239885292865572,
+         "t": 16.645836436834742,
+         "p_two_sided": 3.2440155587901495e-62
+        },
+        "lvol_ratio": {
+         "coef": 0.06083826804747524,
+         "se_dk": 0.01177668942583658,
+         "t": 5.165990699729561,
+         "p_two_sided": 2.39168683457978e-07
+        }
+       },
+       "n_obs": 605769,
+       "n_coins": 154,
+       "n_hours": 31982,
+       "r2_within": 0.5375114318605416
+      },
+      "R4": {
+       "regressors": [
+        "vpin_y"
+       ],
+       "controls": [
+        "lrv_cur",
+        "lrv_24h",
+        "lvol_ratio"
+       ],
+       "n_hour_dummies": 23,
+       "params": {
+        "vpin_y": {
+         "coef": -0.017371228474050635,
+         "se_dk": 0.0018261647882142583,
+         "t": -9.512410153870803,
+         "p_two_sided": 1.8629538134818275e-21
+        },
+        "lrv_cur": {
+         "coef": 0.23627426687874062,
+         "se_dk": 0.018349430410770366,
+         "t": 12.876381532805361,
+         "p_two_sided": 6.113526498517333e-38
+        },
+        "lrv_24h": {
+         "coef": 0.5421812394841806,
+         "se_dk": 0.027328901360058482,
+         "t": 19.839115826170204,
+         "p_two_sided": 1.3684422482242256e-87
+        },
+        "lvol_ratio": {
+         "coef": 0.057040805754696194,
+         "se_dk": 0.010290886019681023,
+         "t": 5.542846907992888,
+         "p_two_sided": 2.975930341312319e-08
+        }
+       },
+       "n_obs": 605769,
+       "n_coins": 154,
+       "n_hours": 31982,
+       "r2_within": 0.536841045351937
+      },
+      "R5": {
+       "regressors": [
+        "vpin_y",
+        "C"
+       ],
+       "controls": [
+        "lrv_cur",
+        "lrv_24h",
+        "lvol_ratio"
+       ],
+       "n_hour_dummies": 23,
+       "params": {
+        "vpin_y": {
+         "coef": -0.017011561824492455,
+         "se_dk": 0.0023334285434988213,
+         "t": -7.290371874419924,
+         "p_two_sided": 3.0910064057034457e-13
+        },
+        "C": {
+         "coef": -0.0011230066741248488,
+         "se_dk": 0.004408586599175527,
+         "t": -0.254731680746584,
+         "p_two_sided": 0.7989303455148349
+        },
+        "lrv_cur": {
+         "coef": 0.23631470972146046,
+         "se_dk": 0.01827308369987464,
+         "t": 12.932393546858304,
+         "p_two_sided": 2.9547472790566167e-38
+        },
+        "lrv_24h": {
+         "coef": 0.5438453441447935,
+         "se_dk": 0.032297775753195944,
+         "t": 16.83847668955899,
+         "p_two_sided": 1.2747601030177138e-63
+        },
+        "lvol_ratio": {
+         "coef": 0.05705753521072739,
+         "se_dk": 0.01034998655137263,
+         "t": 5.5128124976317325,
+         "p_two_sided": 3.5314439719114626e-08
+        }
+       },
+       "n_obs": 605769,
+       "n_coins": 154,
+       "n_hours": 31982,
+       "r2_within": 0.5368437764384482
+      }
+     },
+     "M10_bvc1m": {
+      "R1": {
+       "regressors": [
+        "vpin_M10"
+       ],
+       "controls": [
+        "lrv_cur",
+        "lrv_24h",
+        "lvol_ratio"
+       ],
+       "n_hour_dummies": 23,
+       "params": {
+        "vpin_M10": {
+         "coef": -0.023244402453503656,
+         "se_dk": 0.0046514484840515565,
+         "t": -4.9972395767043,
+         "p_two_sided": 5.815679886366284e-07
+        },
+        "lrv_cur": {
+         "coef": 0.23515129524939365,
+         "se_dk": 0.01976112097073804,
+         "t": 11.899694131603265,
+         "p_two_sided": 1.1878170906451166e-32
+        },
+        "lrv_24h": {
+         "coef": 0.5648086753768555,
+         "se_dk": 0.03187845553576764,
+         "t": 17.717567111842666,
+         "p_two_sided": 3.0690120808911654e-70
+        },
+        "lvol_ratio": {
+         "coef": 0.06259240077027348,
+         "se_dk": 0.011478494288446455,
+         "t": 5.4530149336115565,
+         "p_two_sided": 4.952290849135235e-08
+        }
+       },
+       "n_obs": 605769,
+       "n_coins": 154,
+       "n_hours": 31982,
+       "r2_within": 0.5375947042214543
+      },
+      "R2": {
+       "regressors": [
+        "vpin_M10",
+        "C"
+       ],
+       "controls": [
+        "lrv_cur",
+        "lrv_24h",
+        "lvol_ratio"
+       ],
+       "n_hour_dummies": 23,
+       "params": {
+        "vpin_M10": {
+         "coef": -0.03377684205681357,
+         "se_dk": 0.0058863346372085455,
+         "t": -5.73817904325457,
+         "p_two_sided": 9.56999163556417e-09
+        },
+        "C": {
+         "coef": 0.018279668133422185,
+         "se_dk": 0.004299387319220816,
+         "t": 4.25169141000654,
+         "p_two_sided": 2.1216206876007737e-05
+        },
+        "lrv_cur": {
+         "coef": 0.23395045192462402,
+         "se_dk": 0.01978205601451097,
+         "t": 11.826397203253874,
+         "p_two_sided": 2.8511882107929577e-32
+        },
+        "lrv_24h": {
+         "coef": 0.5476554314135244,
+         "se_dk": 0.031990012393036185,
+         "t": 17.11957546889672,
+         "p_two_sided": 1.060458740727098e-65
+        },
+        "lvol_ratio": {
+         "coef": 0.06474621008753834,
+         "se_dk": 0.011526300866243693,
+         "t": 5.617258376202571,
+         "p_two_sided": 1.9401119955924705e-08
+        }
+       },
+       "n_obs": 605769,
+       "n_coins": 154,
+       "n_hours": 31982,
+       "r2_within": 0.5380435972010769
+      },
+      "R3": {
+       "regressors": [
+        "vpin_M10",
+        "C",
+        "vpin_y"
+       ],
+       "controls": [
+        "lrv_cur",
+        "lrv_24h",
+        "lvol_ratio"
+       ],
+       "n_hour_dummies": 23,
+       "params": {
+        "vpin_M10": {
+         "coef": -0.02934964659182112,
+         "se_dk": 0.006780295438858168,
+         "t": -4.328667807543757,
+         "p_two_sided": 1.5001400766312298e-05
+        },
+        "C": {
+         "coef": 0.01970145310545985,
+         "se_dk": 0.004261933921838127,
+         "t": 4.622655692644531,
+         "p_two_sided": 3.7885826321768284e-06
+        },
+        "vpin_y": {
+         "coef": -0.009684745543981113,
+         "se_dk": 0.0032334751266838817,
+         "t": -2.995150778819625,
+         "p_two_sided": 0.002743092084972516
+        },
+        "lrv_cur": {
+         "coef": 0.23401419724392725,
+         "se_dk": 0.019451231397308467,
+         "t": 12.030816582455987,
+         "p_two_sided": 2.4472820215938983e-33
+        },
+        "lrv_24h": {
+         "coef": 0.5403030520232125,
+         "se_dk": 0.03335276052358493,
+         "t": 16.199650150132097,
+         "p_two_sided": 5.071476872146317e-59
+        },
+        "lvol_ratio": {
+         "coef": 0.06340519071123484,
+         "se_dk": 0.011659458280608544,
+         "t": 5.438090620100878,
+         "p_two_sided": 5.3854583283665826e-08
+        }
+       },
+       "n_obs": 605769,
+       "n_coins": 154,
+       "n_hours": 31982,
+       "r2_within": 0.5383424056965327
+      }
+     },
+     "M3_bvc_normal": {
+      "R1": {
+       "regressors": [
+        "vpin_M3"
+       ],
+       "controls": [
+        "lrv_cur",
+        "lrv_24h",
+        "lvol_ratio"
+       ],
+       "n_hour_dummies": 23,
+       "params": {
+        "vpin_M3": {
+         "coef": -0.008862091836766327,
+         "se_dk": 0.005653077259491639,
+         "t": -1.5676580081913232,
+         "p_two_sided": 0.11696096651352729
+        },
+        "lrv_cur": {
+         "coef": 0.23775329714657703,
+         "se_dk": 0.01850538927176762,
+         "t": 12.847786861165932,
+         "p_two_sided": 8.850623660105582e-38
+        },
+        "lrv_24h": {
+         "coef": 0.5536342616508788,
+         "se_dk": 0.03285697612167607,
+         "t": 16.849823903473602,
+         "p_two_sided": 1.0522753691724413e-63
+        },
+        "lvol_ratio": {
+         "coef": 0.0586776822123402,
+         "se_dk": 0.011068063269239401,
+         "t": 5.301531151833806,
+         "p_two_sided": 1.1483544765145368e-07
+        }
+       },
+       "n_obs": 605769,
+       "n_coins": 154,
+       "n_hours": 31982,
+       "r2_within": 0.5357953424297854
+      },
+      "R2": {
+       "regressors": [
+        "vpin_M3",
+        "C"
+       ],
+       "controls": [
+        "lrv_cur",
+        "lrv_24h",
+        "lvol_ratio"
+       ],
+       "n_hour_dummies": 23,
+       "params": {
+        "vpin_M3": {
+         "coef": -0.004578261570936101,
+         "se_dk": 0.009848086020973588,
+         "t": -0.46488846271100004,
+         "p_two_sided": 0.6420113330424387
+        },
+        "C": {
+         "coef": -0.0059614876643872185,
+         "se_dk": 0.006981702378031675,
+         "t": -0.8538730730123043,
+         "p_two_sided": 0.3931753206800346
+        },
+        "lrv_cur": {
+         "coef": 0.23736145232601769,
+         "se_dk": 0.018111661237926444,
+         "t": 13.105448981619345,
+         "p_two_sided": 3.064433616646607e-39
+        },
+        "lrv_24h": {
+         "coef": 0.5579573767325846,
+         "se_dk": 0.029459964743164084,
+         "t": 18.939512711468996,
+         "p_two_sided": 5.389357718332309e-80
+        },
+        "lvol_ratio": {
+         "coef": 0.05826284232495291,
+         "se_dk": 0.011316192624405471,
+         "t": 5.148625890239644,
+         "p_two_sided": 2.6240164628809783e-07
+        }
+       },
+       "n_obs": 605769,
+       "n_coins": 154,
+       "n_hours": 31982,
+       "r2_within": 0.5358268227244334
+      },
+      "R3": {
+       "regressors": [
+        "vpin_M3",
+        "C",
+        "vpin_y"
+       ],
+       "controls": [
+        "lrv_cur",
+        "lrv_24h",
+        "lvol_ratio"
+       ],
+       "n_hour_dummies": 23,
+       "params": {
+        "vpin_M3": {
+         "coef": -0.0017913726122684593,
+         "se_dk": 0.00986160896156853,
+         "t": -0.18165115035990373,
+         "p_two_sided": 0.8558565043970953
+        },
+        "C": {
+         "coef": 0.00047445789931891205,
+         "se_dk": 0.0065193258834468845,
+         "t": 0.07277714104208236,
+         "p_two_sided": 0.9419834615157021
+        },
+        "vpin_y": {
+         "coef": -0.0169185709528017,
+         "se_dk": 0.002582307894888395,
+         "t": -6.551724907123403,
+         "p_two_sided": 5.687624547370305e-11
+        },
+        "lrv_cur": {
+         "coef": 0.23650757746569792,
+         "se_dk": 0.01753203937105579,
+         "t": 13.49002089603768,
+         "p_two_sided": 1.7904979830400628e-41
+        },
+        "lrv_24h": {
+         "coef": 0.5433338242374286,
+         "se_dk": 0.030235547459607964,
+         "t": 17.97003427714596,
+         "p_two_sided": 3.3450801948352767e-72
+        },
+        "lvol_ratio": {
+         "coef": 0.0572357578070562,
+         "se_dk": 0.011118159945558693,
+         "t": 5.147952366877024,
+         "p_two_sided": 2.633453402261445e-07
+        }
+       },
+       "n_obs": 605769,
+       "n_coins": 154,
+       "n_hours": 31982,
+       "r2_within": 0.536847382068546
+      }
+     }
+    },
+    "judgement": {
+     "M4_bvc_t": {
+      "vpin_variable": "vpin_M4",
+      "coef_R1": -0.016658307899358713,
+      "t_R1": -2.9868901689657945,
+      "p_R1": 0.0028183095309519345,
+      "coef_R3": -0.02291368303028297,
+      "t_R3": -2.488695979635854,
+      "p_R3": 0.012821255138470837,
+      "same_sign_R3_as_R1": true,
+      "p_R3_below_0.05": true,
+      "persists_after_C_and_true_vpin": true,
+      "proportional_change_R1_to_R3": 0.37551083631759913,
+      "R1_positive_as_expected": false
+     },
+     "M10_bvc1m": {
+      "vpin_variable": "vpin_M10",
+      "coef_R1": -0.023244402453503656,
+      "t_R1": -4.9972395767043,
+      "p_R1": 5.815679886366284e-07,
+      "coef_R3": -0.02934964659182112,
+      "t_R3": -4.328667807543757,
+      "p_R3": 1.5001400766312298e-05,
+      "same_sign_R3_as_R1": true,
+      "p_R3_below_0.05": true,
+      "persists_after_C_and_true_vpin": true,
+      "proportional_change_R1_to_R3": 0.2626543810076397,
+      "R1_positive_as_expected": false
+     },
+     "M3_bvc_normal": {
+      "vpin_variable": "vpin_M3",
+      "coef_R1": -0.008862091836766327,
+      "t_R1": -1.5676580081913232,
+      "p_R1": 0.11696096651352729,
+      "coef_R3": -0.0017913726122684593,
+      "t_R3": -0.18165115035990373,
+      "p_R3": 0.8558565043970953,
+      "same_sign_R3_as_R1": true,
+      "p_R3_below_0.05": false,
+      "persists_after_C_and_true_vpin": false,
+      "proportional_change_R1_to_R3": -0.7978611996733596,
+      "R1_positive_as_expected": false
+     }
+    },
+    "correlations_within": {
+     "vpin_y": {
+      "vpin_y": 1.0,
+      "vpin_M4": 0.2982624020913883,
+      "vpin_M10": 0.44611437257203,
+      "vpin_M3": 0.29757498089527207,
+      "C": 0.27125257856226204,
+      "lrv_cur": -0.06612094283075193,
+      "lrv_24h": -0.072848883513289,
+      "lvol_ratio": -0.019697039893695433
+     },
+     "vpin_M4": {
+      "vpin_y": 0.2982624020913883,
+      "vpin_M4": 1.0,
+      "vpin_M10": 0.8915137422364013,
+      "vpin_M3": 0.9903079886770768,
+      "C": 0.8306135557002287,
+      "lrv_cur": 0.36186680657857145,
+      "lrv_24h": 0.4567521596734077,
+      "lvol_ratio": 0.05387162423644111
+     },
+     "vpin_M10": {
+      "vpin_y": 0.44611437257202996,
+      "vpin_M4": 0.8915137422364012,
+      "vpin_M10": 1.0,
+      "vpin_M3": 0.8709078078072381,
+      "C": 0.7214922413473542,
+      "lrv_cur": 0.2687648479353749,
+      "lrv_24h": 0.3404087511710462,
+      "lvol_ratio": 0.05462754133593192
+     },
+     "vpin_M3": {
+      "vpin_y": 0.29757498089527207,
+      "vpin_M4": 0.9903079886770768,
+      "vpin_M10": 0.870907807807238,
+      "vpin_M3": 1.0,
+      "C": 0.8513618337438318,
+      "lrv_cur": 0.38002725067177007,
+      "lrv_24h": 0.4712052329654486,
+      "lvol_ratio": 0.04950120438853222
+     },
+     "C": {
+      "vpin_y": 0.27125257856226204,
+      "vpin_M4": 0.8306135557002287,
+      "vpin_M10": 0.7214922413473542,
+      "vpin_M3": 0.8513618337438317,
+      "C": 1.0,
+      "lrv_cur": 0.42752146987013756,
+      "lrv_24h": 0.6319417762659332,
+      "lvol_ratio": -0.0384757263543407
+     },
+     "lrv_cur": {
+      "vpin_y": -0.06612094283075194,
+      "vpin_M4": 0.3618668065785715,
+      "vpin_M10": 0.26876484793537486,
+      "vpin_M3": 0.38002725067177,
+      "C": 0.42752146987013756,
+      "lrv_cur": 1.0,
+      "lrv_24h": 0.6593406843574154,
+      "lvol_ratio": 0.5477691688094757
+     },
+     "lrv_24h": {
+      "vpin_y": -0.072848883513289,
+      "vpin_M4": 0.4567521596734077,
+      "vpin_M10": 0.3404087511710462,
+      "vpin_M3": 0.47120523296544853,
+      "C": 0.6319417762659332,
+      "lrv_cur": 0.6593406843574156,
+      "lrv_24h": 1.0,
+      "lvol_ratio": -0.07332177728612478
+     },
+     "lvol_ratio": {
+      "vpin_y": -0.019697039893695433,
+      "vpin_M4": 0.05387162423644111,
+      "vpin_M10": 0.05462754133593192,
+      "vpin_M3": 0.04950120438853223,
+      "C": -0.0384757263543407,
+      "lrv_cur": 0.5477691688094757,
+      "lrv_24h": -0.07332177728612478,
+      "lvol_ratio": 1.0
+     }
+    }
+   }
+  }
+ },
+ "F1": {
+  "n_coin_days": 60,
+  "coin_days_by_tercile": {
+   "T1": 23,
+   "T2": 21,
+   "T3": 16
+  },
+  "tercile_ranges_liquidity": {
+   "T1": [
+    5648844.188519999,
+    58969434.537575
+   ],
+   "T2": [
+    59585929.6152,
+    146651513.478
+   ],
+   "T3": [
+    147600119.82658,
+    1679910283.11839
+   ]
+  },
+  "first_day": "2023-01-13",
+  "last_day": "2026-08-20",
+  "summary": {
+   "agg_minutes": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 1438.95,
+    "median": 1440.0,
+    "p95": 1440.0,
+    "min": 1436.0,
+    "max": 1440.0
+   },
+   "kline_minutes_with_volume": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 1438.95,
+    "median": 1440.0,
+    "p95": 1440.0,
+    "min": 1436.0,
+    "max": 1440.0
+   },
+   "volume_share_identical": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.9568402777777778,
+    "median": 0.9909722222222223,
+    "p95": 0.9986101941934986,
+    "min": 0.8604166666666667,
+    "max": 1.0
+   },
+   "taker_buy_volume_share_identical": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.9698263888888888,
+    "median": 0.9965277777777778,
+    "p95": 1.0,
+    "min": 0.9222222222222223,
+    "max": 1.0
+   },
+   "y_abs_diff_median": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "y_abs_diff_p99": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0,
+    "median": 2.220446049250313e-16,
+    "p95": 0.0007488324705878333,
+    "min": 0.0,
+    "max": 0.005253280065433044
+   },
+   "y_max_abs_diff": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0006052315945107745,
+    "median": 0.007635588512393959,
+    "p95": 0.0917383018051552,
+    "min": 0.0,
+    "max": 0.14916382719870386
+   },
+   "volume_daily_rel_diff": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": -6.386341786833991e-06,
+    "median": 0.0,
+    "p95": 0.0,
+    "min": -0.000649210301165231,
+    "max": 0.0
+   },
+   "taker_buy_volume_daily_rel_diff": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": -2.381813922101483e-06,
+    "median": 0.0,
+    "p95": 0.0,
+    "min": -0.0007529831572899326,
+    "max": 0.0
+   },
+   "volume_diff_corr_next_minute": {
+    "n": 59,
+    "n_undefined": 1,
+    "p05": -0.5049538184291508,
+    "median": -0.5,
+    "p95": -0.2967929891910356,
+    "min": -0.5768140688870076,
+    "max": 0.39234989790719726
+   },
+   "common_minutes": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 1438.95,
+    "median": 1440.0,
+    "p95": 1440.0,
+    "min": 1436.0,
+    "max": 1440.0
+   },
+   "only_aggtrades": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "only_klines": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "volume_max_rel_diff": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0012990736849944964,
+    "median": 0.01997166378266116,
+    "p95": 0.2591165565483061,
+    "min": 0.0,
+    "max": 0.3792857967445261
+   },
+   "taker_buy_volume_max_rel_diff": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0,
+    "median": 0.017705314955574085,
+    "p95": 0.248931151805969,
+    "min": 0.0,
+    "max": 0.9343446903755285
+   },
+   "count_share_identical": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.9495486111111111,
+    "median": 0.9899305555555555,
+    "p95": 0.9986101941934986,
+    "min": 0.8465277777777778,
+    "max": 1.0
+   },
+   "count_max_rel_diff": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.004489981785063753,
+    "median": 0.021036911390538,
+    "p95": 0.11450363196125907,
+    "min": 0.0,
+    "max": 0.18518518518518517
+   },
+   "count_daily_rel_diff": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": -1.244286283009085e-05,
+    "median": 0.0,
+    "p95": 4.105379459365282e-05,
+    "min": -0.0003659571047504617,
+    "max": 0.00035918704483585005
+   },
+   "5min/y_max_abs_diff": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0,
+    "median": 0.00013668436823488506,
+    "p95": 0.005289192156231898,
+    "min": 0.0,
+    "max": 0.0434495716921835
+   },
+   "5min/y_abs_diff_p99": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0,
+    "median": 1.1102230246251565e-16,
+    "p95": 0.0006426275664969752,
+    "min": 0.0,
+    "max": 0.006015676928957084
+   },
+   "5min/y_corr": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.9999881349541923,
+    "median": 0.9999999939713041,
+    "p95": 1.0,
+    "min": 0.9991397851475171,
+    "max": 1.0
+   },
+   "5min/y_abs_diff_median": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "5min/aggtrades_bars": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 288.0,
+    "median": 288.0,
+    "p95": 288.0,
+    "min": 288.0,
+    "max": 288.0
+   },
+   "5min/kline_bars": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 288.0,
+    "median": 288.0,
+    "p95": 288.0,
+    "min": 288.0,
+    "max": 288.0
+   },
+   "5min/common_bars": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 288.0,
+    "median": 288.0,
+    "p95": 288.0,
+    "min": 288.0,
+    "max": 288.0
+   },
+   "1h/y_max_abs_diff": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0,
+    "median": 0.0,
+    "p95": 0.0001511068132995892,
+    "min": 0.0,
+    "max": 0.004426462574584011
+   },
+   "1h/y_abs_diff_p99": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0,
+    "median": 0.0,
+    "p95": 0.0001338132949202046,
+    "min": 0.0,
+    "max": 0.0036284435062514447
+   },
+   "1h/y_corr": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.9999997274251123,
+    "median": 1.0,
+    "p95": 1.0,
+    "min": 0.9997205898736349,
+    "max": 1.0
+   },
+   "1h/y_abs_diff_median": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0.0,
+    "max": 1.758144567073905e-05
+   },
+   "1h/aggtrades_bars": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 24.0,
+    "median": 24.0,
+    "p95": 24.0,
+    "min": 24.0,
+    "max": 24.0
+   },
+   "1h/kline_bars": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 24.0,
+    "median": 24.0,
+    "p95": 24.0,
+    "min": 24.0,
+    "max": 24.0
+   },
+   "1h/common_bars": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 24.0,
+    "median": 24.0,
+    "p95": 24.0,
+    "min": 24.0,
+    "max": 24.0
+   }
+  },
+  "by_tercile": {
+   "T1": {
+    "agg_minutes": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 1438.1,
+     "median": 1440.0,
+     "p95": 1440.0,
+     "min": 1436.0,
+     "max": 1440.0
+    },
+    "kline_minutes_with_volume": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 1438.1,
+     "median": 1440.0,
+     "p95": 1440.0,
+     "min": 1436.0,
+     "max": 1440.0
+    },
+    "volume_share_identical": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.9611805555555556,
+     "median": 0.9930555555555556,
+     "p95": 0.9986100492827947,
+     "min": 0.9340277777777778,
+     "max": 1.0
+    },
+    "taker_buy_volume_share_identical": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.9709722222222222,
+     "median": 0.9972222222222222,
+     "p95": 1.0,
+     "min": 0.9638888888888889,
+     "max": 1.0
+    },
+    "y_abs_diff_median": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "y_abs_diff_p99": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 1.1102230246251565e-16,
+     "p95": 0.0006670206086493033,
+     "min": 0.0,
+     "max": 0.005253280065433044
+    },
+    "y_max_abs_diff": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0006909675770223862,
+     "median": 0.012226322985117832,
+     "p95": 0.1073129718388669,
+     "min": 0.0,
+     "max": 0.14916382719870386
+    },
+    "volume_daily_rel_diff": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": -9.051349066095663e-07,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": -0.000649210301165231,
+     "max": 0.0
+    },
+    "taker_buy_volume_daily_rel_diff": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": -1.6960275869157924e-06,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": -0.0007529831572899326,
+     "max": 0.0
+    },
+    "volume_diff_corr_next_minute": {
+     "n": 22,
+     "n_undefined": 1,
+     "p05": -0.5000000000000011,
+     "median": -0.5,
+     "p95": -0.49626668424549275,
+     "min": -0.5024245528439245,
+     "max": 0.39234989790719726
+    },
+    "common_minutes": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 1438.1,
+     "median": 1440.0,
+     "p95": 1440.0,
+     "min": 1436.0,
+     "max": 1440.0
+    },
+    "only_aggtrades": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "only_klines": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "volume_max_rel_diff": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0019510082119562882,
+     "median": 0.02822917295328887,
+     "p95": 0.26599418803361413,
+     "min": 0.0,
+     "max": 0.3792857967445261
+    },
+    "taker_buy_volume_max_rel_diff": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.018732925718745935,
+     "p95": 0.34436765264267655,
+     "min": 0.0,
+     "max": 0.9343446903755285
+    },
+    "count_share_identical": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.9508333333333333,
+     "median": 0.9930555555555556,
+     "p95": 0.9986100492827947,
+     "min": 0.9291666666666667,
+     "max": 1.0
+    },
+    "count_max_rel_diff": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.004858816929501964,
+     "median": 0.022727272727272728,
+     "p95": 0.17340286831812246,
+     "min": 0.0,
+     "max": 0.18518518518518517
+    },
+    "count_daily_rel_diff": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": -2.7572177834419876e-06,
+     "median": 0.0,
+     "p95": 2.3277155694843327e-05,
+     "min": -0.0003659571047504617,
+     "max": 2.5299418619360127e-05
+    },
+    "5min/y_max_abs_diff": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 5.017672618018443e-05,
+     "p95": 0.013143974096780272,
+     "min": 0.0,
+     "max": 0.0434495716921835
+    },
+    "5min/y_abs_diff_p99": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 1.1102230246251565e-16,
+     "p95": 0.000860766669210662,
+     "min": 0.0,
+     "max": 0.006015676928957084
+    },
+    "5min/y_corr": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.9999291807581868,
+     "median": 0.9999999986528182,
+     "p95": 1.0,
+     "min": 0.9991397851475171,
+     "max": 1.0
+    },
+    "5min/y_abs_diff_median": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "5min/aggtrades_bars": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 288.0,
+     "median": 288.0,
+     "p95": 288.0,
+     "min": 288.0,
+     "max": 288.0
+    },
+    "5min/kline_bars": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 288.0,
+     "median": 288.0,
+     "p95": 288.0,
+     "min": 288.0,
+     "max": 288.0
+    },
+    "5min/common_bars": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 288.0,
+     "median": 288.0,
+     "p95": 288.0,
+     "min": 288.0,
+     "max": 288.0
+    },
+    "1h/y_max_abs_diff": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0004272461076205931,
+     "min": 0.0,
+     "max": 0.004426462574584011
+    },
+    "1h/y_abs_diff_p99": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0003806225159839037,
+     "min": 0.0,
+     "max": 0.0036284435062514447
+    },
+    "1h/y_corr": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.9999949033881146,
+     "median": 1.0,
+     "p95": 1.0,
+     "min": 0.9997205898736349,
+     "max": 1.0
+    },
+    "1h/y_abs_diff_median": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 1.758144567073905e-05
+    },
+    "1h/aggtrades_bars": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 24.0,
+     "median": 24.0,
+     "p95": 24.0,
+     "min": 24.0,
+     "max": 24.0
+    },
+    "1h/kline_bars": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 24.0,
+     "median": 24.0,
+     "p95": 24.0,
+     "min": 24.0,
+     "max": 24.0
+    },
+    "1h/common_bars": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 24.0,
+     "median": 24.0,
+     "p95": 24.0,
+     "min": 24.0,
+     "max": 24.0
+    }
+   },
+   "T2": {
+    "agg_minutes": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 1440.0,
+     "median": 1440.0,
+     "p95": 1440.0,
+     "min": 1437.0,
+     "max": 1440.0
+    },
+    "kline_minutes_with_volume": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 1440.0,
+     "median": 1440.0,
+     "p95": 1440.0,
+     "min": 1437.0,
+     "max": 1440.0
+    },
+    "volume_share_identical": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.9416666666666667,
+     "median": 0.9930555555555556,
+     "p95": 0.9986111111111111,
+     "min": 0.8604166666666667,
+     "max": 1.0
+    },
+    "taker_buy_volume_share_identical": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.9611111111111111,
+     "median": 0.9972222222222222,
+     "p95": 1.0,
+     "min": 0.9222222222222223,
+     "max": 1.0
+    },
+    "y_abs_diff_median": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "y_abs_diff_p99": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0007128698623429107,
+     "min": 0.0,
+     "max": 0.0014321220272414039
+    },
+    "y_max_abs_diff": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0009018877018039939,
+     "median": 0.007626835372007923,
+     "p95": 0.02930067443406792,
+     "min": 2.220446049250313e-16,
+     "max": 0.09046562985788342
+    },
+    "volume_daily_rel_diff": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": -5.988217348683158e-06,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": -6.106683937034087e-06,
+     "max": 0.0
+    },
+    "taker_buy_volume_daily_rel_diff": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": -1.2770989547510859e-05,
+     "max": 0.0
+    },
+    "volume_diff_corr_next_minute": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": -0.5277172086961871,
+     "median": -0.5,
+     "p95": -0.24728272616378608,
+     "min": -0.5384487705798077,
+     "max": -7.906661825650203e-05
+    },
+    "common_minutes": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 1440.0,
+     "median": 1440.0,
+     "p95": 1440.0,
+     "min": 1437.0,
+     "max": 1440.0
+    },
+    "only_aggtrades": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "only_klines": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "volume_max_rel_diff": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.001344100038121458,
+     "median": 0.017756715302631062,
+     "p95": 0.13722941276210932,
+     "min": 2.2174549753394856e-16,
+     "max": 0.15881052833328888
+    },
+    "taker_buy_volume_max_rel_diff": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.011145221569674318,
+     "p95": 0.09599390122456268,
+     "min": 0.0,
+     "max": 0.10590353162541613
+    },
+    "count_share_identical": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.9409722222222222,
+     "median": 0.9930555555555556,
+     "p95": 0.9986111111111111,
+     "min": 0.8465277777777778,
+     "max": 1.0
+    },
+    "count_max_rel_diff": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.007627765064836003,
+     "median": 0.019672131147540985,
+     "p95": 0.034482758620689655,
+     "min": 0.0,
+     "max": 0.04285714285714286
+    },
+    "count_daily_rel_diff": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": -7.944305124871237e-06,
+     "median": 0.0,
+     "p95": 7.555244577957742e-06,
+     "min": -1.2395598075211532e-05,
+     "max": 3.225088609309541e-05
+    },
+    "5min/y_max_abs_diff": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0002563591086559014,
+     "p95": 0.0017272237508923483,
+     "min": 0.0,
+     "max": 0.004993835748164366
+    },
+    "5min/y_abs_diff_p99": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.00022089367427766064,
+     "min": 0.0,
+     "max": 0.0006274009627006682
+    },
+    "5min/y_corr": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.9999989441357504,
+     "median": 0.9999999792309052,
+     "p95": 1.0,
+     "min": 0.9999892136492036,
+     "max": 1.0
+    },
+    "5min/y_abs_diff_median": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "5min/aggtrades_bars": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 288.0,
+     "median": 288.0,
+     "p95": 288.0,
+     "min": 288.0,
+     "max": 288.0
+    },
+    "5min/kline_bars": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 288.0,
+     "median": 288.0,
+     "p95": 288.0,
+     "min": 288.0,
+     "max": 288.0
+    },
+    "5min/common_bars": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 288.0,
+     "median": 288.0,
+     "p95": 288.0,
+     "min": 288.0,
+     "max": 288.0
+    },
+    "1h/y_max_abs_diff": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 5.864030864244363e-05,
+     "min": 0.0,
+     "max": 9.788207390726278e-05
+    },
+    "1h/y_abs_diff_p99": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 4.915709519634992e-05,
+     "min": 0.0,
+     "max": 7.53691969085923e-05
+    },
+    "1h/y_corr": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.9999999428671428,
+     "median": 0.9999999999999999,
+     "p95": 1.0,
+     "min": 0.9999999156052498,
+     "max": 1.0
+    },
+    "1h/y_abs_diff_median": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "1h/aggtrades_bars": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 24.0,
+     "median": 24.0,
+     "p95": 24.0,
+     "min": 24.0,
+     "max": 24.0
+    },
+    "1h/kline_bars": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 24.0,
+     "median": 24.0,
+     "p95": 24.0,
+     "min": 24.0,
+     "max": 24.0
+    },
+    "1h/common_bars": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 24.0,
+     "median": 24.0,
+     "p95": 24.0,
+     "min": 24.0,
+     "max": 24.0
+    }
+   },
+   "T3": {
+    "agg_minutes": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 1440.0,
+     "median": 1440.0,
+     "p95": 1440.0,
+     "min": 1440.0,
+     "max": 1440.0
+    },
+    "kline_minutes_with_volume": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 1440.0,
+     "median": 1440.0,
+     "p95": 1440.0,
+     "min": 1440.0,
+     "max": 1440.0
+    },
+    "volume_share_identical": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.9647569444444445,
+     "median": 0.9847222222222223,
+     "p95": 0.9947916666666667,
+     "min": 0.9631944444444445,
+     "max": 0.9958333333333333
+    },
+    "taker_buy_volume_share_identical": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.9798611111111111,
+     "median": 0.992013888888889,
+     "p95": 0.9972222222222222,
+     "min": 0.9777777777777777,
+     "max": 0.9972222222222222
+    },
+    "y_abs_diff_median": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "y_abs_diff_p99": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 9.45803769084282e-05,
+     "p95": 0.0007867669537300578,
+     "min": 0.0,
+     "max": 0.0015006893053354142
+    },
+    "y_max_abs_diff": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0009147930637423973,
+     "median": 0.0060597625887398865,
+     "p95": 0.01535923246664904,
+     "min": 0.00018007697576072346,
+     "max": 0.021896844464448062
+    },
+    "volume_daily_rel_diff": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": -1.5870828899620392e-05,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": -2.838379279938502e-05,
+     "max": 0.0
+    },
+    "taker_buy_volume_daily_rel_diff": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": -3.0203674174284684e-06,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": -1.1831251607140744e-05,
+     "max": 0.0
+    },
+    "volume_diff_corr_next_minute": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": -0.5192035172217525,
+     "median": -0.4999999999999999,
+     "p95": -0.4059720547462912,
+     "min": -0.5768140688870076,
+     "max": -0.3022941295273963
+    },
+    "common_minutes": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 1440.0,
+     "median": 1440.0,
+     "p95": 1440.0,
+     "min": 1440.0,
+     "max": 1440.0
+    },
+    "only_aggtrades": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "only_klines": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "volume_max_rel_diff": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0014596287935887753,
+     "median": 0.017348335778317965,
+     "p95": 0.04086585187038602,
+     "min": 0.0006220124367703473,
+     "max": 0.058089329504726374
+    },
+    "taker_buy_volume_max_rel_diff": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0002251152332884158,
+     "median": 0.024863943237285677,
+     "p95": 0.0568978068978069,
+     "min": 0.00013059962409734955,
+     "max": 0.05805805805805806
+    },
+    "count_share_identical": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.9595486111111111,
+     "median": 0.9829861111111111,
+     "p95": 0.9940972222222222,
+     "min": 0.9506944444444444,
+     "max": 0.9951388888888889
+    },
+    "count_max_rel_diff": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.004931514236410699,
+     "median": 0.022266204849084613,
+     "p95": 0.047947489691971865,
+     "min": 0.003278688524590164,
+     "max": 0.056451612903225805
+    },
+    "count_daily_rel_diff": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": -1.4682025175044721e-05,
+     "median": 3.1470953486642157e-06,
+     "p95": 0.0002214725289948732,
+     "min": -1.870542118178513e-05,
+     "max": 0.00035918704483585005
+    },
+    "5min/y_max_abs_diff": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 1.4781416515785573e-07,
+     "median": 0.00016866102502502422,
+     "p95": 0.002701244025561461,
+     "min": 0.0,
+     "max": 0.0036026905984624102
+    },
+    "5min/y_abs_diff_p99": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 5.507651473557744e-06,
+     "p95": 0.0005347740205922935,
+     "min": 0.0,
+     "max": 0.0009319330386268264
+    },
+    "5min/y_corr": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.9999990275134708,
+     "median": 0.9999999928030548,
+     "p95": 0.9999999999999964,
+     "min": 0.9999982824437289,
+     "max": 1.0
+    },
+    "5min/y_abs_diff_median": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "5min/aggtrades_bars": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 288.0,
+     "median": 288.0,
+     "p95": 288.0,
+     "min": 288.0,
+     "max": 288.0
+    },
+    "5min/kline_bars": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 288.0,
+     "median": 288.0,
+     "p95": 288.0,
+     "min": 288.0,
+     "max": 288.0
+    },
+    "5min/common_bars": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 288.0,
+     "median": 288.0,
+     "p95": 288.0,
+     "min": 288.0,
+     "max": 288.0
+    },
+    "1h/y_max_abs_diff": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 1.1102230246251565e-16,
+     "p95": 0.00012614094814014654,
+     "min": 0.0,
+     "max": 0.0003041669826117088
+    },
+    "1h/y_abs_diff_p99": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 9.187095528773167e-17,
+     "p95": 0.00011694566527817208,
+     "min": 0.0,
+     "max": 0.0002912510781556615
+    },
+    "1h/y_corr": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.999999761644349,
+     "median": 1.0,
+     "p95": 1.0,
+     "min": 0.9999993120111985,
+     "max": 1.0
+    },
+    "1h/y_abs_diff_median": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 5.93839432648513e-07,
+     "min": 0.0,
+     "max": 2.375357730594052e-06
+    },
+    "1h/aggtrades_bars": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 24.0,
+     "median": 24.0,
+     "p95": 24.0,
+     "min": 24.0,
+     "max": 24.0
+    },
+    "1h/kline_bars": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 24.0,
+     "median": 24.0,
+     "p95": 24.0,
+     "min": 24.0,
+     "max": 24.0
+    },
+    "1h/common_bars": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 24.0,
+     "median": 24.0,
+     "p95": 24.0,
+     "min": 24.0,
+     "max": 24.0
+    }
+   }
+  },
+  "expectation": {
+   "volume_daily_rel_diff_exactly_zero": 49,
+   "taker_buy_volume_daily_rel_diff_exactly_zero": 54,
+   "max_abs_volume_daily_rel_diff": 0.000649210301165231,
+   "max_abs_taker_buy_volume_daily_rel_diff": 0.0007529831572899326,
+   "minute_y_abs_diff_p99_below_0.01": 60,
+   "n_coin_days": 60
+  },
+  "coin_days": {
+   "SUIUSDT:2023-09-22": "T3",
+   "ALCHUSDT:2025-04-16": "T2",
+   "ZBTUSDT:2026-01-18": "T1",
+   "GOATUSDT:2025-01-31": "T2",
+   "1000XECUSDT:2023-07-13": "T1",
+   "OPUSDT:2025-06-21": "T3",
+   "LQTYUSDT:2023-10-13": "T2",
+   "GLMUSDT:2024-05-25": "T1",
+   "PIXELUSDT:2026-03-29": "T1",
+   "1000SATSUSDT:2024-10-23": "T3",
+   "FLMUSDT:2023-09-18": "T2",
+   "SKLUSDT:2025-09-11": "T1",
+   "PENGUUSDT:2025-10-08": "T3",
+   "IMXUSDT:2023-04-02": "T2",
+   "LABUSDT:2026-05-22": "T3",
+   "RUNEUSDT:2023-12-11": "T3",
+   "CFXUSDT:2025-08-17": "T2",
+   "1INCHUSDT:2023-07-21": "T1",
+   "1000FLOKIUSDT:2024-06-14": "T3",
+   "POWRUSDT:2024-01-31": "T1",
+   "ONGUSDT:2024-04-25": "T2",
+   "ASTERUSDT:2026-02-15": "T2",
+   "1000BONKUSDT:2025-02-05": "T3",
+   "KNCUSDT:2023-08-20": "T1",
+   "CHZUSDT:2023-01-16": "T2",
+   "XPLUSDT:2025-12-10": "T2",
+   "AEVOUSDT:2024-06-12": "T2",
+   "ZECUSDT:2026-03-11": "T3",
+   "KITEUSDT:2026-03-24": "T1",
+   "CYSUSDT:2026-08-15": "T2",
+   "HIFIUSDT:2025-09-24": "T2",
+   "ETCUSDT:2023-01-20": "T3",
+   "AKEUSDT:2026-08-05": "T2",
+   "IOTAUSDT:2023-12-20": "T1",
+   "OGNUSDT:2023-10-27": "T2",
+   "TOMOUSDT:2023-08-03": "T3",
+   "RLCUSDT:2023-01-13": "T1",
+   "SPELLUSDT:2025-02-24": "T1",
+   "1000SHIBUSDT:2024-07-06": "T3",
+   "ORDIUSDT:2026-04-28": "T3",
+   "SOONUSDT:2025-08-21": "T1",
+   "WIFUSDT:2025-01-08": "T3",
+   "1000LUNCUSDT:2025-12-18": "T2",
+   "BONDUSDT:2024-08-04": "T1",
+   "PLAYUSDT:2026-06-04": "T1",
+   "SENTUSDT:2026-02-19": "T1",
+   "ZEREBROUSDT:2025-05-06": "T2",
+   "C98USDT:2023-09-01": "T1",
+   "NOMUSDT:2026-04-09": "T1",
+   "JELLYJELLYUSDT:2025-12-30": "T1",
+   "KAITOUSDT:2025-05-24": "T2",
+   "APRUSDT:2026-08-20": "T1",
+   "ICXUSDT:2023-04-19": "T1",
+   "BAKEUSDT:2024-01-13": "T2",
+   "1000PEPEUSDT:2025-12-06": "T3",
+   "NEARUSDT:2025-11-18": "T3",
+   "MOVEUSDT:2025-04-05": "T2",
+   "ZROUSDT:2026-03-11": "T1",
+   "FRONTUSDT:2024-05-16": "T2",
+   "RIFUSDT:2026-07-28": "T1"
+  }
+ },
+ "F2": {
+  "sample": {
+   "coins": {
+    "NMRUSDT": {
+     "tercile": "T1",
+     "window_starts": [
+      "2025-09-16",
+      "2025-09-05",
+      "2023-09-21"
+     ]
+    },
+    "ARIAUSDT": {
+     "tercile": "T1",
+     "window_starts": [
+      "2026-04-20",
+      "2026-04-11",
+      "2026-04-29"
+     ]
+    },
+    "ESPORTSUSDT": {
+     "tercile": "T1",
+     "window_starts": [
+      "2026-06-23",
+      "2026-07-29",
+      "2026-07-03"
+     ]
+    },
+    "HUSDT": {
+     "tercile": "T1",
+     "window_starts": [
+      "2026-06-30",
+      "2026-06-14",
+      "2025-10-25"
+     ]
+    },
+    "CTSIUSDT": {
+     "tercile": "T2",
+     "window_starts": [
+      "2023-04-25",
+      "2023-05-12",
+      "2023-05-21"
+     ]
+    },
+    "BANANAS31USDT": {
+     "tercile": "T2",
+     "window_starts": [
+      "2025-07-14",
+      "2025-07-02",
+      "2025-07-25"
+     ]
+    },
+    "VELVETUSDT": {
+     "tercile": "T2",
+     "window_starts": [
+      "2026-06-16",
+      "2026-06-27",
+      "2026-07-17"
+     ]
+    },
+    "BIOUSDT": {
+     "tercile": "T2",
+     "window_starts": [
+      "2025-08-22",
+      "2026-05-18",
+      "2025-09-12"
+     ]
+    },
+    "PEOPLEUSDT": {
+     "tercile": "T3",
+     "window_starts": [
+      "2025-05-26",
+      "2024-01-14",
+      "2024-11-08"
+     ]
+    },
+    "INJUSDT": {
+     "tercile": "T3",
+     "window_starts": [
+      "2024-02-21",
+      "2023-12-24",
+      "2023-06-15"
+     ]
+    },
+    "NEARUSDT": {
+     "tercile": "T3",
+     "window_starts": [
+      "2024-03-23",
+      "2024-04-19",
+      "2024-11-12"
+     ]
+    },
+    "BCHUSDT": {
+     "tercile": "T3",
+     "window_starts": [
+      "2026-07-22",
+      "2023-07-01",
+      "2023-11-11"
+     ]
+    }
+   },
+   "replacements": [
+    {
+     "dropped": "RIFUSDT",
+     "tercile": "T1",
+     "replacement": "TLMUSDT"
+    },
+    {
+     "dropped": "TLMUSDT",
+     "tercile": "T1",
+     "replacement": "TACUSDT"
+    },
+    {
+     "dropped": "TACUSDT",
+     "tercile": "T1",
+     "replacement": "1000XECUSDT"
+    },
+    {
+     "dropped": "1000XECUSDT",
+     "tercile": "T1",
+     "replacement": "IDUSDT"
+    },
+    {
+     "dropped": "IDUSDT",
+     "tercile": "T1",
+     "replacement": "COCOSUSDT"
+    },
+    {
+     "dropped": "COCOSUSDT",
+     "tercile": "T1",
+     "replacement": "ZKUSDT"
+    },
+    {
+     "dropped": "ZKUSDT",
+     "tercile": "T1",
+     "replacement": "PIEVERSEUSDT"
+    },
+    {
+     "dropped": "PIEVERSEUSDT",
+     "tercile": "T1",
+     "replacement": "BSVUSDT"
+    },
+    {
+     "dropped": "BSVUSDT",
+     "tercile": "T1",
+     "replacement": "NMRUSDT"
+    },
+    {
+     "dropped": "KNCUSDT",
+     "tercile": "T1",
+     "replacement": "MERLUSDT"
+    },
+    {
+     "dropped": "MERLUSDT",
+     "tercile": "T1",
+     "replacement": "DARUSDT"
+    },
+    {
+     "dropped": "DARUSDT",
+     "tercile": "T1",
+     "replacement": "ARIAUSDT"
+    },
+    {
+     "dropped": "VVVUSDT",
+     "tercile": "T1",
+     "replacement": "ICXUSDT"
+    },
+    {
+     "dropped": "ICXUSDT",
+     "tercile": "T1",
+     "replacement": "BSBUSDT"
+    },
+    {
+     "dropped": "BSBUSDT",
+     "tercile": "T1",
+     "replacement": "LEVERUSDT"
+    },
+    {
+     "dropped": "LEVERUSDT",
+     "tercile": "T1",
+     "replacement": "HOMEUSDT"
+    },
+    {
+     "dropped": "HOMEUSDT",
+     "tercile": "T1",
+     "replacement": "EVAAUSDT"
+    },
+    {
+     "dropped": "EVAAUSDT",
+     "tercile": "T1",
+     "replacement": "AGIXUSDT"
+    },
+    {
+     "dropped": "AGIXUSDT",
+     "tercile": "T1",
+     "replacement": "RESOLVUSDT"
+    },
+    {
+     "dropped": "RESOLVUSDT",
+     "tercile": "T1",
+     "replacement": "DUSKUSDT"
+    },
+    {
+     "dropped": "DUSKUSDT",
+     "tercile": "T1",
+     "replacement": "ESPORTSUSDT"
+    },
+    {
+     "dropped": "IOTAUSDT",
+     "tercile": "T1",
+     "replacement": "SOONUSDT"
+    },
+    {
+     "dropped": "SOONUSDT",
+     "tercile": "T1",
+     "replacement": "SKLUSDT"
+    },
+    {
+     "dropped": "SKLUSDT",
+     "tercile": "T1",
+     "replacement": "FHEUSDT"
+    },
+    {
+     "dropped": "FHEUSDT",
+     "tercile": "T1",
+     "replacement": "ZROUSDT"
+    },
+    {
+     "dropped": "ZROUSDT",
+     "tercile": "T1",
+     "replacement": "MAGICUSDT"
+    },
+    {
+     "dropped": "MAGICUSDT",
+     "tercile": "T1",
+     "replacement": "ZBTUSDT"
+    },
+    {
+     "dropped": "ZBTUSDT",
+     "tercile": "T1",
+     "replacement": "SFPUSDT"
+    },
+    {
+     "dropped": "SFPUSDT",
+     "tercile": "T1",
+     "replacement": "PIXELUSDT"
+    },
+    {
+     "dropped": "PIXELUSDT",
+     "tercile": "T1",
+     "replacement": "VANRYUSDT"
+    },
+    {
+     "dropped": "VANRYUSDT",
+     "tercile": "T1",
+     "replacement": "POWRUSDT"
+    },
+    {
+     "dropped": "POWRUSDT",
+     "tercile": "T1",
+     "replacement": "ALPHAUSDT"
+    },
+    {
+     "dropped": "ALPHAUSDT",
+     "tercile": "T1",
+     "replacement": "SYNUSDT"
+    },
+    {
+     "dropped": "SYNUSDT",
+     "tercile": "T1",
+     "replacement": "HUSDT"
+    },
+    {
+     "dropped": "UBUSDT",
+     "tercile": "T2",
+     "replacement": "BANANAS31USDT"
+    },
+    {
+     "dropped": "EIGENUSDT",
+     "tercile": "T3",
+     "replacement": "BCHUSDT"
+    }
+   ],
+   "evaluation_coin_days": 252
+  },
+  "rows": {
+   "5min": {
+    "bybit_usable2": 72435,
+    "binance_usable2": 72573,
+    "common": 72432
+   },
+   "15min": {
+    "bybit_usable2": 24188,
+    "binance_usable2": 24192,
+    "common": 24188
+   },
+   "1h": {
+    "bybit_usable2": 6048,
+    "binance_usable2": 6048,
+    "common": 6048
+   }
+  },
+  "metrics": {
+   "bybit": {
+    "5min": {
+     "n_rows": 72432,
+     "n_coins": 12,
+     "n_coin_days": 252,
+     "mean_y": 0.500925229169146,
+     "sd_y": 0.18123346860871772,
+     "estimators": {
+      "M0b_median": {
+       "mae": 0.14204912416021842,
+       "mse": 0.032934849639951684,
+       "r2": -0.0027181594234273465,
+       "corr": null,
+       "vw_mae": 0.10115980850481104,
+       "bias": -0.009448782778993923,
+       "sd": 0.0,
+       "mae_reduction_vs_M0b": 0.0,
+       "implied_slope": null
+      },
+      "M3_bvc_normal": {
+       "mae": 0.19456838805314847,
+       "mse": 0.057616360377597306,
+       "r2": -0.7541592405030941,
+       "corr": 0.4460169678221486,
+       "vw_mae": 0.2512877213169533,
+       "bias": -0.0033097992098657454,
+       "sd": 0.2577338579595077,
+       "dir_acc": 0.6873144529901548,
+       "mae_reduction_vs_M0b": -0.3697260662705186,
+       "implied_slope": 0.3136305131840709
+      },
+      "M4_bvc_t": {
+       "mae": 0.12866822744395684,
+       "mse": 0.027317805159831048,
+       "r2": 0.16829560150395828,
+       "corr": 0.44627864059240363,
+       "vw_mae": 0.11778592552761387,
+       "bias": -0.002035746705461605,
+       "sd": 0.1126574479542129,
+       "dir_acc": 0.6873144529901548,
+       "mae_reduction_vs_M0b": 0.09419907933518235,
+       "implied_slope": 0.7179341221489122
+      },
+      "M5_bvc_cal": {
+       "mae": 0.12609702305742382,
+       "mse": 0.026939332660240435,
+       "r2": 0.1798183882277673,
+       "corr": 0.446278641396908,
+       "vw_mae": 0.0871003872073665,
+       "bias": -0.010378714453483102,
+       "sd": 0.057908458455603815,
+       "dir_acc": 0.6854365446486517,
+       "mae_reduction_vs_M0b": 0.11229989059842493,
+       "implied_slope": 1.3966979661245134
+      },
+      "M10_bvc1m": {
+       "mae": 0.1166280808945721,
+       "mse": 0.02339773425045871,
+       "r2": 0.28764414355064727,
+       "corr": 0.5562435781854262,
+       "vw_mae": 0.08421118902632889,
+       "bias": -0.002084279464068357,
+       "sd": 0.07415537517069248,
+       "dir_acc": 0.7238093923033374,
+       "mae_reduction_vs_M0b": 0.17895952133413862,
+       "implied_slope": 1.3594422903777736
+      },
+      "M11_bvc1m_normal": {
+       "mae": 0.1266061640457306,
+       "mse": 0.027271163319179705,
+       "r2": 0.16971563593925454,
+       "corr": 0.5574543199762824,
+       "vw_mae": 0.13544289938954163,
+       "bias": -0.003607833504914194,
+       "sd": 0.16899637445974233,
+       "dir_acc": 0.723754159705058,
+       "mae_reduction_vs_M0b": 0.1087156306368321,
+       "implied_slope": 0.5978198072188967
+      },
+      "M12_bvc1m_cal": {
+       "mae": 0.11720749844115404,
+       "mse": 0.02361504128672195,
+       "r2": 0.28102812089337914,
+       "corr": 0.5562435783867336,
+       "vw_mae": 0.0835342502338569,
+       "bias": -0.009936748534676975,
+       "sd": 0.0719416518736339,
+       "dir_acc": 0.7209234890432333,
+       "mae_reduction_vs_M0b": 0.1748805271832954,
+       "implied_slope": 1.4012738167233971
+      },
+      "M6_gbm": {
+       "mae": 0.1228573046004727,
+       "mse": 0.025771178806631472,
+       "r2": 0.215383423283925,
+       "corr": 0.481554134893648,
+       "vw_mae": 0.08027574110511004,
+       "bias": -0.009956371202198206,
+       "sd": 0.0662218232306785,
+       "dir_acc": 0.6931138758095028,
+       "mae_reduction_vs_M0b": 0.1351069193365747,
+       "implied_slope": 1.317899778833256
+      },
+      "M15_gbm_bvc1m": {
+       "mae": 0.11278656771572777,
+       "mse": 0.022076082297846557,
+       "r2": 0.3278825058874847,
+       "corr": 0.5897836863571383,
+       "vw_mae": 0.07429218747027659,
+       "bias": -0.00968632247636739,
+       "sd": 0.08318521053510397,
+       "dir_acc": 0.7232294500214026,
+       "mae_reduction_vs_M0b": 0.20600307546764707,
+       "implied_slope": 1.2849464769008851
+      }
+     }
+    },
+    "15min": {
+     "n_rows": 24188,
+     "n_coins": 12,
+     "n_coin_days": 252,
+     "mean_y": 0.4969600933067377,
+     "sd_y": 0.12573611710233676,
+     "estimators": {
+      "M0b_median": {
+       "mae": 0.09608591839987288,
+       "mse": 0.015848257353123087,
+       "r2": -0.0024470119270310065,
+       "corr": null,
+       "vw_mae": 0.06863109298835986,
+       "bias": -0.006219823884206564,
+       "sd": 0.0,
+       "mae_reduction_vs_M0b": 0.0,
+       "implied_slope": null
+      },
+      "M3_bvc_normal": {
+       "mae": 0.19301888433846828,
+       "mse": 0.055670533925952115,
+       "r2": -2.5213184101566677,
+       "corr": 0.44669980539897663,
+       "vw_mae": 0.25733026302939604,
+       "bias": -0.001285875917630926,
+       "sd": 0.26356437630593477,
+       "dir_acc": 0.6916270415546827,
+       "mae_reduction_vs_M0b": -1.0088155221163357,
+       "implied_slope": 0.21310277143084475
+      },
+      "M4_bvc_t": {
+       "mae": 0.09911960253740691,
+       "mse": 0.01615141835989119,
+       "r2": -0.021622801327471963,
+       "corr": 0.4462830072088422,
+       "vw_mae": 0.10971536073097693,
+       "bias": 0.0011134558258710171,
+       "sd": 0.11518483589201033,
+       "dir_acc": 0.6916270415546827,
+       "mae_reduction_vs_M0b": -0.03157261946447765,
+       "implied_slope": 0.4871638876822523
+      },
+      "M5_bvc_cal": {
+       "mae": 0.08529035129465742,
+       "mse": 0.013029213406931951,
+       "r2": 0.17586547488991255,
+       "corr": 0.44628300290812195,
+       "vw_mae": 0.05824969446720904,
+       "bias": -0.007580741136490005,
+       "sd": 0.03848030201997308,
+       "dir_acc": 0.6840603679966921,
+       "mae_reduction_vs_M0b": 0.11235326970897475,
+       "implied_slope": 1.4582497789469628
+      },
+      "M10_bvc1m": {
+       "mae": 0.07604649536382588,
+       "mse": 0.010436697282227575,
+       "r2": 0.33984943758537023,
+       "corr": 0.5995264054561331,
+       "vw_mae": 0.05642124921174168,
+       "bias": 0.0008372164738878309,
+       "sd": 0.057806867767847554,
+       "dir_acc": 0.7360760802150093,
+       "mae_reduction_vs_M0b": 0.20855733462056925,
+       "implied_slope": 1.304034022827704
+      },
+      "M11_bvc1m_normal": {
+       "mae": 0.0859651268401697,
+       "mse": 0.012887864396864903,
+       "r2": 0.18480619875774107,
+       "corr": 0.6052718813762702,
+       "vw_mae": 0.09151239376118862,
+       "bias": -0.0020162841063893024,
+       "sd": 0.1296407694441139,
+       "dir_acc": 0.7347115980979946,
+       "mae_reduction_vs_M0b": 0.10533064291048677,
+       "implied_slope": 0.5870416882112526
+      },
+      "M12_bvc1m_cal": {
+       "mae": 0.07670796588960949,
+       "mse": 0.010622845988366311,
+       "r2": 0.32807500648641486,
+       "corr": 0.59952640561399,
+       "vw_mae": 0.05544262638182617,
+       "bias": -0.007471447979532135,
+       "sd": 0.054407931575929394,
+       "dir_acc": 0.7305768038040108,
+       "mae_reduction_vs_M0b": 0.201673177849222,
+       "implied_slope": 1.385498771204408
+      },
+      "M6_gbm": {
+       "mae": 0.08372460623524616,
+       "mse": 0.0126594840989169,
+       "r2": 0.19925189724432368,
+       "corr": 0.4716713336334068,
+       "vw_mae": 0.055375753846062366,
+       "bias": -0.0067861418833053445,
+       "sd": 0.04138749082358885,
+       "dir_acc": 0.6947694852181104,
+       "mae_reduction_vs_M0b": 0.12864853009140897,
+       "implied_slope": 1.4329479961066836
+      },
+      "M15_gbm_bvc1m": {
+       "mae": 0.07461266793113004,
+       "mse": 0.010120282933832981,
+       "r2": 0.3598635382534473,
+       "corr": 0.6266335742509311,
+       "vw_mae": 0.05005246977263007,
+       "bias": -0.006755431759359008,
+       "sd": 0.0570415763161724,
+       "dir_acc": 0.7324788091792434,
+       "mae_reduction_vs_M0b": 0.2234796817924909,
+       "implied_slope": 1.3812814715278527
+      }
+     }
+    },
+    "1h": {
+     "n_rows": 6048,
+     "n_coins": 12,
+     "n_coin_days": 252,
+     "mean_y": 0.49290389878547225,
+     "sd_y": 0.07493808643456866,
+     "estimators": {
+      "M0b_median": {
+       "mae": 0.05649192171496532,
+       "mse": 0.005624718239474609,
+       "r2": -0.001602901521346345,
+       "corr": null,
+       "vw_mae": 0.0417313853000336,
+       "bias": -0.0030002401570084864,
+       "sd": 0.0,
+       "mae_reduction_vs_M0b": 0.0,
+       "implied_slope": null
+      },
+      "M3_bvc_normal": {
+       "mae": 0.20170365403404802,
+       "mse": 0.059721316305128495,
+       "r2": -9.634673800029876,
+       "corr": 0.4491780949301349,
+       "vw_mae": 0.2562617149638265,
+       "bias": -0.0017558962644157467,
+       "sd": 0.26868298998544937,
+       "dir_acc": 0.6929563492063492,
+       "mae_reduction_vs_M0b": -2.5704866804099984,
+       "implied_slope": 0.12527978382335345
+      },
+      "M4_bvc_t": {
+       "mae": 0.08707340219595208,
+       "mse": 0.011581414277173109,
+       "r2": -1.062321639922866,
+       "corr": 0.4479624686220155,
+       "vw_mae": 0.10709537035285265,
+       "bias": 0.003264766105169815,
+       "sd": 0.11772375351283228,
+       "dir_acc": 0.6929563492063492,
+       "mae_reduction_vs_M0b": -0.5413425415989239,
+       "implied_slope": 0.2851544330803228
+      },
+      "M5_bvc_cal": {
+       "mae": 0.050027765003501104,
+       "mse": 0.0046626018700538785,
+       "r2": 0.16972275537111337,
+       "corr": 0.44796247439430453,
+       "vw_mae": 0.03569917584616466,
+       "bias": -0.004264937590551439,
+       "sd": 0.021095341670149675,
+       "dir_acc": 0.6701388888888888,
+       "mae_reduction_vs_M0b": 0.1144262137882236,
+       "implied_slope": 1.5913205460476176
+      },
+      "M10_bvc1m": {
+       "mae": 0.04303651414910164,
+       "mse": 0.003438937748864376,
+       "r2": 0.38762265401305085,
+       "corr": 0.6281341967156777,
+       "vw_mae": 0.03320940521315297,
+       "bias": 0.0033329522296313254,
+       "sd": 0.04179785794155665,
+       "dir_acc": 0.7438822751322751,
+       "mae_reduction_vs_M0b": 0.23818286150281898,
+       "implied_slope": 1.1261623691770164
+      },
+      "M11_bvc1m_normal": {
+       "mae": 0.053746472439290115,
+       "mse": 0.005052545334417507,
+       "r2": 0.10028487622636573,
+       "corr": 0.6419664406031474,
+       "vw_mae": 0.05507911479536436,
+       "bias": -0.0012702457298815408,
+       "sd": 0.08993559017896702,
+       "dir_acc": 0.7443783068783069,
+       "mae_reduction_vs_M0b": 0.04859897118613865,
+       "implied_slope": 0.5349132253235813
+      },
+      "M12_bvc1m_cal": {
+       "mae": 0.04384684377404117,
+       "mse": 0.0035812875811379093,
+       "r2": 0.3622741833935579,
+       "corr": 0.6281341978116203,
+       "vw_mae": 0.032131726211120065,
+       "bias": -0.004882080795824843,
+       "sd": 0.03452400111910326,
+       "dir_acc": 0.7255291005291006,
+       "mae_reduction_vs_M0b": 0.2238386933396591,
+       "implied_slope": 1.3634333588892635
+      },
+      "M6_gbm": {
+       "mae": 0.049180731024573404,
+       "mse": 0.004556580020785879,
+       "r2": 0.1886022418325376,
+       "corr": 0.4726574714117647,
+       "vw_mae": 0.03399066401398853,
+       "bias": -0.0034066460799997444,
+       "sd": 0.021861371176652086,
+       "dir_acc": 0.6899801587301587,
+       "mae_reduction_vs_M0b": 0.1294201094323031,
+       "implied_slope": 1.6202115668036432
+      },
+      "M15_gbm_bvc1m": {
+       "mae": 0.04294746964381485,
+       "mse": 0.0034791925717167762,
+       "r2": 0.38045441097356336,
+       "corr": 0.652318019686629,
+       "vw_mae": 0.030062964593852073,
+       "bias": -0.0037194997486140993,
+       "sd": 0.033416267841731094,
+       "dir_acc": 0.7346230158730159,
+       "mae_reduction_vs_M0b": 0.23975909581355936,
+       "implied_slope": 1.462864266399503
+      }
+     }
+    }
+   },
+   "binance": {
+    "5min": {
+     "n_rows": 72432,
+     "n_coins": 12,
+     "n_coin_days": 252,
+     "mean_y": 0.49184889944793647,
+     "sd_y": 0.11472791314034333,
+     "estimators": {
+      "M0b_median": {
+       "mae": 0.08785745034915123,
+       "mse": 0.013162632774818415,
+       "r2": -1.0539133365350395e-05,
+       "corr": null,
+       "vw_mae": 0.06899103791555566,
+       "bias": -0.00037245305778448636,
+       "sd": 0.0,
+       "mae_reduction_vs_M0b": 0.0,
+       "implied_slope": null
+      },
+      "M3_bvc_normal": {
+       "mae": 0.18019200990870346,
+       "mse": 0.04866327480357922,
+       "r2": -2.697116565116185,
+       "corr": 0.5278511272870573,
+       "vw_mae": 0.24406680609229725,
+       "bias": 0.0053664971213839875,
+       "sd": 0.2583960729110551,
+       "dir_acc": 0.7182145766315527,
+       "mae_reduction_vs_M0b": -1.050958788271327,
+       "implied_slope": 0.23436601648070515
+      },
+      "M4_bvc_t": {
+       "mae": 0.08764281024782754,
+       "mse": 0.012285911774237568,
+       "r2": 0.06659697438305501,
+       "corr": 0.527706536151438,
+       "vw_mae": 0.09912844199802986,
+       "bias": 0.006863052658913373,
+       "sd": 0.11290421160311663,
+       "dir_acc": 0.7182145766315527,
+       "mae_reduction_vs_M0b": 0.002443049513395801,
+       "implied_slope": 0.5362303919715108
+      },
+      "M5_bvc_cal": {
+       "mae": 0.07364248590018005,
+       "mse": 0.009505308325560105,
+       "r2": 0.27784899374712224,
+       "corr": 0.5277065368886152,
+       "vw_mae": 0.05821630808175233,
+       "bias": -0.0013936390155142632,
+       "sd": 0.05803530057271751,
+       "dir_acc": 0.7176761331474093,
+       "mae_reduction_vs_M0b": 0.1617957770511207,
+       "implied_slope": 1.0432042072719039
+      },
+      "M10_bvc1m": {
+       "mae": 0.06982514377143138,
+       "mse": 0.008699859305371418,
+       "r2": 0.3390417294788567,
+       "corr": 0.5846896262740512,
+       "vw_mae": 0.057893379406327966,
+       "bias": 0.006036512536661591,
+       "sd": 0.06625452600995914,
+       "dir_acc": 0.7352790932059478,
+       "mae_reduction_vs_M0b": 0.20524504758626938,
+       "implied_slope": 1.0124624640306974
+      },
+      "M11_bvc1m_normal": {
+       "mae": 0.0968486910189306,
+       "mse": 0.015703176292283853,
+       "r2": -0.19302437884579615,
+       "corr": 0.5868457471886226,
+       "vw_mae": 0.11615807157230801,
+       "bias": 0.003282356645016586,
+       "sd": 0.15136872347735691,
+       "dir_acc": 0.7349477433695517,
+       "mae_reduction_vs_M0b": -0.10233896651960195,
+       "implied_slope": 0.444791938278502
+      },
+      "M12_bvc1m_cal": {
+       "mae": 0.06963422214906939,
+       "mse": 0.008673792896014486,
+       "r2": 0.34102208436075876,
+       "corr": 0.5846896264056056,
+       "vw_mae": 0.05673420119920111,
+       "bias": -0.0017874313304822576,
+       "sd": 0.06427666272525683,
+       "dir_acc": 0.7343540749126755,
+       "mae_reduction_vs_M0b": 0.20741813161731348,
+       "implied_slope": 1.0436170427678981
+      },
+      "M6_gbm": {
+       "mae": 0.07125182599529124,
+       "mse": 0.009032489345852799,
+       "r2": 0.31377067984886897,
+       "corr": 0.5605188041472022,
+       "vw_mae": 0.048699319790352705,
+       "bias": -0.0011244765006136709,
+       "sd": 0.06227227425828693,
+       "dir_acc": 0.7243445486048792,
+       "mae_reduction_vs_M0b": 0.189006444961334,
+       "implied_slope": 1.0326771174118732
+      },
+      "M15_gbm_bvc1m": {
+       "mae": 0.06723358791724303,
+       "mse": 0.008159086127088093,
+       "r2": 0.3801261300555059,
+       "corr": 0.6168498714684388,
+       "vw_mae": 0.046279720291834754,
+       "bias": -0.0018413396632399736,
+       "sd": 0.06951288937334295,
+       "dir_acc": 0.738675429029007,
+       "mae_reduction_vs_M0b": 0.23474232805467976,
+       "implied_slope": 1.0180831082185182
+      }
+     }
+    },
+    "15min": {
+     "n_rows": 24188,
+     "n_coins": 12,
+     "n_coin_days": 252,
+     "mean_y": 0.48933469247007017,
+     "sd_y": 0.0768635978972176,
+     "estimators": {
+      "M0b_median": {
+       "mae": 0.05864529972777389,
+       "mse": 0.005909988328274444,
+       "r2": -0.00033440120658645434,
+       "corr": null,
+       "vw_mae": 0.04703405941087675,
+       "bias": 0.0014055769524609569,
+       "sd": 0.0,
+       "mae_reduction_vs_M0b": 0.0,
+       "implied_slope": null
+      },
+      "M3_bvc_normal": {
+       "mae": 0.19234887685144847,
+       "mse": 0.05419137784005881,
+       "r2": -8.172522260805007,
+       "corr": 0.5231111435161854,
+       "vw_mae": 0.2570290949197503,
+       "bias": 0.006153163592527662,
+       "sd": 0.2635066673095641,
+       "dir_acc": 0.7135356375062014,
+       "mae_reduction_vs_M0b": -2.2798685955108824,
+       "implied_slope": 0.15258894585595323
+      },
+      "M4_bvc_t": {
+       "mae": 0.08115744052603607,
+       "mse": 0.00999264267788434,
+       "r2": -0.6913712302662647,
+       "corr": 0.5225712140172207,
+       "vw_mae": 0.10388978381844395,
+       "bias": 0.008644077857567867,
+       "sd": 0.11515519610161667,
+       "dir_acc": 0.7135356375062014,
+       "mae_reduction_vs_M0b": -0.38386948148890854,
+       "implied_slope": 0.3488049608411599
+      },
+      "M5_bvc_cal": {
+       "mae": 0.04941269251152476,
+       "mse": 0.004297526199030026,
+       "r2": 0.27259360624972684,
+       "corr": 0.5225712164176867,
+       "vw_mae": 0.03989494448535066,
+       "bias": 1.29966411819059e-05,
+       "sd": 0.0384704000173514,
+       "dir_acc": 0.7153133785348107,
+       "mae_reduction_vs_M0b": 0.15743132457513298,
+       "implied_slope": 1.04409374046728
+      },
+      "M10_bvc1m": {
+       "mae": 0.046493445172393365,
+       "mse": 0.003844461903695482,
+       "r2": 0.3492800183722855,
+       "corr": 0.5997017843807781,
+       "vw_mae": 0.03859305266512795,
+       "bias": 0.007670687374798881,
+       "sd": 0.04763816714983208,
+       "dir_acc": 0.7396229535306764,
+       "mae_reduction_vs_M0b": 0.20720935201607493,
+       "implied_slope": 0.9676114672487037
+      },
+      "M11_bvc1m_normal": {
+       "mae": 0.06612301686674243,
+       "mse": 0.007425658267423278,
+       "r2": -0.25687920244614393,
+       "corr": 0.6052021311546132,
+       "vw_mae": 0.07540366675522985,
+       "bias": 0.003801093890348781,
+       "sd": 0.10707478685034019,
+       "dir_acc": 0.7386720687944435,
+       "mae_reduction_vs_M0b": -0.12750752700863366,
+       "implied_slope": 0.4344441359535571
+      },
+      "M12_bvc1m_cal": {
+       "mae": 0.04601212513278994,
+       "mse": 0.0037851744292222256,
+       "r2": 0.3593151143795854,
+       "corr": 0.5997017834738657,
+       "vw_mae": 0.03696605135514686,
+       "bias": -0.0005914130604979773,
+       "sd": 0.04483713161295275,
+       "dir_acc": 0.7381759550190177,
+       "mae_reduction_vs_M0b": 0.2154166600499271,
+       "implied_slope": 1.0280594472698887
+      },
+      "M6_gbm": {
+       "mae": 0.0478775193836224,
+       "mse": 0.004113439567757915,
+       "r2": 0.3037524139892831,
+       "corr": 0.5521032845903676,
+       "vw_mae": 0.03359175740669012,
+       "bias": 0.0006672192429000924,
+       "sd": 0.04001785758792416,
+       "dir_acc": 0.7203985447329254,
+       "mae_reduction_vs_M0b": 0.18360858234393107,
+       "implied_slope": 1.0604426978942734
+      },
+      "M15_gbm_bvc1m": {
+       "mae": 0.04443355254047771,
+       "mse": 0.0035693226969755127,
+       "r2": 0.3958505356584061,
+       "corr": 0.6297061025396816,
+       "vw_mae": 0.03126986231846243,
+       "bias": -0.00034518772805498045,
+       "sd": 0.04642820438238792,
+       "dir_acc": 0.7437572349925583,
+       "mae_reduction_vs_M0b": 0.2423339509434823,
+       "implied_slope": 1.0425015850364177
+      }
+     }
+    },
+    "1h": {
+     "n_rows": 6048,
+     "n_coins": 12,
+     "n_coin_days": 252,
+     "mean_y": 0.4874111569422499,
+     "sd_y": 0.0461544300241674,
+     "estimators": {
+      "M0b_median": {
+       "mae": 0.03520441749601295,
+       "mse": 0.002136443975511544,
+       "r2": -0.002916380175467692,
+       "corr": null,
+       "vw_mae": 0.029358242913608685,
+       "bias": 0.002492501686213824,
+       "sd": 0.0,
+       "mae_reduction_vs_M0b": 0.0,
+       "implied_slope": null
+      },
+      "M3_bvc_normal": {
+       "mae": 0.20645487137769894,
+       "mse": 0.06208671461385858,
+       "r2": -28.145525832292957,
+       "corr": 0.49078059042850725,
+       "vw_mae": 0.2578301139387673,
+       "bias": 0.0037716614332747953,
+       "sd": 0.26852840982909987,
+       "dir_acc": 0.6989087301587301,
+       "mae_reduction_vs_M0b": -4.864459237284095,
+       "implied_slope": 0.08435494193172473
+      },
+      "M4_bvc_t": {
+       "mae": 0.08586174227967464,
+       "mse": 0.010722261928531958,
+       "r2": -4.033378943663481,
+       "corr": 0.49123520432494655,
+       "vw_mae": 0.10786263567807636,
+       "bias": 0.008815139640497151,
+       "sd": 0.11769043861601068,
+       "dir_acc": 0.6989087301587301,
+       "mae_reduction_vs_M0b": -1.4389479612721572,
+       "implied_slope": 0.19264675304166054
+      },
+      "M5_bvc_cal": {
+       "mae": 0.030293208473022023,
+       "mse": 0.0016202208024396212,
+       "r2": 0.23941558922523853,
+       "corr": 0.49123519747341093,
+       "vw_mae": 0.024923691646834896,
+       "bias": 0.0012381313240559643,
+       "sd": 0.021089372111234087,
+       "dir_acc": 0.6995701058201058,
+       "mae_reduction_vs_M0b": 0.13950547608257235,
+       "implied_slope": 1.0750761297021783
+      },
+      "M10_bvc1m": {
+       "mae": 0.028829940712995945,
+       "mse": 0.0014770260495308146,
+       "r2": 0.30663586969762247,
+       "corr": 0.5925239291449345,
+       "vw_mae": 0.023463133690683903,
+       "bias": 0.008585638750994962,
+       "sd": 0.031927222416834405,
+       "dir_acc": 0.7293320105820106,
+       "mae_reduction_vs_M0b": 0.18107036663052123,
+       "implied_slope": 0.8565607076093443
+      },
+      "M11_bvc1m_normal": {
+       "mae": 0.04222695080307189,
+       "mse": 0.003070595004740049,
+       "r2": -0.44143729601025683,
+       "corr": 0.6011624936646828,
+       "vw_mae": 0.04365317843353818,
+       "bias": 0.003632746673824768,
+       "sd": 0.06894127054041502,
+       "dir_acc": 0.7251984126984127,
+       "mae_reduction_vs_M0b": -0.19947875313813324,
+       "implied_slope": 0.40246302439023124
+      },
+      "M12_bvc1m_cal": {
+       "mae": 0.027693309624083142,
+       "mse": 0.0013834635615565095,
+       "r2": 0.35055714862417753,
+       "corr": 0.5925239344899844,
+       "vw_mae": 0.021135425325485253,
+       "bias": 0.00041238143153133846,
+       "sd": 0.026371099164326128,
+       "dir_acc": 0.7329695767195767,
+       "mae_reduction_vs_M0b": 0.21335697069211468,
+       "implied_slope": 1.037029374530478
+      },
+      "M6_gbm": {
+       "mae": 0.02956713583793432,
+       "mse": 0.0015708740775041172,
+       "r2": 0.26258054899629,
+       "corr": 0.5162591253742891,
+       "vw_mae": 0.02244275661174803,
+       "bias": 0.0019059333822162693,
+       "sd": 0.02164434929888449,
+       "dir_acc": 0.7101521164021164,
+       "mae_reduction_vs_M0b": 0.16012995126867458,
+       "implied_slope": 1.100871425950122
+      },
+      "M15_gbm_bvc1m": {
+       "mae": 0.02705418072128422,
+       "mse": 0.0013250330467008673,
+       "r2": 0.37798633521765157,
+       "corr": 0.6167542808588524,
+       "vw_mae": 0.01986568907799641,
+       "bias": 0.0008894842827603931,
+       "sd": 0.026387403275228493,
+       "dir_acc": 0.7337962962962963,
+       "mae_reduction_vs_M0b": 0.23151176342150181,
+       "implied_slope": 1.0787701238010166
+      }
+     }
+    }
+   }
+  },
+  "tests": {
+   "bybit": {
+    "M10_vs_M0b_5min": {
+     "mean": -0.026120743652594976,
+     "t": -21.70323825872463,
+     "p_one_sided": 9.560570899787643e-105,
+     "days": 228,
+     "mae_a": 0.1166280808945721,
+     "mae_b": 0.14204912416021842,
+     "pct_reduction": 0.17895952133413862,
+     "p_holm": 5.736342539872586e-104
+    },
+    "M12_vs_M5_5min": {
+     "mean": -0.009191204225656717,
+     "t": -13.920242477531717,
+     "p_one_sided": 2.386410705188646e-44,
+     "days": 228,
+     "mae_a": 0.11720749844115404,
+     "mae_b": 0.12609702305742382,
+     "pct_reduction": 0.07049749788479576,
+     "p_holm": 6.993603305863229e-44
+    },
+    "M10_vs_M0b_15min": {
+     "mean": -0.020594515708793854,
+     "t": -20.083950198492257,
+     "p_one_sided": 5.0977898693588404e-90,
+     "days": 228,
+     "mae_a": 0.07604649536382588,
+     "mae_b": 0.09608591839987288,
+     "pct_reduction": 0.20855733462056925,
+     "p_holm": 2.54889493467942e-89
+    },
+    "M12_vs_M5_15min": {
+     "mean": -0.008816569383891505,
+     "t": -14.07042219267363,
+     "p_one_sided": 2.886187959564708e-45,
+     "days": 228,
+     "mae_a": 0.07670796588960949,
+     "mae_b": 0.08529035129465742,
+     "pct_reduction": 0.10062551361053584,
+     "p_holm": 1.1544751838258833e-44
+    },
+    "M10_vs_M0b_1h": {
+     "mean": -0.013911776598651856,
+     "t": -13.921915325869096,
+     "p_one_sided": 2.3312011019544094e-44,
+     "days": 228,
+     "mae_a": 0.04303651414910164,
+     "mae_b": 0.05649192171496532,
+     "pct_reduction": 0.23818286150281898,
+     "p_holm": 6.993603305863229e-44
+    },
+    "M12_vs_M5_1h": {
+     "mean": -0.0063788977344511315,
+     "t": -10.997358396778958,
+     "p_one_sided": 1.9674514291407772e-28,
+     "days": 228,
+     "mae_a": 0.04384684377404117,
+     "mae_b": 0.050027765003501104,
+     "pct_reduction": 0.12354981736696358,
+     "p_holm": 1.9674514291407772e-28
+    }
+   },
+   "binance": {
+    "M10_vs_M0b_5min": {
+     "mean": -0.01845440783045134,
+     "t": -18.568051495128817,
+     "p_one_sided": 2.913990058043749e-77,
+     "days": 228,
+     "mae_a": 0.06982514377143138,
+     "mae_b": 0.08785745034915123,
+     "pct_reduction": 0.20524504758626938,
+     "p_holm": 1.7483940348262495e-76
+    },
+    "M12_vs_M5_5min": {
+     "mean": -0.0039970513321967984,
+     "t": -14.181529258281188,
+     "p_one_sided": 5.960995007878647e-46,
+     "days": 228,
+     "mae_a": 0.06963422214906939,
+     "mae_b": 0.07364248590018005,
+     "pct_reduction": 0.05442868613294405,
+     "p_holm": 2.3843980031514588e-45
+    },
+    "M10_vs_M0b_15min": {
+     "mean": -0.012464988344585322,
+     "t": -17.08044903049647,
+     "p_one_sided": 1.0375785596903764e-65,
+     "days": 228,
+     "mae_a": 0.046493445172393365,
+     "mae_b": 0.05864529972777389,
+     "pct_reduction": 0.20720935201607493,
+     "p_holm": 5.1878927984518816e-65
+    },
+    "M12_vs_M5_15min": {
+     "mean": -0.003401907038688204,
+     "t": -11.93859999111412,
+     "p_one_sided": 3.7233014452191706e-33,
+     "days": 228,
+     "mae_a": 0.04601212513278994,
+     "mae_b": 0.04941269251152476,
+     "pct_reduction": 0.06881971424531641,
+     "p_holm": 1.1169904335657511e-32
+    },
+    "M10_vs_M0b_1h": {
+     "mean": -0.006652296048754256,
+     "t": -10.621474109067924,
+     "p_one_sided": 1.1839594369357878e-26,
+     "days": 228,
+     "mae_a": 0.028829940712995945,
+     "mae_b": 0.03520441749601295,
+     "pct_reduction": 0.18107036663052123,
+     "p_holm": 1.1839594369357878e-26
+    },
+    "M12_vs_M5_1h": {
+     "mean": -0.0026121104506459853,
+     "t": -10.750829496220073,
+     "p_one_sided": 2.9365524502224318e-27,
+     "days": 228,
+     "mae_a": 0.027693309624083142,
+     "mae_b": 0.030293208473022023,
+     "pct_reduction": 0.0858244794787667,
+     "p_holm": 5.8731049004448635e-27
+    }
+   }
+  },
+  "expected_signs": {
+   "bybit": {
+    "5min": {
+     "M10_mae_below_M0b": true,
+     "M12_mae_below_M5": true,
+     "M4_mae_above_M0b": false
+    },
+    "15min": {
+     "M10_mae_below_M0b": true,
+     "M12_mae_below_M5": true,
+     "M4_mae_above_M0b": true
+    },
+    "1h": {
+     "M10_mae_below_M0b": true,
+     "M12_mae_below_M5": true,
+     "M4_mae_above_M0b": true
+    }
+   },
+   "binance": {
+    "5min": {
+     "M10_mae_below_M0b": true,
+     "M12_mae_below_M5": true,
+     "M4_mae_above_M0b": false
+    },
+    "15min": {
+     "M10_mae_below_M0b": true,
+     "M12_mae_below_M5": true,
+     "M4_mae_above_M0b": true
+    },
+    "1h": {
+     "M10_mae_below_M0b": true,
+     "M12_mae_below_M5": true,
+     "M4_mae_above_M0b": true
+    }
+   }
+  },
+  "cross_venue_true_share": {
+   "5min": {
+    "n_rows": 72432,
+    "corr": 0.4458720447207477,
+    "mean_abs_diff": 0.12339572516673147
+   },
+   "15min": {
+    "n_rows": 24188,
+    "corr": 0.4533314475142248,
+    "mean_abs_diff": 0.08293387840976289
+   },
+   "1h": {
+    "n_rows": 6048,
+    "corr": 0.4820349811965311,
+    "mean_abs_diff": 0.047398313712427226
+   }
+  },
+  "cross_venue_true_share_by_period": {
+   "5min": {
+    "before_2024-04-23": {
+     "n_rows": 22611,
+     "corr": 0.45628826309236864,
+     "mean_abs_diff": 0.1399302851483205,
+     "n_coin_days": 79,
+     "coins": [
+      "BCHUSDT",
+      "CTSIUSDT",
+      "INJUSDT",
+      "NEARUSDT",
+      "NMRUSDT",
+      "PEOPLEUSDT"
+     ]
+    },
+    "from_2024-04-23": {
+     "n_rows": 49821,
+     "corr": 0.44978821710930317,
+     "mean_abs_diff": 0.1158916016898099,
+     "n_coin_days": 173,
+     "coins": [
+      "ARIAUSDT",
+      "BANANAS31USDT",
+      "BCHUSDT",
+      "BIOUSDT",
+      "ESPORTSUSDT",
+      "HUSDT",
+      "NEARUSDT",
+      "NMRUSDT",
+      "PEOPLEUSDT",
+      "VELVETUSDT"
+     ]
+    }
+   },
+   "1h": {
+    "before_2024-04-23": {
+     "n_rows": 1896,
+     "corr": 0.5182105638443625,
+     "mean_abs_diff": 0.05065818844591012,
+     "n_coin_days": 79,
+     "coins": [
+      "BCHUSDT",
+      "CTSIUSDT",
+      "INJUSDT",
+      "NEARUSDT",
+      "NMRUSDT",
+      "PEOPLEUSDT"
+     ]
+    },
+    "from_2024-04-23": {
+     "n_rows": 4152,
+     "corr": 0.47826689090559144,
+     "mean_abs_diff": 0.04590970039482521,
+     "n_coin_days": 173,
+     "coins": [
+      "ARIAUSDT",
+      "BANANAS31USDT",
+      "BCHUSDT",
+      "BIOUSDT",
+      "ESPORTSUSDT",
+      "HUSDT",
+      "NEARUSDT",
+      "NMRUSDT",
+      "PEOPLEUSDT",
+      "VELVETUSDT"
+     ]
+    }
+   }
+  },
+  "tick_direction": {
+   "pooled": {
+    "all": {
+     "files": 324,
+     "buy_trades": 82263115,
+     "sell_trades": 81666717,
+     "buy_share_plus_or_zeroplus": 0.8190972831505348,
+     "sell_share_minus_or_zerominus": 0.9103069981373195,
+     "files_with_zero_plus_tick": 221,
+     "files_with_zero_minus_tick": 324
+    },
+    "before_2024-04-23": {
+     "files": 103,
+     "buy_trades": 11611368,
+     "sell_trades": 11507874,
+     "buy_share_plus_or_zeroplus": 0.3323858997492802,
+     "sell_share_minus_or_zerominus": 0.9641986000194301,
+     "files_with_zero_plus_tick": 0,
+     "files_with_zero_minus_tick": 103
+    },
+    "from_2024-04-23": {
+     "files": 221,
+     "buy_trades": 70651747,
+     "sell_trades": 70158843,
+     "buy_share_plus_or_zeroplus": 0.8990866000808161,
+     "sell_share_minus_or_zerominus": 0.9014673745403697,
+     "files_with_zero_plus_tick": 221,
+     "files_with_zero_minus_tick": 221
+    }
+   },
+   "by_coin": {
+    "NMRUSDT": {
+     "all": {
+      "files": 27,
+      "buy_trades": 5431825,
+      "sell_trades": 5344125,
+      "buy_share_plus_or_zeroplus": 0.9025104822044157,
+      "sell_share_minus_or_zerominus": 0.9059082637475733,
+      "files_with_zero_plus_tick": 18,
+      "files_with_zero_minus_tick": 27
+     },
+     "before_2024-04-23": {
+      "files": 9,
+      "buy_trades": 19154,
+      "sell_trades": 19620,
+      "buy_share_plus_or_zeroplus": 0.5235459956144931,
+      "sell_share_minus_or_zerominus": 0.8872579001019368,
+      "files_with_zero_plus_tick": 0,
+      "files_with_zero_minus_tick": 9
+     },
+     "from_2024-04-23": {
+      "files": 18,
+      "buy_trades": 5412671,
+      "sell_trades": 5324505,
+      "buy_share_plus_or_zeroplus": 0.9038515365149664,
+      "sell_share_minus_or_zerominus": 0.9059769875321744,
+      "files_with_zero_plus_tick": 18,
+      "files_with_zero_minus_tick": 18
+     }
+    },
+    "ARIAUSDT": {
+     "all": {
+      "files": 27,
+      "buy_trades": 10374231,
+      "sell_trades": 10427147,
+      "buy_share_plus_or_zeroplus": 0.897577950597013,
+      "sell_share_minus_or_zerominus": 0.8976589665418546,
+      "files_with_zero_plus_tick": 27,
+      "files_with_zero_minus_tick": 27
+     },
+     "from_2024-04-23": {
+      "files": 27,
+      "buy_trades": 10374231,
+      "sell_trades": 10427147,
+      "buy_share_plus_or_zeroplus": 0.897577950597013,
+      "sell_share_minus_or_zerominus": 0.8976589665418546,
+      "files_with_zero_plus_tick": 27,
+      "files_with_zero_minus_tick": 27
+     }
+    },
+    "ESPORTSUSDT": {
+     "all": {
+      "files": 27,
+      "buy_trades": 3713755,
+      "sell_trades": 3710341,
+      "buy_share_plus_or_zeroplus": 0.8870509767068641,
+      "sell_share_minus_or_zerominus": 0.8875151906522878,
+      "files_with_zero_plus_tick": 27,
+      "files_with_zero_minus_tick": 27
+     },
+     "from_2024-04-23": {
+      "files": 27,
+      "buy_trades": 3713755,
+      "sell_trades": 3710341,
+      "buy_share_plus_or_zeroplus": 0.8870509767068641,
+      "sell_share_minus_or_zerominus": 0.8875151906522878,
+      "files_with_zero_plus_tick": 27,
+      "files_with_zero_minus_tick": 27
+     }
+    },
+    "HUSDT": {
+     "all": {
+      "files": 27,
+      "buy_trades": 22184664,
+      "sell_trades": 22224134,
+      "buy_share_plus_or_zeroplus": 0.9098429888322852,
+      "sell_share_minus_or_zerominus": 0.9109651246703246,
+      "files_with_zero_plus_tick": 27,
+      "files_with_zero_minus_tick": 27
+     },
+     "from_2024-04-23": {
+      "files": 27,
+      "buy_trades": 22184664,
+      "sell_trades": 22224134,
+      "buy_share_plus_or_zeroplus": 0.9098429888322852,
+      "sell_share_minus_or_zerominus": 0.9109651246703246,
+      "files_with_zero_plus_tick": 27,
+      "files_with_zero_minus_tick": 27
+     }
+    },
+    "CTSIUSDT": {
+     "all": {
+      "files": 27,
+      "buy_trades": 842811,
+      "sell_trades": 882121,
+      "buy_share_plus_or_zeroplus": 0.25818837200748446,
+      "sell_share_minus_or_zerominus": 0.9641126330741474,
+      "files_with_zero_plus_tick": 0,
+      "files_with_zero_minus_tick": 27
+     },
+     "before_2024-04-23": {
+      "files": 27,
+      "buy_trades": 842811,
+      "sell_trades": 882121,
+      "buy_share_plus_or_zeroplus": 0.25818837200748446,
+      "sell_share_minus_or_zerominus": 0.9641126330741474,
+      "files_with_zero_plus_tick": 0,
+      "files_with_zero_minus_tick": 27
+     }
+    },
+    "BANANAS31USDT": {
+     "all": {
+      "files": 27,
+      "buy_trades": 4947167,
+      "sell_trades": 4832683,
+      "buy_share_plus_or_zeroplus": 0.8904122298681245,
+      "sell_share_minus_or_zerominus": 0.894230803054949,
+      "files_with_zero_plus_tick": 27,
+      "files_with_zero_minus_tick": 27
+     },
+     "from_2024-04-23": {
+      "files": 27,
+      "buy_trades": 4947167,
+      "sell_trades": 4832683,
+      "buy_share_plus_or_zeroplus": 0.8904122298681245,
+      "sell_share_minus_or_zerominus": 0.894230803054949,
+      "files_with_zero_plus_tick": 27,
+      "files_with_zero_minus_tick": 27
+     }
+    },
+    "VELVETUSDT": {
+     "all": {
+      "files": 27,
+      "buy_trades": 6249304,
+      "sell_trades": 6245879,
+      "buy_share_plus_or_zeroplus": 0.8788017033576859,
+      "sell_share_minus_or_zerominus": 0.8776628557805874,
+      "files_with_zero_plus_tick": 27,
+      "files_with_zero_minus_tick": 27
+     },
+     "from_2024-04-23": {
+      "files": 27,
+      "buy_trades": 6249304,
+      "sell_trades": 6245879,
+      "buy_share_plus_or_zeroplus": 0.8788017033576859,
+      "sell_share_minus_or_zerominus": 0.8776628557805874,
+      "files_with_zero_plus_tick": 27,
+      "files_with_zero_minus_tick": 27
+     }
+    },
+    "BIOUSDT": {
+     "all": {
+      "files": 27,
+      "buy_trades": 11357380,
+      "sell_trades": 11034736,
+      "buy_share_plus_or_zeroplus": 0.9144360759259618,
+      "sell_share_minus_or_zerominus": 0.91814756601336,
+      "files_with_zero_plus_tick": 27,
+      "files_with_zero_minus_tick": 27
+     },
+     "from_2024-04-23": {
+      "files": 27,
+      "buy_trades": 11357380,
+      "sell_trades": 11034736,
+      "buy_share_plus_or_zeroplus": 0.9144360759259618,
+      "sell_share_minus_or_zerominus": 0.91814756601336,
+      "files_with_zero_plus_tick": 27,
+      "files_with_zero_minus_tick": 27
+     }
+    },
+    "PEOPLEUSDT": {
+     "all": {
+      "files": 27,
+      "buy_trades": 3053121,
+      "sell_trades": 3015666,
+      "buy_share_plus_or_zeroplus": 0.7058989800928296,
+      "sell_share_minus_or_zerominus": 0.9022129771665695,
+      "files_with_zero_plus_tick": 18,
+      "files_with_zero_minus_tick": 27
+     },
+     "before_2024-04-23": {
+      "files": 9,
+      "buy_trades": 733607,
+      "sell_trades": 723530,
+      "buy_share_plus_or_zeroplus": 0.1909223875999002,
+      "sell_share_minus_or_zerominus": 0.9835321272096527,
+      "files_with_zero_plus_tick": 0,
+      "files_with_zero_minus_tick": 9
+     },
+     "from_2024-04-23": {
+      "files": 18,
+      "buy_trades": 2319514,
+      "sell_trades": 2292136,
+      "buy_share_plus_or_zeroplus": 0.8687738034777975,
+      "sell_share_minus_or_zerominus": 0.8765439747030718,
+      "files_with_zero_plus_tick": 18,
+      "files_with_zero_minus_tick": 18
+     }
+    },
+    "INJUSDT": {
+     "all": {
+      "files": 27,
+      "buy_trades": 5696495,
+      "sell_trades": 5669000,
+      "buy_share_plus_or_zeroplus": 0.4695659348423899,
+      "sell_share_minus_or_zerominus": 0.9494745104956782,
+      "files_with_zero_plus_tick": 0,
+      "files_with_zero_minus_tick": 27
+     },
+     "before_2024-04-23": {
+      "files": 27,
+      "buy_trades": 5696495,
+      "sell_trades": 5669000,
+      "buy_share_plus_or_zeroplus": 0.4695659348423899,
+      "sell_share_minus_or_zerominus": 0.9494745104956782,
+      "files_with_zero_plus_tick": 0,
+      "files_with_zero_minus_tick": 27
+     }
+    },
+    "NEARUSDT": {
+     "all": {
+      "files": 27,
+      "buy_trades": 6263119,
+      "sell_trades": 6102345,
+      "buy_share_plus_or_zeroplus": 0.6067393897513363,
+      "sell_share_minus_or_zerominus": 0.9160899621375062,
+      "files_with_zero_plus_tick": 14,
+      "files_with_zero_minus_tick": 27
+     },
+     "before_2024-04-23": {
+      "files": 13,
+      "buy_trades": 2343813,
+      "sell_trades": 2208608,
+      "buy_share_plus_or_zeroplus": 0.1717957021315267,
+      "sell_share_minus_or_zerominus": 0.9787676219591707,
+      "files_with_zero_plus_tick": 0,
+      "files_with_zero_minus_tick": 13
+     },
+     "from_2024-04-23": {
+      "files": 14,
+      "buy_trades": 3919306,
+      "sell_trades": 3893737,
+      "buy_share_plus_or_zeroplus": 0.8668432625571977,
+      "sell_share_minus_or_zerominus": 0.8805378997091997,
+      "files_with_zero_plus_tick": 14,
+      "files_with_zero_minus_tick": 14
+     }
+    },
+    "BCHUSDT": {
+     "all": {
+      "files": 27,
+      "buy_trades": 2149243,
+      "sell_trades": 2178540,
+      "buy_share_plus_or_zeroplus": 0.2598161306097077,
+      "sell_share_minus_or_zerominus": 0.9745742561532035,
+      "files_with_zero_plus_tick": 9,
+      "files_with_zero_minus_tick": 27
+     },
+     "before_2024-04-23": {
+      "files": 18,
+      "buy_trades": 1975488,
+      "sell_trades": 2004995,
+      "buy_share_plus_or_zeroplus": 0.20968186088703145,
+      "sell_share_minus_or_zerominus": 0.9835954703128935,
+      "files_with_zero_plus_tick": 0,
+      "files_with_zero_minus_tick": 18
+     },
+     "from_2024-04-23": {
+      "files": 9,
+      "buy_trades": 173755,
+      "sell_trades": 173545,
+      "buy_share_plus_or_zeroplus": 0.8298120917383672,
+      "sell_share_minus_or_zerominus": 0.8703506295197211,
+      "files_with_zero_plus_tick": 9,
+      "files_with_zero_minus_tick": 9
+     }
+    }
+   },
+   "by_coin_day": {
+    "NMRUSDT:2025-09-16": {
+     "buy_share_plus_or_zeroplus": 0.832135523613963,
+     "sell_share_minus_or_zerominus": 0.8766813565817206
+    },
+    "NMRUSDT:2025-09-17": {
+     "buy_share_plus_or_zeroplus": 0.8466085613045158,
+     "sell_share_minus_or_zerominus": 0.8671223863137886
+    },
+    "NMRUSDT:2025-09-18": {
+     "buy_share_plus_or_zeroplus": 0.8719643962667477,
+     "sell_share_minus_or_zerominus": 0.871020285424315
+    },
+    "NMRUSDT:2025-09-19": {
+     "buy_share_plus_or_zeroplus": 0.8698787912027642,
+     "sell_share_minus_or_zerominus": 0.8916332637046237
+    },
+    "NMRUSDT:2025-09-20": {
+     "buy_share_plus_or_zeroplus": 0.8390523500191058,
+     "sell_share_minus_or_zerominus": 0.8614029142663504
+    },
+    "NMRUSDT:2025-09-21": {
+     "buy_share_plus_or_zeroplus": 0.8476780659475174,
+     "sell_share_minus_or_zerominus": 0.8864706208118736
+    },
+    "NMRUSDT:2025-09-22": {
+     "buy_share_plus_or_zeroplus": 0.8569110146271551,
+     "sell_share_minus_or_zerominus": 0.887502691065662
+    },
+    "NMRUSDT:2025-09-23": {
+     "buy_share_plus_or_zeroplus": 0.8881604240872096,
+     "sell_share_minus_or_zerominus": 0.8914620882045413
+    },
+    "NMRUSDT:2025-09-24": {
+     "buy_share_plus_or_zeroplus": 0.8861785455931426,
+     "sell_share_minus_or_zerominus": 0.8890968647636874
+    },
+    "NMRUSDT:2025-09-05": {
+     "buy_share_plus_or_zeroplus": 0.9061591578313593,
+     "sell_share_minus_or_zerominus": 0.90917183226245
+    },
+    "NMRUSDT:2025-09-06": {
+     "buy_share_plus_or_zeroplus": 0.9149409209589913,
+     "sell_share_minus_or_zerominus": 0.907196896725503
+    },
+    "NMRUSDT:2025-09-07": {
+     "buy_share_plus_or_zeroplus": 0.9252897308566319,
+     "sell_share_minus_or_zerominus": 0.9231179073162199
+    },
+    "NMRUSDT:2025-09-08": {
+     "buy_share_plus_or_zeroplus": 0.8895174196198578,
+     "sell_share_minus_or_zerominus": 0.9081178129179703
+    },
+    "NMRUSDT:2025-09-09": {
+     "buy_share_plus_or_zeroplus": 0.8867360932813155,
+     "sell_share_minus_or_zerominus": 0.8945682808096336
+    },
+    "NMRUSDT:2025-09-10": {
+     "buy_share_plus_or_zeroplus": 0.8959744520539401,
+     "sell_share_minus_or_zerominus": 0.8867741308992038
+    },
+    "NMRUSDT:2025-09-11": {
+     "buy_share_plus_or_zeroplus": 0.9000765017775413,
+     "sell_share_minus_or_zerominus": 0.9045641161716841
+    },
+    "NMRUSDT:2025-09-12": {
+     "buy_share_plus_or_zeroplus": 0.8991719037139552,
+     "sell_share_minus_or_zerominus": 0.9102158610980761
+    },
+    "NMRUSDT:2025-09-13": {
+     "buy_share_plus_or_zeroplus": 0.9043502978151607,
+     "sell_share_minus_or_zerominus": 0.9120368801057591
+    },
+    "NMRUSDT:2023-09-21": {
+     "buy_share_plus_or_zeroplus": 0.542283950617284,
+     "sell_share_minus_or_zerominus": 0.907859078590786
+    },
+    "NMRUSDT:2023-09-22": {
+     "buy_share_plus_or_zeroplus": 0.5492260061919505,
+     "sell_share_minus_or_zerominus": 0.8783068783068783
+    },
+    "NMRUSDT:2023-09-23": {
+     "buy_share_plus_or_zeroplus": 0.49659201557935734,
+     "sell_share_minus_or_zerominus": 0.8952794357026587
+    },
+    "NMRUSDT:2023-09-24": {
+     "buy_share_plus_or_zeroplus": 0.5019347705914871,
+     "sell_share_minus_or_zerominus": 0.902465166130761
+    },
+    "NMRUSDT:2023-09-25": {
+     "buy_share_plus_or_zeroplus": 0.5223880597014925,
+     "sell_share_minus_or_zerominus": 0.8907637655417406
+    },
+    "NMRUSDT:2023-09-26": {
+     "buy_share_plus_or_zeroplus": 0.5250683682771194,
+     "sell_share_minus_or_zerominus": 0.871342512908778
+    },
+    "NMRUSDT:2023-09-27": {
+     "buy_share_plus_or_zeroplus": 0.5347113884555382,
+     "sell_share_minus_or_zerominus": 0.8864646464646465
+    },
+    "NMRUSDT:2023-09-28": {
+     "buy_share_plus_or_zeroplus": 0.5170789163722026,
+     "sell_share_minus_or_zerominus": 0.8706331877729258
+    },
+    "NMRUSDT:2023-09-29": {
+     "buy_share_plus_or_zeroplus": 0.5087620124364047,
+     "sell_share_minus_or_zerominus": 0.8690148596587782
+    },
+    "ARIAUSDT:2026-04-20": {
+     "buy_share_plus_or_zeroplus": 0.8968991395662094,
+     "sell_share_minus_or_zerominus": 0.8887395695489109
+    },
+    "ARIAUSDT:2026-04-21": {
+     "buy_share_plus_or_zeroplus": 0.8937565911424337,
+     "sell_share_minus_or_zerominus": 0.8878946883917886
+    },
+    "ARIAUSDT:2026-04-22": {
+     "buy_share_plus_or_zeroplus": 0.8912797066247559,
+     "sell_share_minus_or_zerominus": 0.8646519555903626
+    },
+    "ARIAUSDT:2026-04-23": {
+     "buy_share_plus_or_zeroplus": 0.8950973786376616,
+     "sell_share_minus_or_zerominus": 0.842431567721294
+    },
+    "ARIAUSDT:2026-04-24": {
+     "buy_share_plus_or_zeroplus": 0.8786856127886323,
+     "sell_share_minus_or_zerominus": 0.8591655722073296
+    },
+    "ARIAUSDT:2026-04-25": {
+     "buy_share_plus_or_zeroplus": 0.8415834221550207,
+     "sell_share_minus_or_zerominus": 0.8720493981553853
+    },
+    "ARIAUSDT:2026-04-26": {
+     "buy_share_plus_or_zeroplus": 0.8394231156588647,
+     "sell_share_minus_or_zerominus": 0.8728060480127326
+    },
+    "ARIAUSDT:2026-04-27": {
+     "buy_share_plus_or_zeroplus": 0.9132602826742894,
+     "sell_share_minus_or_zerominus": 0.9275526375367896
+    },
+    "ARIAUSDT:2026-04-28": {
+     "buy_share_plus_or_zeroplus": 0.8996539792387543,
+     "sell_share_minus_or_zerominus": 0.9162821357943309
+    },
+    "ARIAUSDT:2026-04-11": {
+     "buy_share_plus_or_zeroplus": 0.9030252800290895,
+     "sell_share_minus_or_zerominus": 0.8957073396295154
+    },
+    "ARIAUSDT:2026-04-12": {
+     "buy_share_plus_or_zeroplus": 0.9068494164040398,
+     "sell_share_minus_or_zerominus": 0.9054708239087995
+    },
+    "ARIAUSDT:2026-04-13": {
+     "buy_share_plus_or_zeroplus": 0.9071214843040574,
+     "sell_share_minus_or_zerominus": 0.9002698672113024
+    },
+    "ARIAUSDT:2026-04-14": {
+     "buy_share_plus_or_zeroplus": 0.9044952056402543,
+     "sell_share_minus_or_zerominus": 0.910748594068652
+    },
+    "ARIAUSDT:2026-04-15": {
+     "buy_share_plus_or_zeroplus": 0.8754405255547668,
+     "sell_share_minus_or_zerominus": 0.8803208468611028
+    },
+    "ARIAUSDT:2026-04-16": {
+     "buy_share_plus_or_zeroplus": 0.886930292628216,
+     "sell_share_minus_or_zerominus": 0.88649561908518
+    },
+    "ARIAUSDT:2026-04-17": {
+     "buy_share_plus_or_zeroplus": 0.8829550392180577,
+     "sell_share_minus_or_zerominus": 0.8841385809849696
+    },
+    "ARIAUSDT:2026-04-18": {
+     "buy_share_plus_or_zeroplus": 0.8824065282660576,
+     "sell_share_minus_or_zerominus": 0.8888368150363928
+    },
+    "ARIAUSDT:2026-04-19": {
+     "buy_share_plus_or_zeroplus": 0.8682483072310953,
+     "sell_share_minus_or_zerominus": 0.8785612627765558
+    },
+    "ARIAUSDT:2026-04-29": {
+     "buy_share_plus_or_zeroplus": 0.8801564027370479,
+     "sell_share_minus_or_zerominus": 0.9219927515388598
+    },
+    "ARIAUSDT:2026-04-30": {
+     "buy_share_plus_or_zeroplus": 0.9199215914040947,
+     "sell_share_minus_or_zerominus": 0.9109069405180868
+    },
+    "ARIAUSDT:2026-05-01": {
+     "buy_share_plus_or_zeroplus": 0.9049527363945058,
+     "sell_share_minus_or_zerominus": 0.9033218785796105
+    },
+    "ARIAUSDT:2026-05-02": {
+     "buy_share_plus_or_zeroplus": 0.8805304301559367,
+     "sell_share_minus_or_zerominus": 0.8886774130899203
+    },
+    "ARIAUSDT:2026-05-03": {
+     "buy_share_plus_or_zeroplus": 0.8590619307832422,
+     "sell_share_minus_or_zerominus": 0.8855554268504575
+    },
+    "ARIAUSDT:2026-05-04": {
+     "buy_share_plus_or_zeroplus": 0.8979194874044127,
+     "sell_share_minus_or_zerominus": 0.9103145014816939
+    },
+    "ARIAUSDT:2026-05-05": {
+     "buy_share_plus_or_zeroplus": 0.8332765860855749,
+     "sell_share_minus_or_zerominus": 0.8840441654037671
+    },
+    "ARIAUSDT:2026-05-06": {
+     "buy_share_plus_or_zeroplus": 0.8615792143380488,
+     "sell_share_minus_or_zerominus": 0.9127592304806816
+    },
+    "ARIAUSDT:2026-05-07": {
+     "buy_share_plus_or_zeroplus": 0.8608541973490427,
+     "sell_share_minus_or_zerominus": 0.8772805719921104
+    },
+    "ESPORTSUSDT:2026-06-23": {
+     "buy_share_plus_or_zeroplus": 0.9103051951146708,
+     "sell_share_minus_or_zerominus": 0.913147358419138
+    },
+    "ESPORTSUSDT:2026-06-24": {
+     "buy_share_plus_or_zeroplus": 0.8953886503960045,
+     "sell_share_minus_or_zerominus": 0.8977538687253293
+    },
+    "ESPORTSUSDT:2026-06-25": {
+     "buy_share_plus_or_zeroplus": 0.8897851338087462,
+     "sell_share_minus_or_zerominus": 0.9001577309614918
+    },
+    "ESPORTSUSDT:2026-06-26": {
+     "buy_share_plus_or_zeroplus": 0.88437269878857,
+     "sell_share_minus_or_zerominus": 0.9006253782529756
+    },
+    "ESPORTSUSDT:2026-06-27": {
+     "buy_share_plus_or_zeroplus": 0.8971350330173146,
+     "sell_share_minus_or_zerominus": 0.8999913904433922
+    },
+    "ESPORTSUSDT:2026-06-28": {
+     "buy_share_plus_or_zeroplus": 0.85595862803255,
+     "sell_share_minus_or_zerominus": 0.874372576539715
+    },
+    "ESPORTSUSDT:2026-06-29": {
+     "buy_share_plus_or_zeroplus": 0.9045393819533168,
+     "sell_share_minus_or_zerominus": 0.9027280561226555
+    },
+    "ESPORTSUSDT:2026-06-30": {
+     "buy_share_plus_or_zeroplus": 0.8709242545413002,
+     "sell_share_minus_or_zerominus": 0.8707641712774704
+    },
+    "ESPORTSUSDT:2026-07-01": {
+     "buy_share_plus_or_zeroplus": 0.8801654024153134,
+     "sell_share_minus_or_zerominus": 0.8766456783056669
+    },
+    "ESPORTSUSDT:2026-07-29": {
+     "buy_share_plus_or_zeroplus": 0.8899071851836119,
+     "sell_share_minus_or_zerominus": 0.878714670660319
+    },
+    "ESPORTSUSDT:2026-07-30": {
+     "buy_share_plus_or_zeroplus": 0.9034919953330829,
+     "sell_share_minus_or_zerominus": 0.9011315317847981
+    },
+    "ESPORTSUSDT:2026-07-31": {
+     "buy_share_plus_or_zeroplus": 0.8959200161583518,
+     "sell_share_minus_or_zerominus": 0.8834724274826857
+    },
+    "ESPORTSUSDT:2026-08-01": {
+     "buy_share_plus_or_zeroplus": 0.8902377734841801,
+     "sell_share_minus_or_zerominus": 0.8556064552134686
+    },
+    "ESPORTSUSDT:2026-08-02": {
+     "buy_share_plus_or_zeroplus": 0.8675889572831647,
+     "sell_share_minus_or_zerominus": 0.8789227104980762
+    },
+    "ESPORTSUSDT:2026-08-03": {
+     "buy_share_plus_or_zeroplus": 0.8593726991606538,
+     "sell_share_minus_or_zerominus": 0.8516130852459479
+    },
+    "ESPORTSUSDT:2026-08-04": {
+     "buy_share_plus_or_zeroplus": 0.8532899665612952,
+     "sell_share_minus_or_zerominus": 0.8146359827157261
+    },
+    "ESPORTSUSDT:2026-08-05": {
+     "buy_share_plus_or_zeroplus": 0.8781867062204506,
+     "sell_share_minus_or_zerominus": 0.8806005001452648
+    },
+    "ESPORTSUSDT:2026-08-06": {
+     "buy_share_plus_or_zeroplus": 0.8754064625065133,
+     "sell_share_minus_or_zerominus": 0.8768606753652934
+    },
+    "ESPORTSUSDT:2026-07-03": {
+     "buy_share_plus_or_zeroplus": 0.860902453117613,
+     "sell_share_minus_or_zerominus": 0.864181856129122
+    },
+    "ESPORTSUSDT:2026-07-04": {
+     "buy_share_plus_or_zeroplus": 0.8549380505622001,
+     "sell_share_minus_or_zerominus": 0.8390987408880053
+    },
+    "ESPORTSUSDT:2026-07-05": {
+     "buy_share_plus_or_zeroplus": 0.8561264624094997,
+     "sell_share_minus_or_zerominus": 0.8465689121176926
+    },
+    "ESPORTSUSDT:2026-07-06": {
+     "buy_share_plus_or_zeroplus": 0.8475340687865023,
+     "sell_share_minus_or_zerominus": 0.8709123814278582
+    },
+    "ESPORTSUSDT:2026-07-07": {
+     "buy_share_plus_or_zeroplus": 0.8539648852016207,
+     "sell_share_minus_or_zerominus": 0.86354758832351
+    },
+    "ESPORTSUSDT:2026-07-08": {
+     "buy_share_plus_or_zeroplus": 0.8493299984629787,
+     "sell_share_minus_or_zerominus": 0.8685753984689174
+    },
+    "ESPORTSUSDT:2026-07-09": {
+     "buy_share_plus_or_zeroplus": 0.8987126012673458,
+     "sell_share_minus_or_zerominus": 0.9019446069533824
+    },
+    "ESPORTSUSDT:2026-07-10": {
+     "buy_share_plus_or_zeroplus": 0.864865320717165,
+     "sell_share_minus_or_zerominus": 0.8768445312249928
+    },
+    "ESPORTSUSDT:2026-07-11": {
+     "buy_share_plus_or_zeroplus": 0.8646484589228913,
+     "sell_share_minus_or_zerominus": 0.8599583239185559
+    },
+    "HUSDT:2026-06-30": {
+     "buy_share_plus_or_zeroplus": 0.9016860378513082,
+     "sell_share_minus_or_zerominus": 0.8998199230259208
+    },
+    "HUSDT:2026-07-01": {
+     "buy_share_plus_or_zeroplus": 0.905610868861644,
+     "sell_share_minus_or_zerominus": 0.8871236788940009
+    },
+    "HUSDT:2026-07-02": {
+     "buy_share_plus_or_zeroplus": 0.8985902031063321,
+     "sell_share_minus_or_zerominus": 0.8878284703399161
+    },
+    "HUSDT:2026-07-03": {
+     "buy_share_plus_or_zeroplus": 0.8778910826643523,
+     "sell_share_minus_or_zerominus": 0.8667115015883009
+    },
+    "HUSDT:2026-07-04": {
+     "buy_share_plus_or_zeroplus": 0.8939812963230852,
+     "sell_share_minus_or_zerominus": 0.8632420648230021
+    },
+    "HUSDT:2026-07-05": {
+     "buy_share_plus_or_zeroplus": 0.8764665393152412,
+     "sell_share_minus_or_zerominus": 0.874349567913552
+    },
+    "HUSDT:2026-07-06": {
+     "buy_share_plus_or_zeroplus": 0.8887562962243468,
+     "sell_share_minus_or_zerominus": 0.8692304721195813
+    },
+    "HUSDT:2026-07-07": {
+     "buy_share_plus_or_zeroplus": 0.8899616877940911,
+     "sell_share_minus_or_zerominus": 0.878339050638398
+    },
+    "HUSDT:2026-07-08": {
+     "buy_share_plus_or_zeroplus": 0.8568017510114744,
+     "sell_share_minus_or_zerominus": 0.8858198614318706
+    },
+    "HUSDT:2026-06-14": {
+     "buy_share_plus_or_zeroplus": 0.9104533784754539,
+     "sell_share_minus_or_zerominus": 0.9126529312775731
+    },
+    "HUSDT:2026-06-15": {
+     "buy_share_plus_or_zeroplus": 0.9198024569119705,
+     "sell_share_minus_or_zerominus": 0.9192549621111258
+    },
+    "HUSDT:2026-06-16": {
+     "buy_share_plus_or_zeroplus": 0.9193473238301455,
+     "sell_share_minus_or_zerominus": 0.9191920678714246
+    },
+    "HUSDT:2026-06-17": {
+     "buy_share_plus_or_zeroplus": 0.9136013806057262,
+     "sell_share_minus_or_zerominus": 0.9129906315227416
+    },
+    "HUSDT:2026-06-18": {
+     "buy_share_plus_or_zeroplus": 0.8949260336179233,
+     "sell_share_minus_or_zerominus": 0.9021251253339435
+    },
+    "HUSDT:2026-06-19": {
+     "buy_share_plus_or_zeroplus": 0.8801535357303333,
+     "sell_share_minus_or_zerominus": 0.8841807969908441
+    },
+    "HUSDT:2026-06-20": {
+     "buy_share_plus_or_zeroplus": 0.8742266810493687,
+     "sell_share_minus_or_zerominus": 0.8868006697334596
+    },
+    "HUSDT:2026-06-21": {
+     "buy_share_plus_or_zeroplus": 0.881134016690165,
+     "sell_share_minus_or_zerominus": 0.8751263489609656
+    },
+    "HUSDT:2026-06-22": {
+     "buy_share_plus_or_zeroplus": 0.8855552640055978,
+     "sell_share_minus_or_zerominus": 0.8965261493155914
+    },
+    "HUSDT:2025-10-25": {
+     "buy_share_plus_or_zeroplus": 0.9106755452852568,
+     "sell_share_minus_or_zerominus": 0.9160071969592483
+    },
+    "HUSDT:2025-10-26": {
+     "buy_share_plus_or_zeroplus": 0.9080468881824884,
+     "sell_share_minus_or_zerominus": 0.9082180885599273
+    },
+    "HUSDT:2025-10-27": {
+     "buy_share_plus_or_zeroplus": 0.9052904296098857,
+     "sell_share_minus_or_zerominus": 0.914556055569375
+    },
+    "HUSDT:2025-10-28": {
+     "buy_share_plus_or_zeroplus": 0.9050375776882791,
+     "sell_share_minus_or_zerominus": 0.9079217352092833
+    },
+    "HUSDT:2025-10-29": {
+     "buy_share_plus_or_zeroplus": 0.9095703930697153,
+     "sell_share_minus_or_zerominus": 0.9138307384809594
+    },
+    "HUSDT:2025-10-30": {
+     "buy_share_plus_or_zeroplus": 0.9144289215469418,
+     "sell_share_minus_or_zerominus": 0.9098609851772476
+    },
+    "HUSDT:2025-10-31": {
+     "buy_share_plus_or_zeroplus": 0.9123936115496599,
+     "sell_share_minus_or_zerominus": 0.9182944977578698
+    },
+    "HUSDT:2025-11-01": {
+     "buy_share_plus_or_zeroplus": 0.9137838306345869,
+     "sell_share_minus_or_zerominus": 0.9159987585124058
+    },
+    "HUSDT:2025-11-02": {
+     "buy_share_plus_or_zeroplus": 0.9146670876306743,
+     "sell_share_minus_or_zerominus": 0.9078040216068075
+    },
+    "CTSIUSDT:2023-04-25": {
+     "buy_share_plus_or_zeroplus": 0.2554677754677755,
+     "sell_share_minus_or_zerominus": 0.9619219690125961
+    },
+    "CTSIUSDT:2023-04-26": {
+     "buy_share_plus_or_zeroplus": 0.2783994574432011,
+     "sell_share_minus_or_zerominus": 0.9564804041206686
+    },
+    "CTSIUSDT:2023-04-27": {
+     "buy_share_plus_or_zeroplus": 0.2621921060441191,
+     "sell_share_minus_or_zerominus": 0.9528367186194716
+    },
+    "CTSIUSDT:2023-04-28": {
+     "buy_share_plus_or_zeroplus": 0.25137343771459963,
+     "sell_share_minus_or_zerominus": 0.9639729650308552
+    },
+    "CTSIUSDT:2023-04-29": {
+     "buy_share_plus_or_zeroplus": 0.24458513828723757,
+     "sell_share_minus_or_zerominus": 0.9613862257014689
+    },
+    "CTSIUSDT:2023-04-30": {
+     "buy_share_plus_or_zeroplus": 0.253211629479378,
+     "sell_share_minus_or_zerominus": 0.9620570473622242
+    },
+    "CTSIUSDT:2023-05-01": {
+     "buy_share_plus_or_zeroplus": 0.2433255878978374,
+     "sell_share_minus_or_zerominus": 0.975038224329571
+    },
+    "CTSIUSDT:2023-05-02": {
+     "buy_share_plus_or_zeroplus": 0.22760601915184678,
+     "sell_share_minus_or_zerominus": 0.9763144896951192
+    },
+    "CTSIUSDT:2023-05-03": {
+     "buy_share_plus_or_zeroplus": 0.23382888295106075,
+     "sell_share_minus_or_zerominus": 0.9726225339087546
+    },
+    "CTSIUSDT:2023-05-12": {
+     "buy_share_plus_or_zeroplus": 0.2404594767070836,
+     "sell_share_minus_or_zerominus": 0.9480866031900055
+    },
+    "CTSIUSDT:2023-05-13": {
+     "buy_share_plus_or_zeroplus": 0.23480598410472184,
+     "sell_share_minus_or_zerominus": 0.9532494516911001
+    },
+    "CTSIUSDT:2023-05-14": {
+     "buy_share_plus_or_zeroplus": 0.24434002563007262,
+     "sell_share_minus_or_zerominus": 0.9574051939584918
+    },
+    "CTSIUSDT:2023-05-15": {
+     "buy_share_plus_or_zeroplus": 0.25236946407030847,
+     "sell_share_minus_or_zerominus": 0.9530799475753604
+    },
+    "CTSIUSDT:2023-05-16": {
+     "buy_share_plus_or_zeroplus": 0.24788826628753033,
+     "sell_share_minus_or_zerominus": 0.9576192486281131
+    },
+    "CTSIUSDT:2023-05-17": {
+     "buy_share_plus_or_zeroplus": 0.3135929099616507,
+     "sell_share_minus_or_zerominus": 0.9580624281477331
+    },
+    "CTSIUSDT:2023-05-18": {
+     "buy_share_plus_or_zeroplus": 0.2562016461687608,
+     "sell_share_minus_or_zerominus": 0.9732978528170306
+    },
+    "CTSIUSDT:2023-05-19": {
+     "buy_share_plus_or_zeroplus": 0.25411458977849277,
+     "sell_share_minus_or_zerominus": 0.972277748553393
+    },
+    "CTSIUSDT:2023-05-20": {
+     "buy_share_plus_or_zeroplus": 0.2644016408061352,
+     "sell_share_minus_or_zerominus": 0.9723129569139836
+    },
+    "CTSIUSDT:2023-05-21": {
+     "buy_share_plus_or_zeroplus": 0.25091799265605874,
+     "sell_share_minus_or_zerominus": 0.968319763138416
+    },
+    "CTSIUSDT:2023-05-22": {
+     "buy_share_plus_or_zeroplus": 0.2659246575342466,
+     "sell_share_minus_or_zerominus": 0.9651441434899426
+    },
+    "CTSIUSDT:2023-05-23": {
+     "buy_share_plus_or_zeroplus": 0.251523652897359,
+     "sell_share_minus_or_zerominus": 0.9516287284144427
+    },
+    "CTSIUSDT:2023-05-24": {
+     "buy_share_plus_or_zeroplus": 0.2080005915409642,
+     "sell_share_minus_or_zerominus": 0.9642138364779874
+    },
+    "CTSIUSDT:2023-05-25": {
+     "buy_share_plus_or_zeroplus": 0.23228689775452366,
+     "sell_share_minus_or_zerominus": 0.9429702048417132
+    },
+    "CTSIUSDT:2023-05-26": {
+     "buy_share_plus_or_zeroplus": 0.23581070092698,
+     "sell_share_minus_or_zerominus": 0.9327015740443302
+    },
+    "CTSIUSDT:2023-05-27": {
+     "buy_share_plus_or_zeroplus": 0.22319060250094733,
+     "sell_share_minus_or_zerominus": 0.9504362353814739
+    },
+    "CTSIUSDT:2023-05-28": {
+     "buy_share_plus_or_zeroplus": 0.22244824697858084,
+     "sell_share_minus_or_zerominus": 0.9399801587301587
+    },
+    "CTSIUSDT:2023-05-29": {
+     "buy_share_plus_or_zeroplus": 0.2576015388029888,
+     "sell_share_minus_or_zerominus": 0.9663261538461538
+    },
+    "BANANAS31USDT:2025-07-14": {
+     "buy_share_plus_or_zeroplus": 0.8941392494799354,
+     "sell_share_minus_or_zerominus": 0.8920846134389059
+    },
+    "BANANAS31USDT:2025-07-15": {
+     "buy_share_plus_or_zeroplus": 0.8877357858921061,
+     "sell_share_minus_or_zerominus": 0.8917098782586074
+    },
+    "BANANAS31USDT:2025-07-16": {
+     "buy_share_plus_or_zeroplus": 0.8685113447703375,
+     "sell_share_minus_or_zerominus": 0.8885162983889685
+    },
+    "BANANAS31USDT:2025-07-17": {
+     "buy_share_plus_or_zeroplus": 0.8495352465356529,
+     "sell_share_minus_or_zerominus": 0.864794072891461
+    },
+    "BANANAS31USDT:2025-07-18": {
+     "buy_share_plus_or_zeroplus": 0.8713195433576394,
+     "sell_share_minus_or_zerominus": 0.8690113665517741
+    },
+    "BANANAS31USDT:2025-07-19": {
+     "buy_share_plus_or_zeroplus": 0.8542642534438316,
+     "sell_share_minus_or_zerominus": 0.8604275383433552
+    },
+    "BANANAS31USDT:2025-07-20": {
+     "buy_share_plus_or_zeroplus": 0.858944587216563,
+     "sell_share_minus_or_zerominus": 0.8518518518518519
+    },
+    "BANANAS31USDT:2025-07-21": {
+     "buy_share_plus_or_zeroplus": 0.8326264138389887,
+     "sell_share_minus_or_zerominus": 0.876557745254311
+    },
+    "BANANAS31USDT:2025-07-22": {
+     "buy_share_plus_or_zeroplus": 0.8487515288923362,
+     "sell_share_minus_or_zerominus": 0.8317234067616917
+    },
+    "BANANAS31USDT:2025-07-02": {
+     "buy_share_plus_or_zeroplus": 0.9167602839591749,
+     "sell_share_minus_or_zerominus": 0.9108844334531819
+    },
+    "BANANAS31USDT:2025-07-03": {
+     "buy_share_plus_or_zeroplus": 0.9117072238423172,
+     "sell_share_minus_or_zerominus": 0.892098071540002
+    },
+    "BANANAS31USDT:2025-07-04": {
+     "buy_share_plus_or_zeroplus": 0.8682628190388595,
+     "sell_share_minus_or_zerominus": 0.9170068428939462
+    },
+    "BANANAS31USDT:2025-07-05": {
+     "buy_share_plus_or_zeroplus": 0.9011785275970478,
+     "sell_share_minus_or_zerominus": 0.8974744940625523
+    },
+    "BANANAS31USDT:2025-07-06": {
+     "buy_share_plus_or_zeroplus": 0.9089321668478164,
+     "sell_share_minus_or_zerominus": 0.9093458759116742
+    },
+    "BANANAS31USDT:2025-07-07": {
+     "buy_share_plus_or_zeroplus": 0.89429721036604,
+     "sell_share_minus_or_zerominus": 0.8920652239801176
+    },
+    "BANANAS31USDT:2025-07-08": {
+     "buy_share_plus_or_zeroplus": 0.8874491467216147,
+     "sell_share_minus_or_zerominus": 0.9181272363393778
+    },
+    "BANANAS31USDT:2025-07-09": {
+     "buy_share_plus_or_zeroplus": 0.8935172180854088,
+     "sell_share_minus_or_zerominus": 0.8885363727883754
+    },
+    "BANANAS31USDT:2025-07-10": {
+     "buy_share_plus_or_zeroplus": 0.9131665611314086,
+     "sell_share_minus_or_zerominus": 0.90377072783239
+    },
+    "BANANAS31USDT:2025-07-25": {
+     "buy_share_plus_or_zeroplus": 0.8168009600548602,
+     "sell_share_minus_or_zerominus": 0.8242057159437111
+    },
+    "BANANAS31USDT:2025-07-26": {
+     "buy_share_plus_or_zeroplus": 0.8486484514646335,
+     "sell_share_minus_or_zerominus": 0.854868774232031
+    },
+    "BANANAS31USDT:2025-07-27": {
+     "buy_share_plus_or_zeroplus": 0.8347052507796923,
+     "sell_share_minus_or_zerominus": 0.8538732394366197
+    },
+    "BANANAS31USDT:2025-07-28": {
+     "buy_share_plus_or_zeroplus": 0.904775685688404,
+     "sell_share_minus_or_zerominus": 0.9045968592693906
+    },
+    "BANANAS31USDT:2025-07-29": {
+     "buy_share_plus_or_zeroplus": 0.8855246293336709,
+     "sell_share_minus_or_zerominus": 0.8996070177146194
+    },
+    "BANANAS31USDT:2025-07-30": {
+     "buy_share_plus_or_zeroplus": 0.8683928571428572,
+     "sell_share_minus_or_zerominus": 0.8793181916691951
+    },
+    "BANANAS31USDT:2025-07-31": {
+     "buy_share_plus_or_zeroplus": 0.8497489777961803,
+     "sell_share_minus_or_zerominus": 0.8738811062497491
+    },
+    "BANANAS31USDT:2025-08-01": {
+     "buy_share_plus_or_zeroplus": 0.855604942941807,
+     "sell_share_minus_or_zerominus": 0.8626645876645876
+    },
+    "BANANAS31USDT:2025-08-02": {
+     "buy_share_plus_or_zeroplus": 0.8379140406577263,
+     "sell_share_minus_or_zerominus": 0.8423097628911828
+    },
+    "VELVETUSDT:2026-06-16": {
+     "buy_share_plus_or_zeroplus": 0.8746698932778567,
+     "sell_share_minus_or_zerominus": 0.8772454610381084
+    },
+    "VELVETUSDT:2026-06-17": {
+     "buy_share_plus_or_zeroplus": 0.8580825178933049,
+     "sell_share_minus_or_zerominus": 0.8651880676443672
+    },
+    "VELVETUSDT:2026-06-18": {
+     "buy_share_plus_or_zeroplus": 0.8825560968954128,
+     "sell_share_minus_or_zerominus": 0.8954540151883751
+    },
+    "VELVETUSDT:2026-06-19": {
+     "buy_share_plus_or_zeroplus": 0.8927745362840046,
+     "sell_share_minus_or_zerominus": 0.8866961576162246
+    },
+    "VELVETUSDT:2026-06-20": {
+     "buy_share_plus_or_zeroplus": 0.8879578588239011,
+     "sell_share_minus_or_zerominus": 0.8693628278292815
+    },
+    "VELVETUSDT:2026-06-21": {
+     "buy_share_plus_or_zeroplus": 0.8656479959726973,
+     "sell_share_minus_or_zerominus": 0.8475701943844492
+    },
+    "VELVETUSDT:2026-06-22": {
+     "buy_share_plus_or_zeroplus": 0.8632777078511782,
+     "sell_share_minus_or_zerominus": 0.8582649287980908
+    },
+    "VELVETUSDT:2026-06-23": {
+     "buy_share_plus_or_zeroplus": 0.8657928479840433,
+     "sell_share_minus_or_zerominus": 0.8590953534838244
+    },
+    "VELVETUSDT:2026-06-24": {
+     "buy_share_plus_or_zeroplus": 0.8630233858500805,
+     "sell_share_minus_or_zerominus": 0.8386651220816254
+    },
+    "VELVETUSDT:2026-06-27": {
+     "buy_share_plus_or_zeroplus": 0.904516168432624,
+     "sell_share_minus_or_zerominus": 0.8882345452451205
+    },
+    "VELVETUSDT:2026-06-28": {
+     "buy_share_plus_or_zeroplus": 0.8839472978779865,
+     "sell_share_minus_or_zerominus": 0.8950015986945832
+    },
+    "VELVETUSDT:2026-06-29": {
+     "buy_share_plus_or_zeroplus": 0.880403062180184,
+     "sell_share_minus_or_zerominus": 0.88817864112248
+    },
+    "VELVETUSDT:2026-06-30": {
+     "buy_share_plus_or_zeroplus": 0.8618417160099946,
+     "sell_share_minus_or_zerominus": 0.8636327637753183
+    },
+    "VELVETUSDT:2026-07-01": {
+     "buy_share_plus_or_zeroplus": 0.8481339902202963,
+     "sell_share_minus_or_zerominus": 0.8998637433420043
+    },
+    "VELVETUSDT:2026-07-02": {
+     "buy_share_plus_or_zeroplus": 0.8541952255101599,
+     "sell_share_minus_or_zerominus": 0.8491072309361745
+    },
+    "VELVETUSDT:2026-07-03": {
+     "buy_share_plus_or_zeroplus": 0.8584151706482807,
+     "sell_share_minus_or_zerominus": 0.8434244549198208
+    },
+    "VELVETUSDT:2026-07-04": {
+     "buy_share_plus_or_zeroplus": 0.8690728235079394,
+     "sell_share_minus_or_zerominus": 0.8542706932168908
+    },
+    "VELVETUSDT:2026-07-05": {
+     "buy_share_plus_or_zeroplus": 0.8612181509342393,
+     "sell_share_minus_or_zerominus": 0.8503904078015027
+    },
+    "VELVETUSDT:2026-07-17": {
+     "buy_share_plus_or_zeroplus": 0.8649784214457631,
+     "sell_share_minus_or_zerominus": 0.8623718575864563
+    },
+    "VELVETUSDT:2026-07-18": {
+     "buy_share_plus_or_zeroplus": 0.8773954302561268,
+     "sell_share_minus_or_zerominus": 0.8728693346975792
+    },
+    "VELVETUSDT:2026-07-19": {
+     "buy_share_plus_or_zeroplus": 0.8539988968560397,
+     "sell_share_minus_or_zerominus": 0.8518272999769426
+    },
+    "VELVETUSDT:2026-07-20": {
+     "buy_share_plus_or_zeroplus": 0.8724827929665053,
+     "sell_share_minus_or_zerominus": 0.8770772114702604
+    },
+    "VELVETUSDT:2026-07-21": {
+     "buy_share_plus_or_zeroplus": 0.8802775553776354,
+     "sell_share_minus_or_zerominus": 0.8894965340241299
+    },
+    "VELVETUSDT:2026-07-22": {
+     "buy_share_plus_or_zeroplus": 0.8923322117938729,
+     "sell_share_minus_or_zerominus": 0.8805495628477348
+    },
+    "VELVETUSDT:2026-07-23": {
+     "buy_share_plus_or_zeroplus": 0.8899096089605031,
+     "sell_share_minus_or_zerominus": 0.9057523029682703
+    },
+    "VELVETUSDT:2026-07-24": {
+     "buy_share_plus_or_zeroplus": 0.9052618964739987,
+     "sell_share_minus_or_zerominus": 0.9171207940078381
+    },
+    "VELVETUSDT:2026-07-25": {
+     "buy_share_plus_or_zeroplus": 0.9147482518883613,
+     "sell_share_minus_or_zerominus": 0.9222279159604242
+    },
+    "BIOUSDT:2025-08-22": {
+     "buy_share_plus_or_zeroplus": 0.9215539037143099,
+     "sell_share_minus_or_zerominus": 0.9239634368849566
+    },
+    "BIOUSDT:2025-08-23": {
+     "buy_share_plus_or_zeroplus": 0.9151853294247431,
+     "sell_share_minus_or_zerominus": 0.9205878604535729
+    },
+    "BIOUSDT:2025-08-24": {
+     "buy_share_plus_or_zeroplus": 0.9334745093203127,
+     "sell_share_minus_or_zerominus": 0.932193257691793
+    },
+    "BIOUSDT:2025-08-25": {
+     "buy_share_plus_or_zeroplus": 0.9186935172096714,
+     "sell_share_minus_or_zerominus": 0.9152098206610112
+    },
+    "BIOUSDT:2025-08-26": {
+     "buy_share_plus_or_zeroplus": 0.9022546110324795,
+     "sell_share_minus_or_zerominus": 0.9040309668669593
+    },
+    "BIOUSDT:2025-08-27": {
+     "buy_share_plus_or_zeroplus": 0.9146666647541618,
+     "sell_share_minus_or_zerominus": 0.9195124245925268
+    },
+    "BIOUSDT:2025-08-28": {
+     "buy_share_plus_or_zeroplus": 0.918219672575027,
+     "sell_share_minus_or_zerominus": 0.9167299624899213
+    },
+    "BIOUSDT:2025-08-29": {
+     "buy_share_plus_or_zeroplus": 0.9009835631095122,
+     "sell_share_minus_or_zerominus": 0.910633389527588
+    },
+    "BIOUSDT:2025-08-30": {
+     "buy_share_plus_or_zeroplus": 0.9094576694546418,
+     "sell_share_minus_or_zerominus": 0.9146197763133359
+    },
+    "BIOUSDT:2026-05-18": {
+     "buy_share_plus_or_zeroplus": 0.8681605287233898,
+     "sell_share_minus_or_zerominus": 0.8604201179510966
+    },
+    "BIOUSDT:2026-05-19": {
+     "buy_share_plus_or_zeroplus": 0.845478692689687,
+     "sell_share_minus_or_zerominus": 0.8849868305531168
+    },
+    "BIOUSDT:2026-05-20": {
+     "buy_share_plus_or_zeroplus": 0.8874935884964361,
+     "sell_share_minus_or_zerominus": 0.8846594055750415
+    },
+    "BIOUSDT:2026-05-21": {
+     "buy_share_plus_or_zeroplus": 0.8927179012753584,
+     "sell_share_minus_or_zerominus": 0.8954314101977995
+    },
+    "BIOUSDT:2026-05-22": {
+     "buy_share_plus_or_zeroplus": 0.884430068398531,
+     "sell_share_minus_or_zerominus": 0.8917748917748918
+    },
+    "BIOUSDT:2026-05-23": {
+     "buy_share_plus_or_zeroplus": 0.8583376002730841,
+     "sell_share_minus_or_zerominus": 0.8184793233881593
+    },
+    "BIOUSDT:2026-05-24": {
+     "buy_share_plus_or_zeroplus": 0.827634011090573,
+     "sell_share_minus_or_zerominus": 0.8536857089806276
+    },
+    "BIOUSDT:2026-05-25": {
+     "buy_share_plus_or_zeroplus": 0.8545012679628065,
+     "sell_share_minus_or_zerominus": 0.8497713912475506
+    },
+    "BIOUSDT:2026-05-26": {
+     "buy_share_plus_or_zeroplus": 0.8328608011706603,
+     "sell_share_minus_or_zerominus": 0.8504743120127736
+    },
+    "BIOUSDT:2025-09-12": {
+     "buy_share_plus_or_zeroplus": 0.8760309232440906,
+     "sell_share_minus_or_zerominus": 0.8789803375674264
+    },
+    "BIOUSDT:2025-09-13": {
+     "buy_share_plus_or_zeroplus": 0.9103356397931816,
+     "sell_share_minus_or_zerominus": 0.9173363585843898
+    },
+    "BIOUSDT:2025-09-14": {
+     "buy_share_plus_or_zeroplus": 0.8953380236131327,
+     "sell_share_minus_or_zerominus": 0.9106092573166276
+    },
+    "BIOUSDT:2025-09-15": {
+     "buy_share_plus_or_zeroplus": 0.8825682089930794,
+     "sell_share_minus_or_zerominus": 0.9172122771827574
+    },
+    "BIOUSDT:2025-09-16": {
+     "buy_share_plus_or_zeroplus": 0.896226889383256,
+     "sell_share_minus_or_zerominus": 0.9131376006737906
+    },
+    "BIOUSDT:2025-09-17": {
+     "buy_share_plus_or_zeroplus": 0.8745893897474903,
+     "sell_share_minus_or_zerominus": 0.8963482200753503
+    },
+    "BIOUSDT:2025-09-18": {
+     "buy_share_plus_or_zeroplus": 0.9069376865420974,
+     "sell_share_minus_or_zerominus": 0.9219837063315879
+    },
+    "BIOUSDT:2025-09-19": {
+     "buy_share_plus_or_zeroplus": 0.8866751748912838,
+     "sell_share_minus_or_zerominus": 0.8964052100303728
+    },
+    "BIOUSDT:2025-09-20": {
+     "buy_share_plus_or_zeroplus": 0.9101986839210988,
+     "sell_share_minus_or_zerominus": 0.9207917214465788
+    },
+    "PEOPLEUSDT:2025-05-26": {
+     "buy_share_plus_or_zeroplus": 0.835437834028308,
+     "sell_share_minus_or_zerominus": 0.8467154769168193
+    },
+    "PEOPLEUSDT:2025-05-27": {
+     "buy_share_plus_or_zeroplus": 0.8503225806451613,
+     "sell_share_minus_or_zerominus": 0.8547604796598626
+    },
+    "PEOPLEUSDT:2025-05-28": {
+     "buy_share_plus_or_zeroplus": 0.840597737472895,
+     "sell_share_minus_or_zerominus": 0.8485724737401362
+    },
+    "PEOPLEUSDT:2025-05-29": {
+     "buy_share_plus_or_zeroplus": 0.8399341327478467,
+     "sell_share_minus_or_zerominus": 0.853638235422964
+    },
+    "PEOPLEUSDT:2025-05-30": {
+     "buy_share_plus_or_zeroplus": 0.8274771441529611,
+     "sell_share_minus_or_zerominus": 0.8579477603838721
+    },
+    "PEOPLEUSDT:2025-05-31": {
+     "buy_share_plus_or_zeroplus": 0.8169614875687722,
+     "sell_share_minus_or_zerominus": 0.8240873240374056
+    },
+    "PEOPLEUSDT:2025-06-01": {
+     "buy_share_plus_or_zeroplus": 0.8088828727588496,
+     "sell_share_minus_or_zerominus": 0.801622132103772
+    },
+    "PEOPLEUSDT:2025-06-02": {
+     "buy_share_plus_or_zeroplus": 0.820252878753669,
+     "sell_share_minus_or_zerominus": 0.8156220011111672
+    },
+    "PEOPLEUSDT:2025-06-03": {
+     "buy_share_plus_or_zeroplus": 0.8440025864856127,
+     "sell_share_minus_or_zerominus": 0.8294090024820554
+    },
+    "PEOPLEUSDT:2024-01-14": {
+     "buy_share_plus_or_zeroplus": 0.18373038416420123,
+     "sell_share_minus_or_zerominus": 0.9839785886923385
+    },
+    "PEOPLEUSDT:2024-01-15": {
+     "buy_share_plus_or_zeroplus": 0.16661310584592012,
+     "sell_share_minus_or_zerominus": 0.9841896844815219
+    },
+    "PEOPLEUSDT:2024-01-16": {
+     "buy_share_plus_or_zeroplus": 0.19483113705693803,
+     "sell_share_minus_or_zerominus": 0.9837810748834455
+    },
+    "PEOPLEUSDT:2024-01-17": {
+     "buy_share_plus_or_zeroplus": 0.18234851860102472,
+     "sell_share_minus_or_zerominus": 0.9834420762650428
+    },
+    "PEOPLEUSDT:2024-01-18": {
+     "buy_share_plus_or_zeroplus": 0.17914989692745656,
+     "sell_share_minus_or_zerominus": 0.9856885810269691
+    },
+    "PEOPLEUSDT:2024-01-19": {
+     "buy_share_plus_or_zeroplus": 0.20047030310024958,
+     "sell_share_minus_or_zerominus": 0.9839201155920516
+    },
+    "PEOPLEUSDT:2024-01-20": {
+     "buy_share_plus_or_zeroplus": 0.22607021985687342,
+     "sell_share_minus_or_zerominus": 0.9782634470220922
+    },
+    "PEOPLEUSDT:2024-01-21": {
+     "buy_share_plus_or_zeroplus": 0.1793677942480679,
+     "sell_share_minus_or_zerominus": 0.9855660243695098
+    },
+    "PEOPLEUSDT:2024-01-22": {
+     "buy_share_plus_or_zeroplus": 0.23029363614197637,
+     "sell_share_minus_or_zerominus": 0.9819161431048304
+    },
+    "PEOPLEUSDT:2024-11-08": {
+     "buy_share_plus_or_zeroplus": 0.8528270649631096,
+     "sell_share_minus_or_zerominus": 0.881976342730193
+    },
+    "PEOPLEUSDT:2024-11-09": {
+     "buy_share_plus_or_zeroplus": 0.8758505962731219,
+     "sell_share_minus_or_zerominus": 0.8802873883928571
+    },
+    "PEOPLEUSDT:2024-11-10": {
+     "buy_share_plus_or_zeroplus": 0.8740932665673231,
+     "sell_share_minus_or_zerominus": 0.8797082359734039
+    },
+    "PEOPLEUSDT:2024-11-11": {
+     "buy_share_plus_or_zeroplus": 0.8675272372452626,
+     "sell_share_minus_or_zerominus": 0.8701549887820099
+    },
+    "PEOPLEUSDT:2024-11-12": {
+     "buy_share_plus_or_zeroplus": 0.8735694947919057,
+     "sell_share_minus_or_zerominus": 0.8881359220610042
+    },
+    "PEOPLEUSDT:2024-11-13": {
+     "buy_share_plus_or_zeroplus": 0.8868695407156946,
+     "sell_share_minus_or_zerominus": 0.8864994026284349
+    },
+    "PEOPLEUSDT:2024-11-14": {
+     "buy_share_plus_or_zeroplus": 0.9007124735378816,
+     "sell_share_minus_or_zerominus": 0.9045461328702636
+    },
+    "PEOPLEUSDT:2024-11-15": {
+     "buy_share_plus_or_zeroplus": 0.8743433402697944,
+     "sell_share_minus_or_zerominus": 0.8792271617146882
+    },
+    "PEOPLEUSDT:2024-11-16": {
+     "buy_share_plus_or_zeroplus": 0.8651009800724985,
+     "sell_share_minus_or_zerominus": 0.8809135097027939
+    },
+    "INJUSDT:2024-02-21": {
+     "buy_share_plus_or_zeroplus": 0.46562932835880644,
+     "sell_share_minus_or_zerominus": 0.9483987872046502
+    },
+    "INJUSDT:2024-02-22": {
+     "buy_share_plus_or_zeroplus": 0.4337148936510603,
+     "sell_share_minus_or_zerominus": 0.952515560165975
+    },
+    "INJUSDT:2024-02-23": {
+     "buy_share_plus_or_zeroplus": 0.4756397166029811,
+     "sell_share_minus_or_zerominus": 0.9548175086905651
+    },
+    "INJUSDT:2024-02-24": {
+     "buy_share_plus_or_zeroplus": 0.4525044003217611,
+     "sell_share_minus_or_zerominus": 0.9416141410984356
+    },
+    "INJUSDT:2024-02-25": {
+     "buy_share_plus_or_zeroplus": 0.4349800354772651,
+     "sell_share_minus_or_zerominus": 0.9515074532073075
+    },
+    "INJUSDT:2024-02-26": {
+     "buy_share_plus_or_zeroplus": 0.47979439056102463,
+     "sell_share_minus_or_zerominus": 0.9460268441413137
+    },
+    "INJUSDT:2024-02-27": {
+     "buy_share_plus_or_zeroplus": 0.48341380580786886,
+     "sell_share_minus_or_zerominus": 0.9494924086444252
+    },
+    "INJUSDT:2024-02-28": {
+     "buy_share_plus_or_zeroplus": 0.5066863173310231,
+     "sell_share_minus_or_zerominus": 0.9508875869890857
+    },
+    "INJUSDT:2024-02-29": {
+     "buy_share_plus_or_zeroplus": 0.5245985662708796,
+     "sell_share_minus_or_zerominus": 0.9545821953777189
+    },
+    "INJUSDT:2023-12-24": {
+     "buy_share_plus_or_zeroplus": 0.5229229554341319,
+     "sell_share_minus_or_zerominus": 0.9453092796784831
+    },
+    "INJUSDT:2023-12-25": {
+     "buy_share_plus_or_zeroplus": 0.5080273249648574,
+     "sell_share_minus_or_zerominus": 0.9525960439351809
+    },
+    "INJUSDT:2023-12-26": {
+     "buy_share_plus_or_zeroplus": 0.49355601311675434,
+     "sell_share_minus_or_zerominus": 0.9509449888069287
+    },
+    "INJUSDT:2023-12-27": {
+     "buy_share_plus_or_zeroplus": 0.49198583710616517,
+     "sell_share_minus_or_zerominus": 0.9387572941765255
+    },
+    "INJUSDT:2023-12-28": {
+     "buy_share_plus_or_zeroplus": 0.4467169159268307,
+     "sell_share_minus_or_zerominus": 0.9393726115811919
+    },
+    "INJUSDT:2023-12-29": {
+     "buy_share_plus_or_zeroplus": 0.48226126395787144,
+     "sell_share_minus_or_zerominus": 0.9495969704889134
+    },
+    "INJUSDT:2023-12-30": {
+     "buy_share_plus_or_zeroplus": 0.44366891738107883,
+     "sell_share_minus_or_zerominus": 0.9531337773854426
+    },
+    "INJUSDT:2023-12-31": {
+     "buy_share_plus_or_zeroplus": 0.4935500241208423,
+     "sell_share_minus_or_zerominus": 0.9566917309959734
+    },
+    "INJUSDT:2024-01-01": {
+     "buy_share_plus_or_zeroplus": 0.5135228227773109,
+     "sell_share_minus_or_zerominus": 0.950388948064943
+    },
+    "INJUSDT:2023-06-15": {
+     "buy_share_plus_or_zeroplus": 0.3248863984834546,
+     "sell_share_minus_or_zerominus": 0.9515301309384552
+    },
+    "INJUSDT:2023-06-16": {
+     "buy_share_plus_or_zeroplus": 0.3161619486504279,
+     "sell_share_minus_or_zerominus": 0.9512589512589512
+    },
+    "INJUSDT:2023-06-17": {
+     "buy_share_plus_or_zeroplus": 0.32953295541077926,
+     "sell_share_minus_or_zerominus": 0.9301728113128829
+    },
+    "INJUSDT:2023-06-18": {
+     "buy_share_plus_or_zeroplus": 0.31446042848972766,
+     "sell_share_minus_or_zerominus": 0.9414620217018846
+    },
+    "INJUSDT:2023-06-19": {
+     "buy_share_plus_or_zeroplus": 0.301950857194828,
+     "sell_share_minus_or_zerominus": 0.946634570294182
+    },
+    "INJUSDT:2023-06-20": {
+     "buy_share_plus_or_zeroplus": 0.3366915001693193,
+     "sell_share_minus_or_zerominus": 0.9457277097902098
+    },
+    "INJUSDT:2023-06-21": {
+     "buy_share_plus_or_zeroplus": 0.35271793454852784,
+     "sell_share_minus_or_zerominus": 0.9486264809269627
+    },
+    "INJUSDT:2023-06-22": {
+     "buy_share_plus_or_zeroplus": 0.3740468704252963,
+     "sell_share_minus_or_zerominus": 0.9473227425380174
+    },
+    "INJUSDT:2023-06-23": {
+     "buy_share_plus_or_zeroplus": 0.3454742099152259,
+     "sell_share_minus_or_zerominus": 0.9342862478143514
+    },
+    "NEARUSDT:2024-03-23": {
+     "buy_share_plus_or_zeroplus": 0.16846905232253984,
+     "sell_share_minus_or_zerominus": 0.9747437352946016
+    },
+    "NEARUSDT:2024-03-24": {
+     "buy_share_plus_or_zeroplus": 0.18140224635788374,
+     "sell_share_minus_or_zerominus": 0.9747585482088172
+    },
+    "NEARUSDT:2024-03-25": {
+     "buy_share_plus_or_zeroplus": 0.16467911813864644,
+     "sell_share_minus_or_zerominus": 0.9749833929794908
+    },
+    "NEARUSDT:2024-03-26": {
+     "buy_share_plus_or_zeroplus": 0.15698498586208545,
+     "sell_share_minus_or_zerominus": 0.979894115465618
+    },
+    "NEARUSDT:2024-03-27": {
+     "buy_share_plus_or_zeroplus": 0.15034207940609193,
+     "sell_share_minus_or_zerominus": 0.9814679391304667
+    },
+    "NEARUSDT:2024-03-28": {
+     "buy_share_plus_or_zeroplus": 0.17546929325077493,
+     "sell_share_minus_or_zerominus": 0.9821908105204985
+    },
+    "NEARUSDT:2024-03-29": {
+     "buy_share_plus_or_zeroplus": 0.17442093927391533,
+     "sell_share_minus_or_zerominus": 0.979786448190182
+    },
+    "NEARUSDT:2024-03-30": {
+     "buy_share_plus_or_zeroplus": 0.18995816838067894,
+     "sell_share_minus_or_zerominus": 0.9797019206784734
+    },
+    "NEARUSDT:2024-03-31": {
+     "buy_share_plus_or_zeroplus": 0.18208780142314884,
+     "sell_share_minus_or_zerominus": 0.9797587054720109
+    },
+    "NEARUSDT:2024-04-19": {
+     "buy_share_plus_or_zeroplus": 0.19209071167924063,
+     "sell_share_minus_or_zerominus": 0.9774549445471349
+    },
+    "NEARUSDT:2024-04-20": {
+     "buy_share_plus_or_zeroplus": 0.18671710179324894,
+     "sell_share_minus_or_zerominus": 0.9801630641842981
+    },
+    "NEARUSDT:2024-04-21": {
+     "buy_share_plus_or_zeroplus": 0.1890736966668858,
+     "sell_share_minus_or_zerominus": 0.9787453975413687
+    },
+    "NEARUSDT:2024-04-22": {
+     "buy_share_plus_or_zeroplus": 0.18744699273994805,
+     "sell_share_minus_or_zerominus": 0.9797212483227287
+    },
+    "NEARUSDT:2024-04-23": {
+     "buy_share_plus_or_zeroplus": 0.8081694456532754,
+     "sell_share_minus_or_zerominus": 0.8721450522433928
+    },
+    "NEARUSDT:2024-04-24": {
+     "buy_share_plus_or_zeroplus": 0.8499438657325167,
+     "sell_share_minus_or_zerominus": 0.8507251205483164
+    },
+    "NEARUSDT:2024-04-25": {
+     "buy_share_plus_or_zeroplus": 0.8600963883919992,
+     "sell_share_minus_or_zerominus": 0.8521533261355858
+    },
+    "NEARUSDT:2024-04-26": {
+     "buy_share_plus_or_zeroplus": 0.8549048821301706,
+     "sell_share_minus_or_zerominus": 0.8698352586152163
+    },
+    "NEARUSDT:2024-04-27": {
+     "buy_share_plus_or_zeroplus": 0.8677091565993,
+     "sell_share_minus_or_zerominus": 0.8744664951988066
+    },
+    "NEARUSDT:2024-11-12": {
+     "buy_share_plus_or_zeroplus": 0.873185716297465,
+     "sell_share_minus_or_zerominus": 0.880256435508007
+    },
+    "NEARUSDT:2024-11-13": {
+     "buy_share_plus_or_zeroplus": 0.8762838444356303,
+     "sell_share_minus_or_zerominus": 0.8855834947506327
+    },
+    "NEARUSDT:2024-11-14": {
+     "buy_share_plus_or_zeroplus": 0.8732172915193954,
+     "sell_share_minus_or_zerominus": 0.8851208274026169
+    },
+    "NEARUSDT:2024-11-15": {
+     "buy_share_plus_or_zeroplus": 0.874361791061275,
+     "sell_share_minus_or_zerominus": 0.8911825881029352
+    },
+    "NEARUSDT:2024-11-16": {
+     "buy_share_plus_or_zeroplus": 0.8850975765185405,
+     "sell_share_minus_or_zerominus": 0.9058078655789602
+    },
+    "NEARUSDT:2024-11-17": {
+     "buy_share_plus_or_zeroplus": 0.8855502675378452,
+     "sell_share_minus_or_zerominus": 0.9050311593424304
+    },
+    "NEARUSDT:2024-11-18": {
+     "buy_share_plus_or_zeroplus": 0.8813079582802198,
+     "sell_share_minus_or_zerominus": 0.8840660676284826
+    },
+    "NEARUSDT:2024-11-19": {
+     "buy_share_plus_or_zeroplus": 0.8528283149924172,
+     "sell_share_minus_or_zerominus": 0.8861466402450009
+    },
+    "NEARUSDT:2024-11-20": {
+     "buy_share_plus_or_zeroplus": 0.8565322153891998,
+     "sell_share_minus_or_zerominus": 0.888394436664989
+    },
+    "BCHUSDT:2026-07-22": {
+     "buy_share_plus_or_zeroplus": 0.8293015534210838,
+     "sell_share_minus_or_zerominus": 0.8657811146404851
+    },
+    "BCHUSDT:2026-07-23": {
+     "buy_share_plus_or_zeroplus": 0.8406386208923062,
+     "sell_share_minus_or_zerominus": 0.9032671668724476
+    },
+    "BCHUSDT:2026-07-24": {
+     "buy_share_plus_or_zeroplus": 0.8619355583785656,
+     "sell_share_minus_or_zerominus": 0.8656779152155638
+    },
+    "BCHUSDT:2026-07-25": {
+     "buy_share_plus_or_zeroplus": 0.8233809924306139,
+     "sell_share_minus_or_zerominus": 0.905068175971186
+    },
+    "BCHUSDT:2026-07-26": {
+     "buy_share_plus_or_zeroplus": 0.8216857978843124,
+     "sell_share_minus_or_zerominus": 0.896749283846058
+    },
+    "BCHUSDT:2026-07-27": {
+     "buy_share_plus_or_zeroplus": 0.8185148056755089,
+     "sell_share_minus_or_zerominus": 0.8693837753510141
+    },
+    "BCHUSDT:2026-07-28": {
+     "buy_share_plus_or_zeroplus": 0.8063551190879332,
+     "sell_share_minus_or_zerominus": 0.8548876404494382
+    },
+    "BCHUSDT:2026-07-29": {
+     "buy_share_plus_or_zeroplus": 0.8308733624454149,
+     "sell_share_minus_or_zerominus": 0.8434472432622864
+    },
+    "BCHUSDT:2026-07-30": {
+     "buy_share_plus_or_zeroplus": 0.8357603767003837,
+     "sell_share_minus_or_zerominus": 0.851932984463105
+    },
+    "BCHUSDT:2023-07-01": {
+     "buy_share_plus_or_zeroplus": 0.18354536675483898,
+     "sell_share_minus_or_zerominus": 0.9862885245373836
+    },
+    "BCHUSDT:2023-07-02": {
+     "buy_share_plus_or_zeroplus": 0.18027380802790183,
+     "sell_share_minus_or_zerominus": 0.9864786688806126
+    },
+    "BCHUSDT:2023-07-03": {
+     "buy_share_plus_or_zeroplus": 0.21415530746931474,
+     "sell_share_minus_or_zerominus": 0.9835805518807732
+    },
+    "BCHUSDT:2023-07-04": {
+     "buy_share_plus_or_zeroplus": 0.23880259152291,
+     "sell_share_minus_or_zerominus": 0.9843797700213697
+    },
+    "BCHUSDT:2023-07-05": {
+     "buy_share_plus_or_zeroplus": 0.23816269651848543,
+     "sell_share_minus_or_zerominus": 0.9831846590476384
+    },
+    "BCHUSDT:2023-07-06": {
+     "buy_share_plus_or_zeroplus": 0.22549447626427194,
+     "sell_share_minus_or_zerominus": 0.982589128793772
+    },
+    "BCHUSDT:2023-07-07": {
+     "buy_share_plus_or_zeroplus": 0.2079012000791517,
+     "sell_share_minus_or_zerominus": 0.9833672455401504
+    },
+    "BCHUSDT:2023-07-08": {
+     "buy_share_plus_or_zeroplus": 0.22228708133971292,
+     "sell_share_minus_or_zerominus": 0.98584223119627
+    },
+    "BCHUSDT:2023-07-09": {
+     "buy_share_plus_or_zeroplus": 0.2270175201244673,
+     "sell_share_minus_or_zerominus": 0.9858218410663986
+    },
+    "BCHUSDT:2023-11-11": {
+     "buy_share_plus_or_zeroplus": 0.178953504320395,
+     "sell_share_minus_or_zerominus": 0.981702265605302
+    },
+    "BCHUSDT:2023-11-12": {
+     "buy_share_plus_or_zeroplus": 0.17438480914551444,
+     "sell_share_minus_or_zerominus": 0.9799526592918216
+    },
+    "BCHUSDT:2023-11-13": {
+     "buy_share_plus_or_zeroplus": 0.1945685188493836,
+     "sell_share_minus_or_zerominus": 0.9779918659321007
+    },
+    "BCHUSDT:2023-11-14": {
+     "buy_share_plus_or_zeroplus": 0.23889884345984688,
+     "sell_share_minus_or_zerominus": 0.9695688384906144
+    },
+    "BCHUSDT:2023-11-15": {
+     "buy_share_plus_or_zeroplus": 0.2022111269614836,
+     "sell_share_minus_or_zerominus": 0.9768056215987743
+    },
+    "BCHUSDT:2023-11-16": {
+     "buy_share_plus_or_zeroplus": 0.19272132840058503,
+     "sell_share_minus_or_zerominus": 0.9692214461136095
+    },
+    "BCHUSDT:2023-11-17": {
+     "buy_share_plus_or_zeroplus": 0.21540757028427832,
+     "sell_share_minus_or_zerominus": 0.9752248984329658
+    },
+    "BCHUSDT:2023-11-18": {
+     "buy_share_plus_or_zeroplus": 0.19955502310456957,
+     "sell_share_minus_or_zerominus": 0.9757328207592504
+    },
+    "BCHUSDT:2023-11-19": {
+     "buy_share_plus_or_zeroplus": 0.18221746116764864,
+     "sell_share_minus_or_zerominus": 0.9825506247307195
+    }
+   }
+  }
+ }
+}
