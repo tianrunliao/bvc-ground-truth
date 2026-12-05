@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from numpy.typing import ArrayLike
 
 VPIN_BUCKETS = 50
 
 
-def daily_oi(share, volume, date, symbol) -> pd.Series:
+def daily_oi(share: ArrayLike, volume: ArrayLike, date: ArrayLike, symbol: ArrayLike) -> pd.Series:
     """Order imbalance 2 * buy volume / volume - 1 of each symbol-day."""
     d = pd.DataFrame(
         {
@@ -23,8 +24,8 @@ def daily_oi(share, volume, date, symbol) -> pd.Series:
 
 
 def bucket_ids(volume: np.ndarray, bucket_size: np.ndarray) -> np.ndarray:
-    """Volume buckets without splitting bars: a bar joins the open bucket, which closes once its volume
-    reaches the bucket size fixed when it opened. The last id may be an incomplete bucket."""
+    """Volume buckets without splitting bars: a bar joins the open bucket, which closes once its
+    volume reaches the bucket size fixed when it opened. The last id may be an incomplete bucket."""
     ids = np.empty(len(volume), dtype=np.int64)
     bid, cum, size = 0, 0.0, bucket_size[0] if len(bucket_size) else np.nan
     for i in range(len(volume)):
@@ -41,7 +42,8 @@ def bucket_ids(volume: np.ndarray, bucket_size: np.ndarray) -> np.ndarray:
 def vpin(
     volume: np.ndarray, shares: dict, bucket_size: np.ndarray, n: int = VPIN_BUCKETS
 ) -> pd.DataFrame:
-    """VPIN after each completed bucket for every share series (the buckets are the same for all)."""
+    """VPIN after each completed bucket for every share series (the buckets are the same for
+    all)."""
     ids = bucket_ids(volume, bucket_size)
     complete = ids < ids.max() if len(ids) else ids.astype(bool)
     ids, volume = ids[complete], volume[complete]
@@ -56,9 +58,11 @@ def vpin(
     return pd.DataFrame(out).dropna()
 
 
-def vpin_detail(volume: np.ndarray, shares: dict, bucket_size: np.ndarray, n: int = VPIN_BUCKETS):
-    """Revision R5: VPIN per share series plus the volume-only concentration index (50-bucket mean of
-    sqrt(sum v^2) / sum v per bucket) and bucket-level imbalance |B - S| / V for each series."""
+def vpin_detail(
+    volume: np.ndarray, shares: dict, bucket_size: np.ndarray, n: int = VPIN_BUCKETS
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Revision R5: VPIN per share series plus the volume-only concentration index (50-bucket mean
+    of sqrt(sum v^2) / sum v per bucket) and bucket-level imbalance |B - S| / V for each series."""
     ids = bucket_ids(volume, bucket_size)
     if len(ids) == 0:
         return pd.DataFrame(), pd.DataFrame()
@@ -78,11 +82,12 @@ def vpin_detail(volume: np.ndarray, shares: dict, bucket_size: np.ndarray, n: in
     return pd.DataFrame(roll).dropna(), pd.DataFrame(bucket)
 
 
-def equal_buckets(volume: np.ndarray, bucket_size: np.ndarray, shares: dict):
-    """Referee revision of the draft (2026-12-02, F3): equal-volume buckets as in ELO (2012, App. A.1.2).
-    Each bar's volume is expressed in units of its bucket size, bars are split across bucket boundaries in
-    proportion to volume, and the trailing incomplete bucket is dropped. Returns the bucket-level imbalance
-    |2B - 1| per share series and the concentration index sqrt(sum of squared piece sizes) per bucket."""
+def equal_buckets(volume: np.ndarray, bucket_size: np.ndarray, shares: dict) -> pd.DataFrame:
+    """Referee revision of the draft (2026-12-02, F3): equal-volume buckets as in ELO (2012,
+    App. A.1.2). Each bar's volume is expressed in units of its bucket size, bars are split across
+    bucket boundaries in proportion to volume, and the trailing incomplete bucket is dropped.
+    Returns the bucket-level imbalance |2B - 1| per share series and the concentration index
+    sqrt(sum of squared piece sizes) per bucket."""
     u = np.asarray(volume, dtype=float) / np.asarray(bucket_size, dtype=float)
     if len(u) == 0:
         return pd.DataFrame()
@@ -106,9 +111,11 @@ def equal_buckets(volume: np.ndarray, bucket_size: np.ndarray, shares: dict):
     return pd.DataFrame(out)
 
 
-def vpin_equal(volume: np.ndarray, shares: dict, bucket_size: np.ndarray, n: int = VPIN_BUCKETS):
-    """VPIN as the mean bucket imbalance over the last n equal-volume buckets, the concentration index
-    averaged over the same buckets, and the bucket-level table."""
+def vpin_equal(
+    volume: np.ndarray, shares: dict, bucket_size: np.ndarray, n: int = VPIN_BUCKETS
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """VPIN as the mean bucket imbalance over the last n equal-volume buckets, the concentration
+    index averaged over the same buckets, and the bucket-level table."""
     b = equal_buckets(volume, bucket_size, shares)
     if b.empty:
         return pd.DataFrame(), b

@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import glob
 import os
+from pathlib import Path
+from typing import cast
 
 import numpy as np
 import pandas as pd
 
-ROOT = os.path.dirname(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-)  # repository root
-PQ_DIR = os.path.join(ROOT, "data", "minute_um", "parquet")
+# Repository root. Kept as os.path: other modules import ROOT as a str, and abspath (unlike
+# Path.resolve) leaves symlinks in the path unresolved.
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # noqa: PTH100, PTH120
+PQ_DIR = str(Path(ROOT) / "data" / "minute_um" / "parquet")
 LAST_DAY = pd.Timestamp("2026-08-31")
 RULES = ("5min", "15min", "1h", "1d")
 WINDOW = {
@@ -34,13 +36,14 @@ INTRABAR_LEN = 60
 
 
 def load_minutes(symbol: str, pq_dir: str = PQ_DIR) -> pd.DataFrame:
-    files = sorted(glob.glob(os.path.join(pq_dir, symbol, "*.parquet")))
+    # glob.glob kept: unlike Path.glob it skips dotfiles (e.g. macOS "._*.parquet" metadata files)
+    files = sorted(glob.glob(os.path.join(pq_dir, symbol, "*.parquet")))  # noqa: PTH118, PTH207
     if not files:
         raise FileNotFoundError(f"no minute files for {symbol} in {pq_dir}")
     m = pd.concat([pd.read_parquet(f, columns=MINUTE_COLS) for f in files])
     m = m.drop_duplicates("open_time").set_index("open_time").sort_index()
-    if m.index.tz is not None:
-        m.index = m.index.tz_localize(None)
+    if cast(pd.DatetimeIndex, m.index).tz is not None:
+        m.index = cast(pd.DatetimeIndex, m.index).tz_localize(None)
     return m.loc[: LAST_DAY + pd.Timedelta(hours=23, minutes=59)].astype(float)
 
 
@@ -68,7 +71,7 @@ def minute_features(minutes: pd.DataFrame) -> pd.DataFrame:
 
     from orderflow.estimators import T_DF
 
-    r = np.log(minutes["close"] / minutes["open"])
+    r = cast(pd.Series, np.log(minutes["close"] / minutes["open"]))
     sig = r.rolling(MINUTE_WINDOW, min_periods=MINUTE_MIN_PERIODS).std().shift(1)
     rng = minutes["high"] - minutes["low"]
     m = pd.DataFrame(index=minutes.index)
@@ -88,8 +91,8 @@ def minute_features(minutes: pd.DataFrame) -> pd.DataFrame:
 
 
 def minute_bvc(mf: pd.DataFrame, rule: str) -> pd.DataFrame:
-    """Volume-weighted mean of the 1-minute BVC shares inside each bar; NaN unless the minutes with a
-    defined BVC carry at least 99.9% of the bar's volume."""
+    """Volume-weighted mean of the 1-minute BVC shares inside each bar; NaN unless the minutes with
+    a defined BVC carry at least 99.9% of the bar's volume."""
     v = mf["volume"]
     out = {}
     valid = mf["bvc_t"].notna()
@@ -104,16 +107,16 @@ def minute_bvc(mf: pd.DataFrame, rule: str) -> pd.DataFrame:
 def intrabar_windows(
     mf: pd.DataFrame, bar_index: pd.DatetimeIndex
 ) -> tuple[np.ndarray, np.ndarray]:
-    """(n_bars, 60, 6) minute features inside each 1-hour bar (zeros for missing minutes, clipped) and
-    a flag for bars whose 60 minutes are all present with defined features."""
+    """(n_bars, 60, 6) minute features inside each 1-hour bar (zeros for missing minutes, clipped)
+    and a flag for bars whose 60 minutes are all present with defined features."""
     X = np.zeros((len(bar_index), INTRABAR_LEN, len(INTRABAR_FEATURES)), dtype=np.float32)
     count = np.zeros(len(bar_index), dtype=np.int32)
     vals = mf[INTRABAR_FEATURES]
     ok = vals.notna().all(axis=1).to_numpy()
-    hours = mf.index.floor("h")
+    hours = cast(pd.DatetimeIndex, mf.index).floor("h")
     pos = bar_index.get_indexer(hours)
     keep = (pos >= 0) & ok
-    minute = np.asarray(mf.index.minute)
+    minute = np.asarray(cast(pd.DatetimeIndex, mf.index).minute)
     arr = np.nan_to_num(vals.to_numpy(dtype=np.float32), nan=0.0).clip(-CLIP, CLIP)
     X[pos[keep], minute[keep]] = arr[keep]
     np.add.at(count, pos[keep], 1)
@@ -124,7 +127,7 @@ def features(bars: pd.DataFrame, rule: str, mbvc: pd.DataFrame | None = None) ->
     """Shape features of each bar using only that bar and earlier bars, plus the target y.
     ``mbvc`` (revision R1): output of minute_bvc for the same rule, joined as bvc1m_t / bvc1m_n."""
     w = WINDOW[rule]
-    r = np.log(bars["close"] / bars["open"])
+    r = cast(pd.Series, np.log(bars["close"] / bars["open"]))
     sig = r.rolling(w, min_periods=w // 2).std().shift(1)
     rng = bars["high"] - bars["low"]
     f = pd.DataFrame(index=bars.index)
@@ -140,10 +143,11 @@ def features(bars: pd.DataFrame, rule: str, mbvc: pd.DataFrame | None = None) ->
     f["clv_lag"] = f["clv"].shift(1)
     f["y"] = (bars["taker_buy_volume"] / bars["volume"]).clip(0.0, 1.0)
     f["volume"] = bars["volume"]
-    f["date"] = bars.index.floor("D")
+    f["date"] = cast(pd.DatetimeIndex, bars.index).floor("D")
     f = f.replace([np.inf, -np.inf], np.nan)
     f["pos"] = np.arange(len(f))
-    # evaluation rows: all features defined and SEQ_LEN - 1 earlier bars available (same rows for every method)
+    # evaluation rows: all features defined and SEQ_LEN - 1 earlier bars available (same rows for
+    # every method)
     f["usable"] = f[FEATURES].notna().all(axis=1) & (f["pos"] >= SEQ_LEN - 1)
     if mbvc is not None:
         f = f.join(mbvc.reindex(f.index))
@@ -154,7 +158,8 @@ def features(bars: pd.DataFrame, rule: str, mbvc: pd.DataFrame | None = None) ->
 
 
 def seq_matrix(f: pd.DataFrame) -> np.ndarray:
-    """Per-bar sequence inputs, clipped, NaN -> 0 (only rows with complete histories are evaluated)."""
+    """Per-bar sequence inputs, clipped, NaN -> 0 (only rows with complete histories are
+    evaluated)."""
     return np.nan_to_num(f[SEQ_FEATURES].to_numpy(dtype=np.float32), nan=0.0).clip(-CLIP, CLIP)
 
 

@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import numpy as np
 import torch
 import torch.nn as nn
 
 from selectivity.ssm import LadderNet
+
+if TYPE_CHECKING:
+    import lightgbm as lgb
 
 GBM_PARAMS = {
     "objective": "l1",
@@ -29,14 +34,14 @@ def device() -> torch.device:
     return torch.device("mps" if torch.backends.mps.is_available() else "cpu")
 
 
-def fit_gbm(X: np.ndarray, y: np.ndarray):
+def fit_gbm(X: np.ndarray, y: np.ndarray) -> lgb.Booster:
     import lightgbm as lgb
 
     return lgb.train(GBM_PARAMS, lgb.Dataset(X, y), num_boost_round=GBM_ROUNDS)
 
 
 class MLP(nn.Module):
-    def __init__(self, d_in: int, width: int = 64):
+    def __init__(self, d_in: int, width: int = 64) -> None:
         super().__init__()
         self.net = nn.Sequential(
             nn.Linear(d_in, width),
@@ -46,18 +51,18 @@ class MLP(nn.Module):
             nn.Linear(width, 1),
         )
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         return torch.sigmoid(self.net(x).squeeze(-1))
 
 
 class SeqNet(nn.Module):
     """selectivity.ssm.LadderNet ('LSTM' or 'L4' = full Mamba block) with a sigmoid head output."""
 
-    def __init__(self, arm: str, d_in: int, d_model: int = 16, n: int = 8):
+    def __init__(self, arm: str, d_in: int, d_model: int = 16, n: int = 8) -> None:
         super().__init__()
         self.core = LadderNet(arm, d_in, d_model=d_model, n=n)
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         return torch.sigmoid(self.core(x))
 
 

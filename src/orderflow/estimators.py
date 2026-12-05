@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import numpy as np
 import pandas as pd
+from numpy.typing import ArrayLike
 from scipy.stats import norm
 from scipy.stats import t as tdist
 
@@ -43,23 +46,26 @@ def fit_calibration(bvc_t: np.ndarray, y: np.ndarray) -> tuple[float, float]:
     return float(a), float(b)
 
 
-def apply_calibration(bvc_t, coef: tuple[float, float]) -> np.ndarray:
+def apply_calibration(bvc_t: ArrayLike, coef: tuple[float, float]) -> np.ndarray:
     return np.clip(coef[0] + coef[1] * np.asarray(bvc_t), 0.0, 1.0)
 
 
-def bvc_df(z, df) -> np.ndarray:
+def bvc_df(z: ArrayLike, df: float | None) -> np.ndarray:
     z = np.asarray(z, dtype=float)
     return norm.cdf(z) if df is None else tdist.cdf(z, df)
 
 
-def select_df(z, y, grid=DF_GRID):
-    """Degrees of freedom with the smallest training MAE (Panayides, Shohfi and Smith 2019 tune it)."""
-    maes = {
+def select_df(
+    z: ArrayLike, y: ArrayLike, grid: tuple[float | None, ...] = DF_GRID
+) -> tuple[float | None, dict[str | float, float]]:
+    """Degrees of freedom with the smallest training MAE (Panayides, Shohfi and Smith 2019 tune
+    it)."""
+    maes: dict[str | float, float] = {
         ("normal" if d is None else d): float(np.abs(bvc_df(z, d) - np.asarray(y)).mean())
         for d in grid
     }
-    best = min(maes, key=maes.get)
-    return (None if best == "normal" else best), maes
+    best = min(maes, key=maes.__getitem__)
+    return cast("float | None", None if best == "normal" else best), maes
 
 
 def fit_ols(X: np.ndarray, y: np.ndarray) -> np.ndarray:

@@ -47,6 +47,7 @@ log(next-day realized variance) from the last time step.
 from __future__ import annotations
 
 import math
+from typing import cast
 
 import torch
 import torch.nn as nn
@@ -65,7 +66,14 @@ SELECTIVITY = {  # arm: (delta selective, B/C selective)
 HAR_TAUS = (1.0, 5.0, 22.0)
 
 
-def selective_scan(x, delta, A, B, C, D):
+def selective_scan(
+    x: torch.Tensor,
+    delta: torch.Tensor,
+    A: torch.Tensor,
+    B: torch.Tensor,
+    C: torch.Tensor,
+    D: torch.Tensor,
+) -> torch.Tensor:
     """x: (b, L, d); delta: (b|1, L|1, d); A: (d, n); B, C: broadcastable to (b, L, d, n).
     Returns y: (b, L, d). Plain recurrence; sequences here are tens of steps long."""
     b, L, d = x.shape
@@ -94,7 +102,7 @@ class LadderSSM(nn.Module):
         bc_selective: bool = False,
         clock: bool = False,
         dt_rank: int | None = None,
-    ):
+    ) -> None:
         super().__init__()
         self.d, self.n = d, n
         self.delta_selective, self.bc_selective, self.clock = delta_selective, bc_selective, clock
@@ -140,7 +148,7 @@ class LadderSSM(nn.Module):
         if self.delta_selective:
             pre = pre + self.dt_up(self.dt_down(x))
         if self.clock:
-            pre = pre + self.dt_clock.view(1, 1, -1) * z.unsqueeze(-1)
+            pre = pre + self.dt_clock.view(1, 1, -1) * cast(torch.Tensor, z).unsqueeze(-1)
         return F.softplus(pre)
 
 
@@ -149,7 +157,7 @@ class FixedHAR(nn.Module):
     (calendar-aware ladder v2) the readout also takes the last step's n_calendar weekday dummies,
     which the caller appends as the last input columns: a target-weekday intercept."""
 
-    def __init__(self, n_calendar: int = 0):
+    def __init__(self, n_calendar: int = 0) -> None:
         super().__init__()
         taus = torch.tensor(HAR_TAUS)
         self.register_buffer("A", (-1.0 / taus).view(1, -1))  # (d=1, n=3)
@@ -159,13 +167,13 @@ class FixedHAR(nn.Module):
     def states(self, x1: torch.Tensor) -> torch.Tensor:
         """x1: (b, L, 1) log rv -> EWMA states at the last step, (b, 3)."""
         b, L, _ = x1.shape
-        a = torch.exp(self.A)  # delta = 1
+        a = torch.exp(cast(torch.Tensor, self.A))  # delta = 1
         h = torch.zeros(b, 3, device=x1.device, dtype=x1.dtype)
         for t in range(L):
             h = a * h + (1.0 - a) * x1[:, t]  # B = -A under ZOH -> gain 1 - a
         return h
 
-    def forward(self, x: torch.Tensor, z=None) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, z: torch.Tensor | None = None) -> torch.Tensor:
         h = self.states(x[..., :1])
         if self.n_calendar:
             h = torch.cat([h, x[:, -1, -self.n_calendar :]], dim=-1)
@@ -175,7 +183,7 @@ class FixedHAR(nn.Module):
 class MambaBlockL4(nn.Module):
     """Full Mamba block around the L3 layer (RMSNorm, in_proj, causal conv, SiLU gate)."""
 
-    def __init__(self, d_model: int, n: int = 16, expand: int = 2):
+    def __init__(self, d_model: int, n: int = 16, expand: int = 2) -> None:
         super().__init__()
         inner = d_model * expand
         self.norm = nn.RMSNorm(d_model)
@@ -194,13 +202,17 @@ class MambaBlockL4(nn.Module):
 class LadderNet(nn.Module):
     """Sequence of daily features -> log next-day realized variance."""
 
-    def __init__(self, arm: str, d_in: int, d_model: int = 32, n: int = 16, n_calendar: int = 0):
-        """``n_calendar``: number of weekday dummies at the end of the d_in input columns (0 = none).
-        Only L0 needs it; the other arms take the dummies through their input embedding."""
+    def __init__(
+        self, arm: str, d_in: int, d_model: int = 32, n: int = 16, n_calendar: int = 0
+    ) -> None:
+        """``n_calendar``: number of weekday dummies at the end of the d_in input columns
+        (0 = none). Only L0 needs it; the other arms take the dummies through their input
+        embedding."""
         super().__init__()
         if arm not in ARMS + REFERENCE_ARMS:
             raise ValueError(f"unknown arm {arm}")
         self.arm = arm
+        self.core: FixedHAR | nn.LSTM | MambaBlockL4 | LadderSSM
         if arm == "L0":
             self.core = FixedHAR(n_calendar)
             return
@@ -235,11 +247,13 @@ def core_parameters(model: LadderNet) -> int:
 
 
 def log_mse_loss(log_pred: torch.Tensor, rv: torch.Tensor) -> torch.Tensor:
-    """Mean squared error of log variance; minimized by log_pred = E[log rv] (pre-registered primary loss)."""
+    """Mean squared error of log variance; minimized by log_pred = E[log rv] (pre-registered
+    primary loss)."""
     return ((torch.log(rv) - log_pred) ** 2).mean()
 
 
 def qlike_loss(log_pred: torch.Tensor, rv: torch.Tensor) -> torch.Tensor:
-    """Mean QLIKE with f = exp(log_pred): rv/f - log(rv/f) - 1 (Patton 2011, robust to noisy proxies)."""
+    """Mean QLIKE with f = exp(log_pred): rv/f - log(rv/f) - 1 (Patton 2011, robust to noisy
+    proxies)."""
     log_rv = torch.log(rv)
     return (torch.exp(log_rv - log_pred) - (log_rv - log_pred) - 1.0).mean()

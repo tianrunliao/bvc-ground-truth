@@ -1,3 +1,5 @@
+from typing import cast
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -10,7 +12,7 @@ from orderflow import evaluate as ev
 from orderflow import learned as lr
 
 
-def _minutes(n=3 * 1440, seed=0):
+def _minutes(n: int = 3 * 1440, seed: int = 0) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
     idx = pd.date_range("2022-01-01", periods=n, freq="1min")
     close = 100 * np.exp(np.cumsum(rng.normal(0, 1e-3, n)))
@@ -32,7 +34,7 @@ def _minutes(n=3 * 1440, seed=0):
     )
 
 
-def test_aggregate_sums_and_ohlc():
+def test_aggregate_sums_and_ohlc() -> None:
     m = _minutes()
     b = ob.aggregate(m, "1h")
     first = m.iloc[:60]
@@ -43,7 +45,7 @@ def test_aggregate_sums_and_ohlc():
     assert b["taker_buy_volume"].iloc[0] == pytest.approx(first["taker_buy_volume"].sum())
 
 
-def test_features_use_only_current_and_past_bars():
+def test_features_use_only_current_and_past_bars() -> None:
     m = _minutes()
     b = ob.aggregate(m, "5min")
     f = ob.features(b, "5min")
@@ -51,19 +53,19 @@ def test_features_use_only_current_and_past_bars():
     b2 = b.copy()
     b2.iloc[k + 1 :, :] = b2.iloc[k + 1 :, :] * np.array([1.3, 1.5, 0.7, 1.2, 9.0, 0.1])
     f2 = ob.features(b2, "5min")
-    cols = ob.FEATURES + ["y"]
+    cols = [*ob.FEATURES, "y"]
     pd.testing.assert_frame_equal(f[cols].iloc[: k + 1], f2[cols].iloc[: k + 1])
     assert f["usable"].iloc[: ob.SEQ_LEN - 1].sum() == 0
 
 
-def test_target_is_taker_share():
+def test_target_is_taker_share() -> None:
     m = _minutes()
     b = ob.aggregate(m, "1h")
     f = ob.features(b, "1h")
     assert np.allclose(f["y"], b["taker_buy_volume"] / b["volume"])
 
 
-def test_classic_estimators():
+def test_classic_estimators() -> None:
     f = pd.DataFrame({"r": [0.01, -0.01, 0.0], "z": [1.0, -1.0, 0.0], "clv": [0.9, 0.1, 0.5]})
     c = est.classic(f)
     assert list(c["M1_tick"]) == [1.0, 0.0, 0.5]
@@ -74,7 +76,7 @@ def test_classic_estimators():
     assert (c["M0_const"] == 0.5).all()
 
 
-def test_calibration_recovers_linear_map():
+def test_calibration_recovers_linear_map() -> None:
     rng = np.random.default_rng(0)
     x = rng.uniform(0, 1, 5000)
     y = 0.3 + 0.4 * x + rng.normal(0, 0.01, 5000)
@@ -83,7 +85,7 @@ def test_calibration_recovers_linear_map():
     assert est.apply_calibration([5.0], (0.3, 0.4))[0] == 1.0
 
 
-def test_windows_end_at_the_bar_itself():
+def test_windows_end_at_the_bar_itself() -> None:
     mat = np.arange(40 * 2, dtype=np.float32).reshape(40, 2)
     w = ob.windows(mat, np.array([31, 39]))
     assert w.shape == (2, ob.SEQ_LEN, 2)
@@ -92,7 +94,7 @@ def test_windows_end_at_the_bar_itself():
         ob.windows(mat, np.array([30]))
 
 
-def test_vpin_extremes_and_shared_buckets():
+def test_vpin_extremes_and_shared_buckets() -> None:
     vol = np.ones(400)
     size = np.full(400, 4.0)
     ids = ds.bucket_ids(vol, size)
@@ -101,12 +103,12 @@ def test_vpin_extremes_and_shared_buckets():
     assert np.allclose(out["buy"], 1.0) and np.allclose(out["half"], 0.0)
 
 
-def test_daily_oi():
+def test_daily_oi() -> None:
     oi = ds.daily_oi([1.0, 0.0, 0.75], [1.0, 1.0, 2.0], ["d1", "d1", "d2"], ["A", "A", "A"])
     assert oi.loc[("d1", "A")] == pytest.approx(0.0) and oi.loc[("d2", "A")] == pytest.approx(0.5)
 
 
-def test_daily_differential_and_one_sided_test():
+def test_daily_differential_and_one_sided_test() -> None:
     rng = np.random.default_rng(0)
     n = 4000
     date = np.repeat(pd.date_range("2023-01-01", periods=200), 20)
@@ -120,7 +122,7 @@ def test_daily_differential_and_one_sided_test():
     assert ev.symbol_win_share(a, b, sym) == 1.0
 
 
-def test_networks_output_shares_and_learn():
+def test_networks_output_shares_and_learn() -> None:
     torch.manual_seed(0)
     rng = np.random.default_rng(0)
     X = rng.normal(0, 1, (4000, ob.SEQ_LEN, len(ob.SEQ_FEATURES))).astype(np.float32)
@@ -148,7 +150,7 @@ def test_networks_output_shares_and_learn():
     ).shape == (10,)
 
 
-def test_select_df_picks_the_generating_distribution():
+def test_select_df_picks_the_generating_distribution() -> None:
     from scipy.stats import t as tdist
 
     rng = np.random.default_rng(0)
@@ -159,7 +161,7 @@ def test_select_df_picks_the_generating_distribution():
     assert est.bvc_df([0.0], None)[0] == pytest.approx(0.5)
 
 
-def test_minute_bvc_is_volume_weighted_and_causal():
+def test_minute_bvc_is_volume_weighted_and_causal() -> None:
     m = _minutes(n=2 * 1440)
     mf = ob.minute_features(m)
     assert mf["z"].iloc[:719].isna().all()  # needs 720 earlier minutes
@@ -173,23 +175,23 @@ def test_minute_bvc_is_volume_weighted_and_causal():
     assert mb2.loc[:"2022-01-02 05:00", "bvc1m_t"].equals(mb.loc[:"2022-01-02 05:00", "bvc1m_t"])
 
 
-def test_intrabar_windows_align_minutes_with_hours():
+def test_intrabar_windows_align_minutes_with_hours() -> None:
     m = _minutes(n=2 * 1440)
     mf = ob.minute_features(m)
     b = ob.aggregate(m, "1h")
-    X, full = ob.intrabar_windows(mf, b.index)
+    X, full = ob.intrabar_windows(mf, cast(pd.DatetimeIndex, b.index))
     assert X.shape == (len(b), ob.INTRABAR_LEN, len(ob.INTRABAR_FEATURES))
     k = b.index.get_loc(pd.Timestamp("2022-01-02 05:00"))
     assert full[k] and not full[:11].any()  # first 12 hours lack sigma
     t = (
-        mf.loc["2022-01-02 05:17", ob.INTRABAR_FEATURES]
+        mf.loc["2022-01-02 05:17", ob.INTRABAR_FEATURES]  # type: ignore[index]  # stubs reject str row + column list
         .to_numpy(dtype=np.float32)
         .clip(-ob.CLIP, ob.CLIP)
     )
     assert np.allclose(X[k, 17], t)
 
 
-def test_block_bootstrap_and_weighted_mae():
+def test_block_bootstrap_and_weighted_mae() -> None:
     rng = np.random.default_rng(0)
     date = np.repeat(pd.date_range("2023-01-01", periods=300), 10)
     b = rng.uniform(0.05, 0.15, 3000)
@@ -199,14 +201,14 @@ def test_block_bootstrap_and_weighted_mae():
     assert ev.weighted_mae([0.5, 0.7], [0.5, 0.5], [3.0, 1.0]) == pytest.approx(0.05)
 
 
-def test_vpin_detail_concentration_index():
+def test_vpin_detail_concentration_index() -> None:
     vol = np.ones(400)
     roll, bucket = ds.vpin_detail(vol, {"buy": np.ones(400)}, np.full(400, 4.0), n=10)
     assert np.allclose(roll["vc"], 0.5)  # four equal bars per bucket: sqrt(4)/4
     assert np.allclose(roll["buy"], 1.0) and np.allclose(bucket["buy"], 1.0)
 
 
-def test_equal_buckets_split_bars_by_volume():
+def test_equal_buckets_split_bars_by_volume() -> None:
     vol = np.array(
         [0.5, 0.5, 1.0, 0.25, 0.75, 0.3]
     )  # bucket size 1: buckets {0,1}, {2}, {3,4}; last 0.3 dropped
@@ -224,8 +226,8 @@ def test_equal_buckets_split_bars_by_volume():
     assert len(r) == 11 and np.allclose(r["y"], 1.0)
 
 
-# ---------------------------------------------------------------- report5 (analysis addendum B): DK and elasticity
-def _nw_ols(y, X, lags):
+# ------------------------------------------------- report5 (analysis addendum B): DK and elasticity
+def _nw_ols(y: np.ndarray, X: np.ndarray, lags: int) -> tuple[np.ndarray, np.ndarray]:
     """Plain time-series OLS with Newey-West (Bartlett) covariance, written out independently."""
     XtXi = np.linalg.inv(X.T @ X)
     b = XtXi @ X.T @ y
@@ -237,7 +239,7 @@ def _nw_ols(y, X, lags):
     return b, np.sqrt(np.diag(XtXi @ S @ XtXi))
 
 
-def test_driscoll_kraay_one_unit_equals_newey_west_ols():
+def test_driscoll_kraay_one_unit_equals_newey_west_ols() -> None:
     from orderflow import report5 as r5
     from selectivity.stats import newey_west_t
 
@@ -267,7 +269,7 @@ def test_driscoll_kraay_one_unit_equals_newey_west_ols():
     assert np.allclose(dkp["se"], dk["se"])
 
 
-def test_driscoll_kraay_iid_close_to_white():
+def test_driscoll_kraay_iid_close_to_white() -> None:
     from orderflow import report5 as r5
 
     rng = np.random.default_rng(1)
@@ -285,7 +287,7 @@ def test_driscoll_kraay_iid_close_to_white():
     assert fe["se"][0] / w["se"][1] == pytest.approx(1.0, abs=0.1)
 
 
-def test_fe_ols_cluster_recovers_slope_with_coin_effects():
+def test_fe_ols_cluster_recovers_slope_with_coin_effects() -> None:
     from orderflow import report5 as r5
 
     rng = np.random.default_rng(2)
@@ -298,7 +300,7 @@ def test_fe_ols_cluster_recovers_slope_with_coin_effects():
     assert f["beta"][0] == pytest.approx(0.7, abs=0.02) and f["clusters"] == 50 and f["se"][0] > 0
 
 
-def test_elasticity_of_averaged_independent_signs_is_minus_half():
+def test_elasticity_of_averaged_independent_signs_is_minus_half() -> None:
     from orderflow import report5 as r5
 
     rng = np.random.default_rng(3)

@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 import pandas as pd
+from numpy.typing import ArrayLike
 from statsmodels.stats.multitest import multipletests
 
 from selectivity.stats import newey_west_t
 
 
-def metrics(pred, y) -> dict:
+def metrics(pred: ArrayLike, y: ArrayLike) -> dict[str, Any]:
     pred = np.asarray(pred, dtype=float)
     y = np.asarray(y, dtype=float)
     side = y != 0.5
@@ -23,7 +26,9 @@ def metrics(pred, y) -> dict:
     }
 
 
-def daily_differential(err_a, err_b, date, symbol) -> pd.Series:
+def daily_differential(
+    err_a: ArrayLike, err_b: ArrayLike, date: ArrayLike, symbol: ArrayLike
+) -> pd.Series:
     """Mean of err_a - err_b within each symbol-day, then across symbols of each day."""
     d = pd.DataFrame(
         {
@@ -35,7 +40,7 @@ def daily_differential(err_a, err_b, date, symbol) -> pd.Series:
     return d.groupby(["date", "symbol"])["d"].mean().groupby(level="date").mean()
 
 
-def one_sided_less(series: pd.Series) -> dict:
+def one_sided_less(series: pd.Series) -> dict[str, Any]:
     """H: mean < 0. Newey-West t from selectivity.stats with its default lag."""
     t, p_two = newey_west_t(series)
     p = p_two / 2.0 if t < 0 else 1.0 - p_two / 2.0
@@ -47,13 +52,13 @@ def one_sided_less(series: pd.Series) -> dict:
     }
 
 
-def holm(pvals: dict) -> dict:
+def holm(pvals: dict[Any, float]) -> dict[Any, float]:
     keys = list(pvals)
     adj = multipletests([pvals[k] for k in keys], alpha=0.05, method="holm")[1]
-    return dict(zip(keys, map(float, adj)))
+    return dict(zip(keys, map(float, adj), strict=True))
 
 
-def symbol_win_share(err_a, err_b, symbol) -> float:
+def symbol_win_share(err_a: ArrayLike, err_b: ArrayLike, symbol: ArrayLike) -> float:
     d = (
         pd.DataFrame({"a": np.asarray(err_a), "b": np.asarray(err_b), "symbol": np.asarray(symbol)})
         .groupby("symbol")
@@ -62,13 +67,18 @@ def symbol_win_share(err_a, err_b, symbol) -> float:
     return float((d["a"] < d["b"]).mean())
 
 
-def weighted_mae(pred, y, w) -> float:
+def weighted_mae(pred: ArrayLike, y: ArrayLike, w: ArrayLike) -> float:
     w = np.asarray(w, dtype=float)
     return float((w * np.abs(np.asarray(pred) - np.asarray(y))).sum() / w.sum())
 
 
 def block_bootstrap_reduction(
-    err_a, err_b, date, block: int = 20, reps: int = 1000, seed: int = 0
+    err_a: ArrayLike,
+    err_b: ArrayLike,
+    date: ArrayLike,
+    block: int = 20,
+    reps: int = 1000,
+    seed: int = 0,
 ) -> tuple[float, float]:
     """95% interval of 1 - MAE_a / MAE_b, resampling blocks of consecutive days (revision R7)."""
     d = pd.DataFrame({"a": np.asarray(err_a), "b": np.asarray(err_b), "date": np.asarray(date)})
