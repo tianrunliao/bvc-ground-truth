@@ -6,7 +6,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 This repository is the replication package of the paper *Bulk Volume Classification Meets Ground Truth: Bar
-Size, Calibration, and VPIN in Crypto Perpetual Futures*. Binance klines report taker-buy volume, the order flow
+Size, Calibration, and the Volume-Synchronized Probability of Informed Trading in Cryptocurrency Perpetual
+Futures*. Binance klines report taker-buy volume, the order flow
 that bulk volume classification (BVC) estimates. The paper uses this field as ground truth to evaluate BVC and
 BVC-based VPIN on 260 perpetual futures held out in both coins and time. Every estimator is fitted on ten large
 contracts from March 2021 to December 2022 and evaluated on the other contracts from January 2023 to August 2026.
