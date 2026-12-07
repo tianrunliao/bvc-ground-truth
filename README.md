@@ -12,10 +12,11 @@ that bulk volume classification (BVC) estimates. The paper uses this field as gr
 BVC-based VPIN on 260 perpetual futures held out in both coins and time. Every estimator is fitted on ten large
 contracts from March 2021 to December 2022 and evaluated on the other contracts from January 2023 to August 2026.
 
-The repository holds the code, the result files, the trained models and the dated analysis plans behind every
-number, table and figure in the paper. Rerunning the code from the stored per-bar estimates reproduces every
+The repository holds the code, the result files and the trained models behind every number, table and figure in
+the paper, and the dated internal analysis plans of the project (see [Analysis plans](#analysis-plans)). Rerunning the code from the stored per-bar estimates reproduces every
 number in the result files and every generated table exactly, and the figures pixel for pixel (see
-[Verification](#verification); the results of addenda F and G were added afterwards and were not part of that check).
+[Verification](#verification); the results of step 17, the Bybit check, the extended aggregated-trades check and
+the volatility regressions, were added afterwards and were not part of that check).
 
 > This is research software. It is not investment advice and is not built for trading.
 
@@ -62,7 +63,7 @@ versions in [`requirements.txt`](requirements.txt) (Python 3.12.10 on macOS, arm
 | 4 | | `python -m orderflow.run predict` | `pred_<bar size>/` | not timed |
 | 5 | | `python -m orderflow.run train2` | `gbm15_*.txt`, `nn_intra_*.pt`, `train2_log.json` | not timed in total; one intrabar Mamba-style seed took about 430 s |
 | 6 | | `python -m orderflow.run predict2` | `pred2_<bar size>/` | not timed |
-| 7 | `make reproduce` | `python -m orderflow.report` | `report.json`, `report.md` (the plan's tests) | 18 s |
+| 7 | `make reproduce` | `python -m orderflow.report` | `report.json`, `report.md` (the tests of Table B.1) | 18 s |
 | 8 | | `python -m orderflow.report2` | `report2.json`, `vpin2_by_symbol.csv` | 37 s (peak memory 8.7 GB) |
 | 9 | | `python -m orderflow.report3` | `report3.json`, `vpin3_by_symbol.csv` | 37 s |
 | 10 | | `python -m orderflow.report4 A9 A10 A11 A13 A14 A12 A16 A18 A19 A20 A21` | `report4.json`, `vpin4_1min_by_symbol.csv` | 97 s |
@@ -83,7 +84,10 @@ that these two scripts write, so that `report9` can be rerun without downloading
 [Data](#data)). Steps 7 to 15 and 17 need the data and the per-bar estimates of steps 4 and 6
 (`runs/orderflow/pred*/`, about 3.9 GB in 2,160 files), which are too large for the git repository and are
 attached as tar archives to the [v1.0.0 release](https://github.com/tianrunliao/bvc-ground-truth/releases/tag/v1.0.0);
-they remain there and are not repeated on v1.1.0. Run times were measured on 5 December 2026 on a
+they remain there and are not repeated on v1.1.0. The
+[v1.2.0 release](https://github.com/tianrunliao/bvc-ground-truth/releases/tag/v1.2.0) holds the code and tables
+of the current version of the paper, whose tables no longer mark estimators by analysis-plan status; no number changed, and
+the attachments of the two earlier releases are not repeated on it. Run times were measured on 5 December 2026 on a
 10-core Apple-silicon machine with 24 GB of memory.
 
 To fetch the per-bar estimates and check every file against [`checksums/RESULTS_SHA256.txt`](checksums/RESULTS_SHA256.txt),
@@ -193,8 +197,7 @@ and volume are identical for 99.99% of minutes in each of the five coins (`repor
 | Table C.10 | `tab_f2_bybit.tex` | `jfm_tables` | `report9.json`: `F2` |
 | Table C.11 | `tab_f3_vpinpred.tex` | `jfm_tables` | `report9.json`: `F3`; column R0 and lower panel `G` (G1) |
 
-Tables B.1 and B.5 are typed in the manuscript: B.1 reports the plan's tests, whose results are in `report.json`
-(`tests`), and B.5 lists the plans and addenda. The table above was read off the functions of
+Table B.1 is typed in the manuscript; its tests are in `report.json` (`tests`). The table above was read off the functions of
 `orderflow/jfm_tables.py` and `orderflow/frl_tables.py`; where they differ, the code is authoritative. Numbers
 quoted in the text were checked against the result files by a script kept with the manuscript, which is not
 included because it reads the manuscript source. The `frl_*` modules also write the tables and figures of a
@@ -253,16 +256,15 @@ download (step 1) or the training (steps 2, 3 and 5), and we did not recompute t
 ## Analysis plans
 
 The plan, its revision and the seven addenda are internal documents; they were not registered externally, and
-their timing cannot be verified independently. Appendix Table B.5 of the paper describes what each one specified
-and when it was written relative to the computations. [`docs/plans/MANIFEST_SHA256.txt`](docs/plans/MANIFEST_SHA256.txt)
+their timing cannot be verified independently. The paper does not refer to them and reports its tests as ordinary
+out-of-sample tests. [`docs/plans/MANIFEST_SHA256.txt`](docs/plans/MANIFEST_SHA256.txt)
 gives the checksums of the files as they were at submission. The copy of the plan in this repository
 (`RESEARCH_PLAN_anonymized.md`) replaces one identifying detail and keeps the line numbers; its checksum is listed
 separately. The English translation marks internal references as such. Addendum 1 is the post-review revision
 plan in the file of the original plan, and addenda 2 to 7 are sections B to G of `ANALYSIS_ADDENDUM.md`. Addendum 6 (section F,
 written on 5 December 2026 before its computations) specifies the extended aggregated-trades check, the Bybit
 comparison and the predictive regressions of `report9.py`. Addendum 7 (section G, written on 5 December 2026 before
-our computations but after an internal review had computed most of its quantities, so that the paper labels all its
-results as not specified in advance) specifies part G of `report9.py`: the predictive regressions without the
+our computations but after an internal review had computed most of its quantities) specifies part G of `report9.py`: the predictive regressions without the
 volatility and volume controls and with the controls only, other Driscoll-Kraay bandwidths, the two halves of the
 sample period, and the Bybit tick directions and accuracy before and from 23 April 2024. It does not change the code
 or the stored results of parts F1 to F3.
