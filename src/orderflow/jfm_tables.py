@@ -326,17 +326,19 @@ def tab_allest() -> None:
     """Every estimator evaluated on the test coins (report2.json metrics; the intrabar models on
     metrics['1h_full60'], the hours with all 60 minutes). Status: plan, revision (M4b, dated plan
     revision before any test result, outside the test family; RESEARCH_PLAN.md 2026-12-02 ~05:53Z)
-    or later. Columns: status, R2 and MAE at 5 min, 15 min, 1 h, 1 d; '--' = not evaluated."""
+    or later; the status is no longer printed (2026-12-06). Columns: R2 and MAE at 5 min,
+    15 min, 1 h, 1 d; '--' = not evaluated."""
     M = json.loads((BASE / "report2.json").read_text())["metrics"]
     rows = []
-    for key, lab, st in ALLEST:
+    for key, lab, _st in ALLEST:
         r2, mae = [], []
         for sc in SCALES:
             src = M["1h_full60"] if key.startswith(("M16", "M17")) and sc == "1h" else M[sc]
             e = src.get(key)
             r2.append(_r2(e["r2"]) if e else "--")
             mae.append(f"{e['mae']:.4f}" if e else "--")
-        rows.append(f"{lab} & {st} & " + " & ".join(r2) + " & " + " & ".join(mae) + r" \\")
+        # the status column (plan / revision / later) was dropped from the paper on 2026-12-06
+        rows.append(f"{lab} & " + " & ".join(r2) + " & " + " & ".join(mae) + r" \\")
     _w("tab_allest.tex", rows)
 
 
@@ -813,8 +815,7 @@ def tab_f3_vpinpred() -> None:
     rows.append(r"6 hours, coin-hours & \multicolumn{6}{c}{" + f"{n6.pop():,}" + r"} \\")
     rows += [
         r"\midrule",
-        r"\multicolumn{7}{l}{\textit{Without the volatility and volume controls (not specified in"
-        r" advance)}} \\",
+        r"\multicolumn{7}{l}{\textit{Without the volatility and volume controls}} \\",
     ]
     for hzn, hlab in (("1h", "1 hour"), ("6h", "6 hours")):
         W = GH[hzn]["G1_without_controls"]

@@ -23,7 +23,7 @@ R2: dict[str, Any] = json.loads((REPO / "runs/orderflow/report2.json").read_text
 R3: dict[str, Any] = json.loads((REPO / "runs/orderflow/report3.json").read_text())
 R4: dict[str, Any] = json.loads((REPO / "runs/orderflow/report4.json").read_text())
 
-PRE = r"$^{\dagger}$"
+PRE = ""  # estimators are no longer marked by analysis-plan status (2026-12-06)
 ROWS1 = [
     ("M0b_median", "Training-median constant", ""),
     ("M3_bvc_normal", "Whole-bar BVC, normal", PRE),
