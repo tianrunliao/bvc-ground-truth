@@ -45,7 +45,7 @@ cd bvc-ground-truth
 python -m venv .venv && source .venv/bin/activate
 make install TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu   # or: pip install -e ".[dev]"
 make test      # unit tests
-make verify    # render every paper table from the stored result files and compare with paper/tables/
+make verify    # render every generated paper table from the stored result files and compare with paper/tables/
 ```
 
 `make verify` needs no data: the result files are in `runs/orderflow/`. `make check` runs what CI runs (ruff,
@@ -201,7 +201,7 @@ Table B.1 is typed in the manuscript; its tests are in `report.json` (`tests`). 
 `orderflow/jfm_tables.py` and `orderflow/frl_tables.py`; where they differ, the code is authoritative. Numbers
 quoted in the text were checked against the result files by a script kept with the manuscript, which is not
 included because it reads the manuscript source. The `frl_*` modules also write the tables and figures of a
-shorter letter on the same data, from which the paper takes seven tables and Figure 1.
+shorter letter on the same data, from which the paper takes six tables (Table 4 combines two of their files) and Figure 1.
 
 ## Repository layout
 
@@ -256,8 +256,7 @@ download (step 1) or the training (steps 2, 3 and 5), and we did not recompute t
 ## Analysis plans
 
 The plan, its revision and the seven addenda are internal documents; they were not registered externally, and
-their timing cannot be verified independently. The paper does not refer to them and reports its tests as ordinary
-out-of-sample tests. [`docs/plans/MANIFEST_SHA256.txt`](docs/plans/MANIFEST_SHA256.txt)
+their timing cannot be verified independently. The paper does not refer to them. [`docs/plans/MANIFEST_SHA256.txt`](docs/plans/MANIFEST_SHA256.txt)
 gives the checksums of the files as they were at submission. The copy of the plan in this repository
 (`RESEARCH_PLAN_anonymized.md`) replaces one identifying detail and keeps the line numbers; its checksum is listed
 separately. The English translation marks internal references as such. Addendum 1 is the post-review revision
