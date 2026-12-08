@@ -1,4 +1,4 @@
-"""Spec A17 (ideas/06 FRL letter): check the kline taker-buy field against Binance's
+"""Check the kline taker-buy field against Binance's
 aggregated-trade archive on a few coin-days. Each daily aggTrades zip is checked
 against its .CHECKSUM (sha256) in memory, aggregated by minute (volume = sum of
 quantity, taker-buy volume = sum of quantity with is_buyer_maker false, trades =

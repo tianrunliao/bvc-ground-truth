@@ -1,15 +1,15 @@
-"""Spec F1 (addendum F of the JFM analysis addendum): the A17 check of the kline taker-buy field
-against Binance's aggregated-trade archive (scripts/aggtrades_check.py), on a random sample of test
-coin-days. numpy.random.default_rng(0) draws 60 of the 260 test coins (orderflow.run.test_coins,
-sorted) without replacement and then, coin by coin in draw order, one day uniformly from the coin's
+"""The check of the kline taker-buy field against Binance's aggregated-trade archive
+(scripts/aggtrades_check.py) on a random sample of test coin-days (Section 3).
+numpy.random.default_rng(0) draws 60 of the 260 test coins (orderflow.run.test_coins, sorted)
+without replacement and then, coin by coin in draw order, one day uniformly from the coin's
 main-sample days (dates of runs/orderflow/pred2_5min/<SYM>.parquet with set == "main"), leaving out
-the A17 coin-days. A missing daily zip (HTTP 404) or a failed .CHECKSUM redraws that coin's day with
-the same rng, at most 5 times. Each coin-day gets the A17 statistics (aggtrades_check.check_one,
-which also stores the minute aggregates in data/aggtrades_check/um/<SYM>/<date>.parquet; the zip is
-not stored) and, at 5-minute and 1-hour bars, the maximum, 99th percentile and median of the
-absolute difference of the bar taker-buy share from aggTrades and from the local one-minute klines
-(orderflow.bars.load_minutes / aggregate), with their correlation. Rerunning reuses the stored
-minute aggregates and the recorded checksums.
+the coin-days checked by aggtrades_check.py. A missing daily zip (HTTP 404) or a failed .CHECKSUM
+redraws that coin's day with the same rng, at most 5 times. Each coin-day gets the statistics of
+aggtrades_check.check_one (which also stores the minute aggregates in
+data/aggtrades_check/um/<SYM>/<date>.parquet; the zip is not stored) and, at 5-minute and 1-hour
+bars, the maximum, 99th percentile and median of the absolute difference of the bar taker-buy share
+from aggTrades and from the local one-minute klines (orderflow.bars.load_minutes / aggregate), with
+their correlation. Rerunning reuses the stored minute aggregates and the recorded checksums.
 Writes runs/orderflow/aggtrades_sample.json.  Usage: python3 -I scripts/aggtrades_sample.py
 """
 
@@ -31,40 +31,40 @@ from orderflow.run import OUT, test_coins
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import aggtrades_check as a17  # noqa: E402
+import aggtrades_check as agc  # noqa: E402
 
-SPEC = "jfm_paper/ANALYSIS_ADDENDUM.md, addendum F, F1"
 RESULT = Path(OUT) / "aggtrades_sample.json"
 PRED_DIR = Path(OUT) / "pred2_5min"
 SEED = 0
 N_COINS = 60
 MAX_REDRAWS = 5
 BAR_RULES = ("5min", "1h")
-A17_DAYS = {(c, d) for market, c, d in a17.ITEMS if market == "um"}
+CHECKED_DAYS = {(c, d) for market, c, d in agc.ITEMS if market == "um"}
 CHOICES = {
     "coin_draw": "rng = numpy.random.default_rng(0); rng.choice(sorted test coins, 60, "
     "replace=False); the draw order is kept (draw_order) and the days are drawn in that order.",
     "day_draw": "per coin, one day = eligible[rng.integers(len(eligible))], eligible = the coin's "
-    "sorted main-sample days (pred2_5min, set == 'main') minus the A17 um coin-days minus the days "
-    "already tried for that coin; a redraw follows the failure immediately, before the next coin.",
-    "redraws": "'at most 5 times' read as at most 5 redraws after the first draw (up to 6 days per "
+    "sorted main-sample days (pred2_5min, set == 'main') minus the um coin-days of "
+    "aggtrades_check.ITEMS minus the days already tried for that coin; a redraw follows the "
+    "failure immediately, before the next coin.",
+    "redraws": "at most 5 redraws after the first draw (up to 6 days per "
     "coin); a coin whose 6 days all fail would keep status 'failed' and no coin-day.",
     "missing": "a day counts as missing when the zip or its .CHECKSUM returns HTTP 404 (after the "
     "retries of broad_universe_data._get); any other download error stops the run (a rerun resumes "
     "with the same draws).",
-    "a17_coin_days": "the um coin-days of aggtrades_check.ITEMS are excluded; of those coins only "
-    "NEARUSDT is a test coin (BTCUSDT is a training coin).",
+    "excluded_coin_days": "the um coin-days of aggtrades_check.ITEMS are excluded; of those coins "
+    "only NEARUSDT is a test coin (BTCUSDT is a training coin).",
     "minute_statistics": "the dict returned by aggtrades_check.check_one, unchanged (it also holds "
-    "the trade-count comparisons A17 reports).",
+    "the trade-count comparisons of aggtrades_check.py).",
     "bar_statistics": "aggTrades side: the stored minute aggregates summed into UTC 5-minute and "
     "1-hour bins, bins with volume > 0; kline side: orderflow.bars.aggregate of "
     "orderflow.bars.load_minutes restricted to the UTC day (bars with volume > 0); compared on the "
-    "bars present on both sides. y = taker_buy_volume / volume, not clipped (as in A17's minute "
-    "statistics). Quantiles are pandas' linear interpolation; correlation is Pearson, None when "
-    "either side is constant.",
-    "liquidity_terciles": "not computed here; the F1 summary by liquidity tercile uses the "
-    "terciles of all 260 test coins stored in runs/orderflow/bybit_sample.json (same report5 B3 "
-    "variable).",
+    "bars present on both sides. y = taker_buy_volume / volume, not clipped (as in the minute "
+    "statistics of aggtrades_check.py). Quantiles are pandas' linear interpolation; correlation is "
+    "Pearson, None when either side is constant.",
+    "liquidity_terciles": "not computed here; the summary by liquidity tercile "
+    "(descriptive.aggtrades_comparison) uses the terciles of all 260 test coins stored in "
+    "runs/orderflow/bybit_sample.json (the liquidity variable of Table hetero).",
 }
 
 
@@ -83,7 +83,7 @@ def _corr(a: pd.Series, b: pd.Series) -> float | None:
 
 def bar_stats(coin: str, day: str, minutes: pd.DataFrame) -> dict[str, Any]:
     """5-minute and 1-hour taker-buy shares from the aggTrades minutes against the klines."""
-    agg = pd.read_parquet(a17.OUT_DIR / "um" / coin / f"{day}.parquet")
+    agg = pd.read_parquet(agc.OUT_DIR / "um" / coin / f"{day}.parquet")
     a = agg.set_index("open_time")[["volume", "taker_buy_volume"]].astype("float64")
     idx = cast(pd.DatetimeIndex, a.index)
     if idx.tz is not None:
@@ -112,11 +112,12 @@ def bar_stats(coin: str, day: str, minutes: pd.DataFrame) -> dict[str, Any]:
 
 
 def try_day(coin: str, day: str, prev: dict[str, Any] | None) -> dict[str, Any]:
-    """A17 check of one coin-day; status 'missing' on HTTP 404, 'checksum_mismatch' from A17."""
+    """aggtrades_check.check_one of one coin-day; status 'missing' on HTTP 404,
+    'checksum_mismatch' from check_one."""
     if prev and prev.get("status") in ("missing", "checksum_mismatch"):
         return {k: v for k, v in prev.items() if k != "day"}
     try:
-        return a17.check_one("um", coin, day, prev)
+        return agc.check_one("um", coin, day, prev)
     except urllib.error.HTTPError as exc:
         if exc.code != 404:
             raise
@@ -139,19 +140,18 @@ def main() -> None:
     rng = np.random.default_rng(SEED)
     coins = [str(c) for c in rng.choice(np.array(candidates), size=N_COINS, replace=False)]
     res: dict[str, Any] = {
-        "spec": SPEC,
         "seed": SEED,
         "n_candidates": len(candidates),
         "candidates": candidates,
         "draw_order": coins,
-        "excluded_a17_coin_days": sorted(f"{c}:{d}" for c, d in A17_DAYS),
+        "excluded_checked_coin_days": sorted(f"{c}:{d}" for c, d in CHECKED_DAYS),
         "coin_days": [],
         "replacements": [],
         "choices": CHOICES,
     }
     for i, coin in enumerate(coins):
         all_days = main_days(coin)
-        eligible = [d for d in all_days if (coin, d) not in A17_DAYS]
+        eligible = [d for d in all_days if (coin, d) not in CHECKED_DAYS]
         rec: dict[str, Any] = {
             "draw_index": i,
             "symbol": coin,

@@ -1,0 +1,40 @@
+2026-12-08T08:09:32Z descriptive start ['descriptive_statistics', 'ground_truth', 'ground_truth_minutes', 'aggtrades_comparison']
+2026-12-08T08:09:34Z check_predictions {"5min": {"n_rows": 7861837, "n_rows_stored": 7861837, "share_coin_days_in_universe": 1.0, "M10_bvc1m": {"mae_recomputed": 0.06615372257766719, "mae_stored": 0.06615372257766719, "rel_diff": 0.0, "match_4sig": true}, "M0b_median": {"mae_recomputed": 0.08657832011049739, "mae_stored": 0.08657832011049739, "rel_diff": 0.0, "match_4sig": true}}, "1h": {"n_rows": 655178, "n_rows_stored": 655178, "share_coin_days_in_universe": 1.0, "M10_bvc1m": {"mae_recomputed": 0.026048997327840422, "mae_stored": 0.026048997327840422, "rel_diff": 0.0, "match_4sig": true}, "M0b_median": {"mae_recomputed": 0.03398520722378694, "mae_stored": 0.03398520722378694, "rel_diff": 0.0, "match_4sig": true}}, "passed": true}
+2026-12-08T08:09:34Z collect 0 1000BONKUSDT 0s
+2026-12-08T08:09:38Z collect 20 ALCHUSDT 4s
+2026-12-08T08:09:41Z collect 40 BAKEUSDT 7s
+2026-12-08T08:09:43Z collect 60 BUSDT 9s
+2026-12-08T08:09:46Z collect 80 EDENUSDT 12s
+2026-12-08T08:09:50Z collect 100 GALAUSDT 16s
+2026-12-08T08:09:52Z collect 120 IPUSDT 18s
+2026-12-08T08:09:54Z collect 140 MAGICUSDT 20s
+2026-12-08T08:09:57Z collect 160 OGNUSDT 23s
+2026-12-08T08:10:00Z collect 180 POWERUSDT 26s
+2026-12-08T08:10:02Z collect 200 SEIUSDT 28s
+2026-12-08T08:10:04Z collect 220 TACUSDT 30s
+2026-12-08T08:10:07Z collect 240 VELVETUSDT 33s
+2026-12-08T08:10:10Z collect done {'5min': 7861837, '15min': 2620700, '1h': 655178, '1d': 27285} 36s {'5min': {'max_rel_volume_diff': 0.0, 'max_abs_y_diff': 2.9802312728754998e-08, 'bars_missing_extras': 0, 'bars_with_missing_count_minute': 0}, '15min': {'max_rel_volume_diff': 0.0, 'max_abs_y_diff': 2.980230506821613e-08, 'bars_missing_extras': 0, 'bars_with_missing_count_minute': 0}, '1h': {'max_rel_volume_diff': 0.0, 'max_abs_y_diff': 2.98022857503355e-08, 'bars_missing_extras': 0, 'bars_with_missing_count_minute': 0}, '1d': {'max_rel_volume_diff': 0.0, 'max_abs_y_diff': 2.979619162513103e-08, 'bars_missing_extras': 0, 'bars_with_missing_count_minute': 0}}
+2026-12-08T08:10:13Z descriptive_statistics training_coins_training_period BTCUSDT
+2026-12-08T08:10:16Z descriptive_statistics training_coins_training_period ETHUSDT
+2026-12-08T08:10:19Z descriptive_statistics training_coins_training_period SOLUSDT
+2026-12-08T08:10:22Z descriptive_statistics training_coins_training_period XRPUSDT
+2026-12-08T08:10:26Z descriptive_statistics training_coins_training_period DOGEUSDT
+2026-12-08T08:10:29Z descriptive_statistics training_coins_training_period ADAUSDT
+2026-12-08T08:10:32Z descriptive_statistics training_coins_training_period LINKUSDT
+2026-12-08T08:10:35Z descriptive_statistics training_coins_training_period AVAXUSDT
+2026-12-08T08:10:37Z descriptive_statistics training_coins_training_period LTCUSDT
+2026-12-08T08:10:40Z descriptive_statistics training_coins_training_period BNBUSDT
+2026-12-08T08:10:40Z descriptive_statistics training_coins_training_period {'5min': 1927930, '15min': 642660, '1h': 160680, '1d': 6665}
+2026-12-08T08:10:42Z descriptive_statistics spot_five_coins BTCUSDT
+2026-12-08T08:10:43Z descriptive_statistics spot_five_coins ETHUSDT
+2026-12-08T08:10:44Z descriptive_statistics spot_five_coins SOLUSDT
+2026-12-08T08:10:46Z descriptive_statistics spot_five_coins XRPUSDT
+2026-12-08T08:10:47Z descriptive_statistics spot_five_coins ADAUSDT
+2026-12-08T08:10:47Z descriptive_statistics spot_five_coins {'5min': 1354531, '15min': 451515, '1h': 112805, '1d': 4555}
+2026-12-08T08:10:47Z descriptive_statistics written 75s
+2026-12-08T08:10:54Z ground_truth written 7s
+2026-12-08T08:10:59Z ground_truth_minutes written 5s
+2026-12-08T08:11:01Z aggtrades_comparison checks {"coin_days": 60, "coin_days_status_ok": 60, "distinct_coins": 60, "coins_equal_draw_order": true, "candidates_equal_test_coins": true, "tercile_table_coins": 260, "coins_without_tercile": [], "redraws": 0, "days_not_main_sample": [], "earlier_check_coin_days_drawn": [], "minute_files_missing": [], "recomputed_max_abs_diff": {"agg_minutes": 0.0, "kline_minutes_with_volume": 0.0, "volume_daily_rel_diff": 0.0, "taker_buy_volume_daily_rel_diff": 0.0}, "passed": true}
+2026-12-08T08:11:01Z aggtrades_comparison {"y_abs_diff_p99": {"n": 60, "n_undefined": 0, "p05": 0.0, "median": 2.220446049250313e-16, "p95": 0.0007488324705878333, "min": 0.0, "max": 0.005253280065433044}, "1h/y_corr": {"n": 60, "n_undefined": 0, "p05": 0.9999997274251123, "median": 1.0, "p95": 1.0, "min": 0.9997205898736349, "max": 1.0}}
+2026-12-08T08:11:01Z aggtrades_comparison written 2s
+2026-12-08T08:11:01Z descriptive done ['descriptive_statistics', 'ground_truth', 'ground_truth_minutes', 'aggtrades_comparison'] 89s

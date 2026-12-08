@@ -1,0 +1,6 @@
+2026-12-08T08:18:08Z easley start ['easley_table1', 'bar_by_bar', 'spot_taker', 'spot_equal_volume_buckets']
+2026-12-08T08:18:16Z easley_table1 written 9s
+2026-12-08T08:18:37Z bar_by_bar written 20s
+2026-12-08T08:18:58Z spot_taker written 21s
+2026-12-08T08:19:01Z spot_equal_volume_buckets written 3s
+2026-12-08T08:19:01Z easley done ['easley_table1', 'bar_by_bar', 'spot_taker', 'spot_equal_volume_buckets'] 53s

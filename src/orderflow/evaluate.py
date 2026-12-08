@@ -1,4 +1,4 @@
-"""Metrics and the pre-registered tests (research plan sections 7-8)."""
+"""Accuracy metrics and the tests on daily MAE differentials."""
 
 from __future__ import annotations
 
@@ -80,7 +80,7 @@ def block_bootstrap_reduction(
     reps: int = 1000,
     seed: int = 0,
 ) -> tuple[float, float]:
-    """95% interval of 1 - MAE_a / MAE_b, resampling blocks of consecutive days (revision R7)."""
+    """95% interval of 1 - MAE_a / MAE_b, resampling blocks of consecutive days."""
     d = pd.DataFrame({"a": np.asarray(err_a), "b": np.asarray(err_b), "date": np.asarray(date)})
     g = d.groupby("date")[["a", "b"]].sum().sort_index()
     A, B = g["a"].to_numpy(), g["b"].to_numpy()

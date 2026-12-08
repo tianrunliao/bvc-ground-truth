@@ -1,4 +1,4 @@
-"""Downstream measures built from bar-level buy shares (research plan section 9)."""
+"""Downstream measures built from bar-level buy shares."""
 
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def vpin(
 def vpin_detail(
     volume: np.ndarray, shares: dict, bucket_size: np.ndarray, n: int = VPIN_BUCKETS
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Revision R5: VPIN per share series plus the volume-only concentration index (50-bucket mean
+    """VPIN per share series plus the volume-only concentration index (50-bucket mean
     of sqrt(sum v^2) / sum v per bucket) and bucket-level imbalance |B - S| / V for each series."""
     ids = bucket_ids(volume, bucket_size)
     if len(ids) == 0:
@@ -83,9 +83,9 @@ def vpin_detail(
 
 
 def equal_buckets(volume: np.ndarray, bucket_size: np.ndarray, shares: dict) -> pd.DataFrame:
-    """Referee revision of the draft (2026-12-02, F3): equal-volume buckets as in ELO (2012,
-    App. A.1.2). Each bar's volume is expressed in units of its bucket size, bars are split across
-    bucket boundaries in proportion to volume, and the trailing incomplete bucket is dropped.
+    """Equal-volume buckets as in ELO (2012, App. A.1.2). Each bar's volume is expressed in units
+    of its bucket size, bars are split across bucket boundaries in proportion to volume, and the
+    trailing incomplete bucket is dropped.
     Returns the bucket-level imbalance |2B - 1| per share series and the concentration index
     sqrt(sum of squared piece sizes) per bucket."""
     u = np.asarray(volume, dtype=float) / np.asarray(bucket_size, dtype=float)

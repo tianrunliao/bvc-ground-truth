@@ -1,0 +1,5 @@
+2026-12-08T08:09:01Z tests start ['one_sided', 'fitted_df', 'pairwise']
+2026-12-08T08:09:08Z one_sided written 6s
+2026-12-08T08:09:12Z fitted_df written 4s
+2026-12-08T08:09:31Z pairwise written 19s
+2026-12-08T08:09:31Z tests done ['one_sided', 'fitted_df', 'pairwise'] 30s

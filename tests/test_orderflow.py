@@ -226,7 +226,7 @@ def test_equal_buckets_split_bars_by_volume() -> None:
     assert len(r) == 11 and np.allclose(r["y"], 1.0)
 
 
-# ------------------------------------------------- report5 (analysis addendum B): DK and elasticity
+# ------------------------------------------------- orderflow.panel: Driscoll-Kraay and elasticity
 def _nw_ols(y: np.ndarray, X: np.ndarray, lags: int) -> tuple[np.ndarray, np.ndarray]:
     """Plain time-series OLS with Newey-West (Bartlett) covariance, written out independently."""
     XtXi = np.linalg.inv(X.T @ X)
@@ -240,7 +240,7 @@ def _nw_ols(y: np.ndarray, X: np.ndarray, lags: int) -> tuple[np.ndarray, np.nda
 
 
 def test_driscoll_kraay_one_unit_equals_newey_west_ols() -> None:
-    from orderflow import report5 as r5
+    from orderflow import panel
     from selectivity.stats import newey_west_t
 
     rng = np.random.default_rng(0)
@@ -253,24 +253,24 @@ def test_driscoll_kraay_one_unit_equals_newey_west_ols() -> None:
     y = 1.0 + 0.3 * x + e
     X = np.column_stack([np.ones(T), x])
     days = pd.date_range("2023-01-01", periods=T)
-    dk = r5.driscoll_kraay(y, X, days, lags=7)
+    dk = panel.driscoll_kraay(y, X, days, lags=7)
     b, se = _nw_ols(y, X, 7)
     assert np.allclose(dk["beta"], b) and np.allclose(dk["se"], se)
     # constant only: the t of the mean equals selectivity.stats.newey_west_t with the same lags
-    dk0 = r5.driscoll_kraay(y, np.ones((T, 1)), days, lags=7)
+    dk0 = panel.driscoll_kraay(y, np.ones((T, 1)), days, lags=7)
     assert dk0["t"][0] == pytest.approx(newey_west_t(pd.Series(y), lags=7)[0], rel=1e-10)
     # fixed effects with one unit = Newey-West OLS of the demeaned variables without a constant
-    fe = r5.driscoll_kraay(y, x[:, None], days, entity=np.zeros(T, dtype=int), lags=7)
+    fe = panel.driscoll_kraay(y, x[:, None], days, entity=np.zeros(T, dtype=int), lags=7)
     b2, se2 = _nw_ols(y - y.mean(), (x - x.mean())[:, None], 7)
     assert np.allclose(fe["beta"], b2) and np.allclose(fe["se"], se2)
     # row order does not matter
     perm = rng.permutation(T)
-    dkp = r5.driscoll_kraay(y[perm], X[perm], days[perm], lags=7)
+    dkp = panel.driscoll_kraay(y[perm], X[perm], days[perm], lags=7)
     assert np.allclose(dkp["se"], dk["se"])
 
 
 def test_driscoll_kraay_iid_close_to_white() -> None:
-    from orderflow import report5 as r5
+    from orderflow import panel
 
     rng = np.random.default_rng(1)
     N, T = 30, 2000
@@ -279,16 +279,16 @@ def test_driscoll_kraay_iid_close_to_white() -> None:
     x = rng.normal(size=N * T)
     y = 0.2 * x + rng.normal(size=N * T)
     X = np.column_stack([np.ones(N * T), x])
-    dk = r5.driscoll_kraay(y, X, day, lags=7)
-    w = r5.white_ols(y, X)
+    dk = panel.driscoll_kraay(y, X, day, lags=7)
+    w = panel.white_ols(y, X)
     assert np.allclose(dk["beta"], w["beta"])
     assert dk["se"][1] / w["se"][1] == pytest.approx(1.0, abs=0.1)
-    fe = r5.driscoll_kraay(y, x[:, None], day, entity=ent, lags=7)
+    fe = panel.driscoll_kraay(y, x[:, None], day, entity=ent, lags=7)
     assert fe["se"][0] / w["se"][1] == pytest.approx(1.0, abs=0.1)
 
 
 def test_fe_ols_cluster_recovers_slope_with_coin_effects() -> None:
-    from orderflow import report5 as r5
+    from orderflow import panel
 
     rng = np.random.default_rng(2)
     coin = np.repeat(np.arange(50), 40)
@@ -296,12 +296,12 @@ def test_fe_ols_cluster_recovers_slope_with_coin_effects() -> None:
     y = (
         5.0 * coin + 0.7 * x + rng.normal(scale=0.1, size=2000)
     )  # large coin effects correlated with x
-    f = r5.fe_ols_cluster(y, x, coin)
+    f = panel.fe_ols_cluster(y, x, coin)
     assert f["beta"][0] == pytest.approx(0.7, abs=0.02) and f["clusters"] == 50 and f["se"][0] > 0
 
 
 def test_elasticity_of_averaged_independent_signs_is_minus_half() -> None:
-    from orderflow import report5 as r5
+    from orderflow import panel
 
     rng = np.random.default_rng(3)
     coins, bars = 15, 6000
@@ -309,13 +309,13 @@ def test_elasticity_of_averaged_independent_signs_is_minus_half() -> None:
     share = rng.binomial(n, 0.5) / n  # mean of n independent buy (1) / sell (0) signs
     flat = rng.uniform(0.2, 0.8, coins * bars)  # an "estimate" that does not shrink with n
     coin = np.repeat(np.arange(coins), bars)
-    fits, cells = r5.elasticity(n, coin, {"y": share, "flat": flat})
+    fits, cells = panel.elasticity(n, coin, {"y": share, "flat": flat})
     assert len(cells) == coins * 20 and cells["n"].min() >= 30
     assert fits["y"]["gamma"] == pytest.approx(-0.5, abs=0.03)
     assert fits["y"]["ci95"][0] < fits["y"]["gamma"] < fits["y"]["ci95"][1]
     assert fits["flat"]["gamma"] == pytest.approx(0.0, abs=0.03)
     # cells below the minimum size are dropped
-    small = r5.elasticity_cells(
+    small = panel.elasticity_cells(
         n[:500], coin[:500], {"y": share[:500]}
     )  # 500 bars -> cells of 25 < 30
     assert len(small) == 0

@@ -5,7 +5,7 @@ volume "in recent years" - a hindsight criterion.  To test the funding
 hypothesis without it, this module downloads, for every USDT-margined
 perpetual the archive has ever listed (delisted names included), the monthly
 daily-kline files (open/high/low/close/volume/quote volume) and the monthly
-funding-rate files, capped at the freeze cutoff (last month 2026-08).
+funding-rate files, capped at the data cutoff (last month 2026-08).
 
 The trading API (fapi) is not used; the archive is a public static bucket.
 Files are cached under ``data/broad_universe/raw`` and a hash manifest is
@@ -58,7 +58,7 @@ FILE_URL = "https://data.binance.vision/"
 OUT_DIR = ROOT / "data" / "broad_universe"
 RAW_DIR = OUT_DIR / "raw"
 FIRST_MONTH = "2020-12"
-LAST_MONTH = "2026-08"  # freeze cutoff: nothing after 2026-08-31 is fetched
+LAST_MONTH = "2026-08"  # data cutoff: nothing after 2026-08-31 is fetched
 LAST_DAY = pd.Timestamp("2026-08-31")
 TOP_N_FOR_FUNDING = 60  # funding is fetched for every name that ever ranks this high
 LISTING_AGE_DAYS = 90

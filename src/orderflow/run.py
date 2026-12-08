@@ -1,4 +1,4 @@
-"""Pipeline: python -m orderflow.run train | predict | evaluate (research plan 06)."""
+"""Pipeline: python -m orderflow.run train | predict | evaluate."""
 
 from __future__ import annotations
 
@@ -113,8 +113,7 @@ def train() -> None:
 
 
 def select_df_stage() -> None:
-    """M4b (plan revision 2026-12-02 ~05:53Z): choose the BVC t degrees of freedom on the training
-    rows."""
+    """M4b: choose the BVC t degrees of freedom on the training rows."""
     rows: dict[str, list[pd.DataFrame]] = {rule: [] for rule in ob.RULES}
     for s in DEV:
         for rule, f in frames(s).items():
@@ -220,7 +219,8 @@ def predict(symbols: list[str] | None = None) -> None:
 
 
 # ---------------------------------------------------------------------------------------------
-# Post-review analyses (plan section "审稿后的修订计划", 2026-12-02 07:08Z): R1-R4 models.
+# Second stage (train2 / predict2): calibrated rules, one-minute BVC, models with one-minute
+# BVC and the intrabar sequence models.
 # ---------------------------------------------------------------------------------------------
 INTRA_KINDS = ("lstm", "mamba")
 CAL_SOURCES = {

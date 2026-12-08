@@ -9,9 +9,8 @@ ranking rolls down past them. For every month in which a name is in the
 universe, that month's and the previous month's 1m file is fetched (the
 previous month gives look-back history).
 
-The freeze cutoff of ``broad_universe_data`` (last month 2026-08) is kept:
-nothing after 2026-08-31 is fetched, so the post-cutoff window stays sealed as
-the out-of-sample test of the research plan.
+The data cutoff of ``broad_universe_data`` (last month 2026-08) is kept:
+nothing after 2026-08-31 is fetched.
 
 Raw archives go to data/minute_um/raw/<SYM>/, each checked against the
 archive's .CHECKSUM (sha256). Parquet copies (zstd) go to
@@ -65,10 +64,9 @@ COLS = [
     "ignore",
 ]
 
-# Perpetuals on non-crypto underlyings (research plan, pending item 13, fixed on
-# 2026-11-30 before the corrected universe was ranked): equities (including the
-# SpaceX pre-IPO contract, which converts to the listed share), ETFs, commodities,
-# and gold-backed tokens. Classified by hand from contract names, checked against
+# Perpetuals on non-crypto underlyings: equities (including the SpaceX pre-IPO
+# contract, which converts to the listed share), ETFs, commodities, and gold-backed
+# tokens. Classified by hand from contract names, checked against
 # Binance listing announcements where the name was ambiguous (DRAM = Roundhill
 # Memory ETF, SPCX = SpaceX; OPN and BSB are crypto tokens and stay). The review
 # covered every name that ranks within the top REVIEWED_DEPTH before exclusion;

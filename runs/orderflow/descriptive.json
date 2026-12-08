@@ -1,0 +1,1680 @@
+{
+ "choices": {
+  "common": {
+   "sample": "test coins = rows of runs/orderflow/pred2_<scale>/ with set == \"main\" (predict2 already kept only universe days; the check also compares every main coin-day with selectivity.data.load_membership); training coins = set == \"dev\".",
+   "nw_lags": "Newey-West / Driscoll-Kraay with 7 Bartlett lags everywhere (selectivity.stats.newey_west_t called with lags=7; its default floor(4 (T/100)^(2/9)) also gives 7 for the 1,339 full-sample days but fewer for one-year subsamples).",
+   "p_values": "normal reference distribution for all t statistics (as selectivity.stats.newey_west_t).",
+   "errors": "absolute errors computed in float64 from the stored float32 predictions.",
+   "checks": "pooled MAE of M10_bvc1m and M0b_median over all pred2 main rows (the sample of accuracy.json metrics) at 5min and 1h must equal accuracy.json metrics[rule][m][\"mae\"] after formatting both with %.4g, and the row count must equal its n_rows; the share of main coin-days in load_membership is recorded only.",
+   "bar_trades_volume": "n (trades per bar) and quote volume per bar = sums of the one-minute count and quote_volume over the minutes of the bar, aggregated exactly like orderflow.bars.aggregate (UTC bins); the bar volume and y recomputed this way are checked against pred2."
+  },
+  "descriptive_statistics": {
+   "training_coins_training_period": "ten training coins, 2021-03-01..2022-12-31, rows usable2 of orderflow.bars.features with minute_bvc (the rows train2 fitted on; n_bars checked against train2_log.json n_train).",
+   "spot_five_coins": "BTC/ETH/SOL/XRP/ADA spot, 2021-01-01..2023-07-31, the rows of accuracy.spot (usable2; n_bars checked against accuracy.spot n_bars).",
+   "abs_z": "test coins: the stored z of pred2 (clipped at +-5); training and spot: the unclipped z of orderflow.bars.features. The clip does not change the median of |z|.",
+   "y_sd": "ddof=1; quantiles by numpy linear interpolation.",
+   "close_eq_open": "bar-level close == open with the bar open/close of orderflow.bars.aggregate."
+  },
+  "aggtrades_comparison": {
+   "source": "runs/orderflow/aggtrades_sample.json written by scripts/aggtrades_sample.py (coin and day draws, per coin-day statistics of aggtrades_check.check_one and bar statistics of aggtrades_sample.bar_stats; its own choices are stored there). Every statistic reported is in the manifest, so nothing is recomputed except in the checks.",
+   "statistics": "all numeric per coin-day statistics of the manifest: first the statistics reported in the paper (minutes on the aggTrades side = agg_minutes and on the kline side = kline_minutes_with_volume; share of minutes with identical volume and with identical taker-buy volume; median, 99th percentile and maximum of the minute |dy|; whole-day relative differences of volume and taker-buy volume; correlation of the minute volume difference with the next minute's) and the other fields of scripts/aggtrades_check.py (common and one-sided minutes, maximum relative differences, trade-count comparisons); bar statistics at 5 minutes and 1 hour: maximum, 99th percentile and median of the bar |dy|, correlation, bar counts. Each coin-day uses its accepted attempt (no redraw happened).",
+   "summary": "across the 60 coin-days: median, 5th and 95th percentiles (pandas Series.quantile, linear interpolation), minimum and maximum of the defined values; undefined values (correlation None when one side is constant) are excluded and counted (n_undefined). Signed statistics (daily relative differences, correlations) are summarized signed.",
+   "terciles": "liquidity_tercile of runs/orderflow/bybit_sample.json (heterogeneity.groups liquidity of the 260 test coins, panel.tertiles: equal-count groups, T1 least liquid); each coin-day gets its coin's tercile, so the group sizes follow the unstratified draw.",
+   "agreement": "coin-days whose whole-day relative differences of volume and of taker-buy volume are exactly 0, the largest absolute values of both differences, and coin-days with y_abs_diff_p99 < 0.01.",
+   "checks": "60 coin-days with status ok; 60 distinct coins equal to the draw order; the candidate list equals orderflow.run.test_coins(); every coin in the tercile table; every day a main-sample day of its coin (pred2_5min, set == 'main') and not a coin-day of the earlier check of scripts/aggtrades_check.py; the minute aggregate file exists; agg_minutes, kline minutes with volume and the two whole-day relative differences recomputed from data/aggtrades_check/um and orderflow.bars.load_minutes equal the manifest within 1e-12."
+  }
+ },
+ "runtime_seconds": {
+  "descriptive_statistics": 74.60555601119995,
+  "ground_truth": 6.893426179885864,
+  "ground_truth_minutes": 5.21518087387085,
+  "aggtrades_comparison": 2.3719308376312256
+ },
+ "checks": {
+  "descriptive_statistics": {
+   "predictions": {
+    "5min": {
+     "n_rows": 7861837,
+     "n_rows_stored": 7861837,
+     "share_coin_days_in_universe": 1.0,
+     "M10_bvc1m": {
+      "mae_recomputed": 0.06615372257766719,
+      "mae_stored": 0.06615372257766719,
+      "rel_diff": 0.0,
+      "match_4sig": true
+     },
+     "M0b_median": {
+      "mae_recomputed": 0.08657832011049739,
+      "mae_stored": 0.08657832011049739,
+      "rel_diff": 0.0,
+      "match_4sig": true
+     }
+    },
+    "1h": {
+     "n_rows": 655178,
+     "n_rows_stored": 655178,
+     "share_coin_days_in_universe": 1.0,
+     "M10_bvc1m": {
+      "mae_recomputed": 0.026048997327840422,
+      "mae_stored": 0.026048997327840422,
+      "rel_diff": 0.0,
+      "match_4sig": true
+     },
+     "M0b_median": {
+      "mae_recomputed": 0.03398520722378694,
+      "mae_stored": 0.03398520722378694,
+      "rel_diff": 0.0,
+      "match_4sig": true
+     }
+    },
+    "passed": true
+   },
+   "collected_bars": {
+    "5min": {
+     "max_rel_volume_diff": 0.0,
+     "max_abs_y_diff": 2.9802312728754998e-08,
+     "bars_missing_extras": 0,
+     "bars_with_missing_count_minute": 0
+    },
+    "15min": {
+     "max_rel_volume_diff": 0.0,
+     "max_abs_y_diff": 2.980230506821613e-08,
+     "bars_missing_extras": 0,
+     "bars_with_missing_count_minute": 0
+    },
+    "1h": {
+     "max_rel_volume_diff": 0.0,
+     "max_abs_y_diff": 2.98022857503355e-08,
+     "bars_missing_extras": 0,
+     "bars_with_missing_count_minute": 0
+    },
+    "1d": {
+     "max_rel_volume_diff": 0.0,
+     "max_abs_y_diff": 2.979619162513103e-08,
+     "bars_missing_extras": 0,
+     "bars_with_missing_count_minute": 0
+    }
+   }
+  },
+  "aggtrades_comparison": {
+   "coin_days": 60,
+   "coin_days_status_ok": 60,
+   "distinct_coins": 60,
+   "coins_equal_draw_order": true,
+   "candidates_equal_test_coins": true,
+   "tercile_table_coins": 260,
+   "coins_without_tercile": [],
+   "redraws": 0,
+   "days_not_main_sample": [],
+   "earlier_check_coin_days_drawn": [],
+   "minute_files_missing": [],
+   "recomputed_max_abs_diff": {
+    "agg_minutes": 0.0,
+    "kline_minutes_with_volume": 0.0,
+    "volume_daily_rel_diff": 0.0,
+    "taker_buy_volume_daily_rel_diff": 0.0
+   },
+   "passed": true
+  }
+ },
+ "descriptive_statistics": {
+  "test_coins_test_period": {
+   "5min": {
+    "n_coins": 260,
+    "n_bars": 7861837,
+    "y_mean": 0.4950601337787429,
+    "y_median": 0.4955960512161255,
+    "y_sd": 0.11093088848750708,
+    "y_q05": 0.3124055802822113,
+    "y_q95": 0.6771113395690918,
+    "median_trades_per_bar": 2008.0,
+    "median_quote_volume_per_bar_usdt": 477863.924,
+    "share_close_eq_open": 0.03280518280905595,
+    "median_abs_z": 0.5389257073402405
+   },
+   "15min": {
+    "n_coins": 260,
+    "n_bars": 2620700,
+    "y_mean": 0.49293664031684115,
+    "y_median": 0.4937414228916168,
+    "y_sd": 0.0746843426274235,
+    "y_q05": 0.3691813230514526,
+    "y_q95": 0.6146917968988419,
+    "median_trades_per_bar": 6224.0,
+    "median_quote_volume_per_bar_usdt": 1526517.2595899,
+    "share_close_eq_open": 0.01884153088869386,
+    "median_abs_z": 0.5592641830444336
+   },
+   "1h": {
+    "n_coins": 260,
+    "n_bars": 655178,
+    "y_mean": 0.49093130997895695,
+    "y_median": 0.49178318679332733,
+    "y_sd": 0.04421375371734803,
+    "y_q05": 0.41731490939855576,
+    "y_q95": 0.5621885806322099,
+    "median_trades_per_bar": 25934.0,
+    "median_quote_volume_per_bar_usdt": 6573489.6295715,
+    "share_close_eq_open": 0.00994233628113276,
+    "median_abs_z": 0.5675747394561768
+   },
+   "1d": {
+    "n_coins": 260,
+    "n_bars": 27285,
+    "y_mean": 0.4890514303667108,
+    "y_median": 0.4893198609352112,
+    "y_sd": 0.013344347724750764,
+    "y_q05": 0.4674469709396362,
+    "y_q95": 0.5099011778831481,
+    "median_trades_per_bar": 700805.0,
+    "median_quote_volume_per_bar_usdt": 187106869.3639,
+    "share_close_eq_open": 0.001869158878504673,
+    "median_abs_z": 0.49093759059906006
+   }
+  },
+  "training_coins_training_period": {
+   "5min": {
+    "n_coins": 10,
+    "n_bars": 1927930,
+    "y_mean": 0.4910347258138266,
+    "y_median": 0.49147645792027683,
+    "y_sd": 0.09979255692476789,
+    "y_q05": 0.3268316911777267,
+    "y_q95": 0.6546122391570414,
+    "median_trades_per_bar": 2703.0,
+    "median_quote_volume_per_bar_usdt": 1862126.880715,
+    "share_close_eq_open": 0.018088312334991415,
+    "median_abs_z": 0.5398517519670877
+   },
+   "15min": {
+    "n_coins": 10,
+    "n_bars": 642660,
+    "y_mean": 0.4900558832565463,
+    "y_median": 0.49074025521736075,
+    "y_sd": 0.06565654366128658,
+    "y_q05": 0.38185857685525415,
+    "y_q95": 0.5968817488468884,
+    "median_trades_per_bar": 8351.0,
+    "median_quote_volume_per_bar_usdt": 5826838.058250001,
+    "share_close_eq_open": 0.00997728192201164,
+    "median_abs_z": 0.5582249366901986
+   },
+   "1h": {
+    "n_coins": 10,
+    "n_bars": 160680,
+    "y_mean": 0.48928274023241647,
+    "y_median": 0.4899036669941811,
+    "y_sd": 0.03741970687347014,
+    "y_q05": 0.42726854094027195,
+    "y_q95": 0.5494166909365968,
+    "median_trades_per_bar": 34553.0,
+    "median_quote_volume_per_bar_usdt": 24401361.646235,
+    "share_close_eq_open": 0.005426935524022902,
+    "median_abs_z": 0.5716156274529397
+   },
+   "1d": {
+    "n_coins": 10,
+    "n_bars": 6665,
+    "y_mean": 0.48874784461892196,
+    "y_median": 0.48932008012288924,
+    "y_sd": 0.0139799599172542,
+    "y_q05": 0.4651045106007788,
+    "y_q95": 0.5106746297961721,
+    "median_trades_per_bar": 888536.0,
+    "median_quote_volume_per_bar_usdt": 651143334.60922,
+    "share_close_eq_open": 0.0010502625656414104,
+    "median_abs_z": 0.5435615751462022
+   }
+  },
+  "spot_five_coins": {
+   "5min": {
+    "n_coins": 5,
+    "n_bars": 1354531,
+    "y_mean": 0.49662571046972465,
+    "y_median": 0.4969451728119301,
+    "y_sd": 0.11494168714928951,
+    "y_q05": 0.3060370728494924,
+    "y_q95": 0.6864452388751903,
+    "median_trades_per_bar": 1480.0,
+    "median_quote_volume_per_bar_usdt": 1157071.407834,
+    "share_close_eq_open": 0.03309927938157192,
+    "median_abs_z": 0.5287518758048241
+   },
+   "15min": {
+    "n_coins": 5,
+    "n_bars": 451515,
+    "y_mean": 0.4960050376471714,
+    "y_median": 0.4965293705699619,
+    "y_sd": 0.07874179452781399,
+    "y_q05": 0.3668800326459599,
+    "y_q95": 0.6244612205904353,
+    "median_trades_per_bar": 4622.0,
+    "median_quote_volume_per_bar_usdt": 3661824.9858,
+    "share_close_eq_open": 0.018805576780394892,
+    "median_abs_z": 0.5466009832888519
+   },
+   "1h": {
+    "n_coins": 5,
+    "n_bars": 112805,
+    "y_mean": 0.49572369661768784,
+    "y_median": 0.4961103806943886,
+    "y_sd": 0.049549259986252356,
+    "y_q05": 0.4150330704983842,
+    "y_q95": 0.5759901664363176,
+    "median_trades_per_bar": 19448.0,
+    "median_quote_volume_per_bar_usdt": 15490161.668663,
+    "share_close_eq_open": 0.00890917955764372,
+    "median_abs_z": 0.5592362337459346
+   },
+   "1d": {
+    "n_coins": 5,
+    "n_bars": 4555,
+    "y_mean": 0.49562591145751445,
+    "y_median": 0.4961018113597639,
+    "y_sd": 0.01799464491350631,
+    "y_q05": 0.46662172730665674,
+    "y_q95": 0.5233310175464086,
+    "median_trades_per_bar": 538544.0,
+    "median_quote_volume_per_bar_usdt": 419357527.62486,
+    "share_close_eq_open": 0.002414928649835346,
+    "median_abs_z": 0.5337218071538643
+   }
+  },
+  "checks": {
+   "training_coins_training_period_5min": {
+    "n_bars": 1927930,
+    "n_bars_reference": 1927930,
+    "bars_missing_trades": 0
+   },
+   "training_coins_training_period_15min": {
+    "n_bars": 642660,
+    "n_bars_reference": 642660,
+    "bars_missing_trades": 0
+   },
+   "training_coins_training_period_1h": {
+    "n_bars": 160680,
+    "n_bars_reference": 160680,
+    "bars_missing_trades": 0
+   },
+   "training_coins_training_period_1d": {
+    "n_bars": 6665,
+    "n_bars_reference": 6665,
+    "bars_missing_trades": 0
+   },
+   "spot_five_coins_5min": {
+    "n_bars": 1354531,
+    "n_bars_reference": 1354531,
+    "bars_missing_trades": 0
+   },
+   "spot_five_coins_15min": {
+    "n_bars": 451515,
+    "n_bars_reference": 451515,
+    "bars_missing_trades": 0
+   },
+   "spot_five_coins_1h": {
+    "n_bars": 112805,
+    "n_bars_reference": 112805,
+    "bars_missing_trades": 0
+   },
+   "spot_five_coins_1d": {
+    "n_bars": 4555,
+    "n_bars_reference": 4555,
+    "bars_missing_trades": 0
+   }
+  }
+ },
+ "generated_utc": "2026-12-08T08:11:01Z",
+ "ground_truth": {
+  "bars": {
+   "5min": {
+    "share_y_eq_0": 8.903771472239885e-07,
+    "share_y_eq_1": 3.815902059531379e-07
+   },
+   "15min": {
+    "share_y_eq_0": 0.0,
+    "share_y_eq_1": 3.815774411416797e-07
+   },
+   "1h": {
+    "share_y_eq_0": 0.0,
+    "share_y_eq_1": 1.526302775734228e-06
+   },
+   "1d": {
+    "share_y_eq_0": 0.0,
+    "share_y_eq_1": 0.0
+   }
+  },
+  "sensitivity": {
+   "5min": {
+    "all": {
+     "n": 7861837,
+     "M12_bvc1m_cal_vs_M5_bvc_cal": {
+      "pct_reduction": 0.05791205167770386,
+      "vw_reduction": 0.056238389764529106
+     },
+     "M15_gbm_bvc1m_vs_M12_bvc1m_cal": {
+      "pct_reduction": 0.03464382886886597,
+      "vw_reduction": 0.1156398201435812
+     }
+    },
+    "drop_top1pct_abs_z": {
+     "n": 7783218,
+     "M12_bvc1m_cal_vs_M5_bvc_cal": {
+      "pct_reduction": 0.06073242425918579,
+      "vw_reduction": 0.08167658539983236
+     },
+     "M15_gbm_bvc1m_vs_M12_bvc1m_cal": {
+      "pct_reduction": 0.030276775360107422,
+      "vw_reduction": 0.0714998190315258
+     }
+    },
+    "drop_top1pct_rel_volume": {
+     "n": 7783593,
+     "M12_bvc1m_cal_vs_M5_bvc_cal": {
+      "pct_reduction": 0.05901193618774414,
+      "vw_reduction": 0.06816999760555176
+     },
+     "M15_gbm_bvc1m_vs_M12_bvc1m_cal": {
+      "pct_reduction": 0.031000971794128418,
+      "vw_reduction": 0.0723822781424146
+     }
+    }
+   },
+   "1h": {
+    "all": {
+     "n": 655178,
+     "M12_bvc1m_cal_vs_M5_bvc_cal": {
+      "pct_reduction": 0.0834282636642456,
+      "vw_reduction": 0.06412466427643293
+     },
+     "M15_gbm_bvc1m_vs_M12_bvc1m_cal": {
+      "pct_reduction": 0.030273616313934326,
+      "vw_reduction": 0.07215383887542726
+     }
+    },
+    "drop_top1pct_abs_z": {
+     "n": 648626,
+     "M12_bvc1m_cal_vs_M5_bvc_cal": {
+      "pct_reduction": 0.08602452278137207,
+      "vw_reduction": 0.08041682468868427
+     },
+     "M15_gbm_bvc1m_vs_M12_bvc1m_cal": {
+      "pct_reduction": 0.027333736419677734,
+      "vw_reduction": 0.052311794771845666
+     }
+    },
+    "drop_top1pct_rel_volume": {
+     "n": 648657,
+     "M12_bvc1m_cal_vs_M5_bvc_cal": {
+      "pct_reduction": 0.08529078960418701,
+      "vw_reduction": 0.07430182197350022
+     },
+     "M15_gbm_bvc1m_vs_M12_bvc1m_cal": {
+      "pct_reduction": 0.02735978364944458,
+      "vw_reduction": 0.05338321870282914
+     }
+    }
+   }
+  }
+ },
+ "ground_truth_minutes": {
+  "minutes": 140532002,
+  "minutes_taker_gt_volume": 6,
+  "minutes_zero_volume": 458085
+ },
+ "aggtrades_comparison": {
+  "n_coin_days": 60,
+  "coin_days_by_tercile": {
+   "T1": 23,
+   "T2": 21,
+   "T3": 16
+  },
+  "tercile_ranges_liquidity": {
+   "T1": [
+    5648844.188519999,
+    58969434.537575
+   ],
+   "T2": [
+    59585929.6152,
+    146651513.478
+   ],
+   "T3": [
+    147600119.82658,
+    1679910283.11839
+   ]
+  },
+  "first_day": "2023-01-13",
+  "last_day": "2026-08-20",
+  "summary": {
+   "agg_minutes": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 1438.95,
+    "median": 1440.0,
+    "p95": 1440.0,
+    "min": 1436.0,
+    "max": 1440.0
+   },
+   "kline_minutes_with_volume": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 1438.95,
+    "median": 1440.0,
+    "p95": 1440.0,
+    "min": 1436.0,
+    "max": 1440.0
+   },
+   "volume_share_identical": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.9568402777777778,
+    "median": 0.9909722222222223,
+    "p95": 0.9986101941934986,
+    "min": 0.8604166666666667,
+    "max": 1.0
+   },
+   "taker_buy_volume_share_identical": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.9698263888888888,
+    "median": 0.9965277777777778,
+    "p95": 1.0,
+    "min": 0.9222222222222223,
+    "max": 1.0
+   },
+   "y_abs_diff_median": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "y_abs_diff_p99": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0,
+    "median": 2.220446049250313e-16,
+    "p95": 0.0007488324705878333,
+    "min": 0.0,
+    "max": 0.005253280065433044
+   },
+   "y_max_abs_diff": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0006052315945107745,
+    "median": 0.007635588512393959,
+    "p95": 0.0917383018051552,
+    "min": 0.0,
+    "max": 0.14916382719870386
+   },
+   "volume_daily_rel_diff": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": -6.386341786833991e-06,
+    "median": 0.0,
+    "p95": 0.0,
+    "min": -0.000649210301165231,
+    "max": 0.0
+   },
+   "taker_buy_volume_daily_rel_diff": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": -2.381813922101483e-06,
+    "median": 0.0,
+    "p95": 0.0,
+    "min": -0.0007529831572899326,
+    "max": 0.0
+   },
+   "volume_diff_corr_next_minute": {
+    "n": 59,
+    "n_undefined": 1,
+    "p05": -0.5049538184291508,
+    "median": -0.5,
+    "p95": -0.2967929891910356,
+    "min": -0.5768140688870076,
+    "max": 0.39234989790719726
+   },
+   "common_minutes": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 1438.95,
+    "median": 1440.0,
+    "p95": 1440.0,
+    "min": 1436.0,
+    "max": 1440.0
+   },
+   "only_aggtrades": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "only_klines": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "volume_max_rel_diff": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0012990736849944964,
+    "median": 0.01997166378266116,
+    "p95": 0.2591165565483061,
+    "min": 0.0,
+    "max": 0.3792857967445261
+   },
+   "taker_buy_volume_max_rel_diff": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0,
+    "median": 0.017705314955574085,
+    "p95": 0.248931151805969,
+    "min": 0.0,
+    "max": 0.9343446903755285
+   },
+   "count_share_identical": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.9495486111111111,
+    "median": 0.9899305555555555,
+    "p95": 0.9986101941934986,
+    "min": 0.8465277777777778,
+    "max": 1.0
+   },
+   "count_max_rel_diff": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.004489981785063753,
+    "median": 0.021036911390538,
+    "p95": 0.11450363196125907,
+    "min": 0.0,
+    "max": 0.18518518518518517
+   },
+   "count_daily_rel_diff": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": -1.244286283009085e-05,
+    "median": 0.0,
+    "p95": 4.105379459365282e-05,
+    "min": -0.0003659571047504617,
+    "max": 0.00035918704483585005
+   },
+   "5min/y_max_abs_diff": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0,
+    "median": 0.00013668436823488506,
+    "p95": 0.005289192156231898,
+    "min": 0.0,
+    "max": 0.0434495716921835
+   },
+   "5min/y_abs_diff_p99": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0,
+    "median": 1.1102230246251565e-16,
+    "p95": 0.0006426275664969752,
+    "min": 0.0,
+    "max": 0.006015676928957084
+   },
+   "5min/y_corr": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.9999881349541923,
+    "median": 0.9999999939713041,
+    "p95": 1.0,
+    "min": 0.9991397851475171,
+    "max": 1.0
+   },
+   "5min/y_abs_diff_median": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "5min/aggtrades_bars": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 288.0,
+    "median": 288.0,
+    "p95": 288.0,
+    "min": 288.0,
+    "max": 288.0
+   },
+   "5min/kline_bars": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 288.0,
+    "median": 288.0,
+    "p95": 288.0,
+    "min": 288.0,
+    "max": 288.0
+   },
+   "5min/common_bars": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 288.0,
+    "median": 288.0,
+    "p95": 288.0,
+    "min": 288.0,
+    "max": 288.0
+   },
+   "1h/y_max_abs_diff": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0,
+    "median": 0.0,
+    "p95": 0.0001511068132995892,
+    "min": 0.0,
+    "max": 0.004426462574584011
+   },
+   "1h/y_abs_diff_p99": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0,
+    "median": 0.0,
+    "p95": 0.0001338132949202046,
+    "min": 0.0,
+    "max": 0.0036284435062514447
+   },
+   "1h/y_corr": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.9999997274251123,
+    "median": 1.0,
+    "p95": 1.0,
+    "min": 0.9997205898736349,
+    "max": 1.0
+   },
+   "1h/y_abs_diff_median": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 0.0,
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0.0,
+    "max": 1.758144567073905e-05
+   },
+   "1h/aggtrades_bars": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 24.0,
+    "median": 24.0,
+    "p95": 24.0,
+    "min": 24.0,
+    "max": 24.0
+   },
+   "1h/kline_bars": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 24.0,
+    "median": 24.0,
+    "p95": 24.0,
+    "min": 24.0,
+    "max": 24.0
+   },
+   "1h/common_bars": {
+    "n": 60,
+    "n_undefined": 0,
+    "p05": 24.0,
+    "median": 24.0,
+    "p95": 24.0,
+    "min": 24.0,
+    "max": 24.0
+   }
+  },
+  "by_tercile": {
+   "T1": {
+    "agg_minutes": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 1438.1,
+     "median": 1440.0,
+     "p95": 1440.0,
+     "min": 1436.0,
+     "max": 1440.0
+    },
+    "kline_minutes_with_volume": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 1438.1,
+     "median": 1440.0,
+     "p95": 1440.0,
+     "min": 1436.0,
+     "max": 1440.0
+    },
+    "volume_share_identical": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.9611805555555556,
+     "median": 0.9930555555555556,
+     "p95": 0.9986100492827947,
+     "min": 0.9340277777777778,
+     "max": 1.0
+    },
+    "taker_buy_volume_share_identical": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.9709722222222222,
+     "median": 0.9972222222222222,
+     "p95": 1.0,
+     "min": 0.9638888888888889,
+     "max": 1.0
+    },
+    "y_abs_diff_median": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "y_abs_diff_p99": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 1.1102230246251565e-16,
+     "p95": 0.0006670206086493033,
+     "min": 0.0,
+     "max": 0.005253280065433044
+    },
+    "y_max_abs_diff": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0006909675770223862,
+     "median": 0.012226322985117832,
+     "p95": 0.1073129718388669,
+     "min": 0.0,
+     "max": 0.14916382719870386
+    },
+    "volume_daily_rel_diff": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": -9.051349066095663e-07,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": -0.000649210301165231,
+     "max": 0.0
+    },
+    "taker_buy_volume_daily_rel_diff": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": -1.6960275869157924e-06,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": -0.0007529831572899326,
+     "max": 0.0
+    },
+    "volume_diff_corr_next_minute": {
+     "n": 22,
+     "n_undefined": 1,
+     "p05": -0.5000000000000011,
+     "median": -0.5,
+     "p95": -0.49626668424549275,
+     "min": -0.5024245528439245,
+     "max": 0.39234989790719726
+    },
+    "common_minutes": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 1438.1,
+     "median": 1440.0,
+     "p95": 1440.0,
+     "min": 1436.0,
+     "max": 1440.0
+    },
+    "only_aggtrades": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "only_klines": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "volume_max_rel_diff": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0019510082119562882,
+     "median": 0.02822917295328887,
+     "p95": 0.26599418803361413,
+     "min": 0.0,
+     "max": 0.3792857967445261
+    },
+    "taker_buy_volume_max_rel_diff": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.018732925718745935,
+     "p95": 0.34436765264267655,
+     "min": 0.0,
+     "max": 0.9343446903755285
+    },
+    "count_share_identical": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.9508333333333333,
+     "median": 0.9930555555555556,
+     "p95": 0.9986100492827947,
+     "min": 0.9291666666666667,
+     "max": 1.0
+    },
+    "count_max_rel_diff": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.004858816929501964,
+     "median": 0.022727272727272728,
+     "p95": 0.17340286831812246,
+     "min": 0.0,
+     "max": 0.18518518518518517
+    },
+    "count_daily_rel_diff": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": -2.7572177834419876e-06,
+     "median": 0.0,
+     "p95": 2.3277155694843327e-05,
+     "min": -0.0003659571047504617,
+     "max": 2.5299418619360127e-05
+    },
+    "5min/y_max_abs_diff": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 5.017672618018443e-05,
+     "p95": 0.013143974096780272,
+     "min": 0.0,
+     "max": 0.0434495716921835
+    },
+    "5min/y_abs_diff_p99": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 1.1102230246251565e-16,
+     "p95": 0.000860766669210662,
+     "min": 0.0,
+     "max": 0.006015676928957084
+    },
+    "5min/y_corr": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.9999291807581868,
+     "median": 0.9999999986528182,
+     "p95": 1.0,
+     "min": 0.9991397851475171,
+     "max": 1.0
+    },
+    "5min/y_abs_diff_median": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "5min/aggtrades_bars": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 288.0,
+     "median": 288.0,
+     "p95": 288.0,
+     "min": 288.0,
+     "max": 288.0
+    },
+    "5min/kline_bars": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 288.0,
+     "median": 288.0,
+     "p95": 288.0,
+     "min": 288.0,
+     "max": 288.0
+    },
+    "5min/common_bars": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 288.0,
+     "median": 288.0,
+     "p95": 288.0,
+     "min": 288.0,
+     "max": 288.0
+    },
+    "1h/y_max_abs_diff": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0004272461076205931,
+     "min": 0.0,
+     "max": 0.004426462574584011
+    },
+    "1h/y_abs_diff_p99": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0003806225159839037,
+     "min": 0.0,
+     "max": 0.0036284435062514447
+    },
+    "1h/y_corr": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.9999949033881146,
+     "median": 1.0,
+     "p95": 1.0,
+     "min": 0.9997205898736349,
+     "max": 1.0
+    },
+    "1h/y_abs_diff_median": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 1.758144567073905e-05
+    },
+    "1h/aggtrades_bars": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 24.0,
+     "median": 24.0,
+     "p95": 24.0,
+     "min": 24.0,
+     "max": 24.0
+    },
+    "1h/kline_bars": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 24.0,
+     "median": 24.0,
+     "p95": 24.0,
+     "min": 24.0,
+     "max": 24.0
+    },
+    "1h/common_bars": {
+     "n": 23,
+     "n_undefined": 0,
+     "p05": 24.0,
+     "median": 24.0,
+     "p95": 24.0,
+     "min": 24.0,
+     "max": 24.0
+    }
+   },
+   "T2": {
+    "agg_minutes": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 1440.0,
+     "median": 1440.0,
+     "p95": 1440.0,
+     "min": 1437.0,
+     "max": 1440.0
+    },
+    "kline_minutes_with_volume": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 1440.0,
+     "median": 1440.0,
+     "p95": 1440.0,
+     "min": 1437.0,
+     "max": 1440.0
+    },
+    "volume_share_identical": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.9416666666666667,
+     "median": 0.9930555555555556,
+     "p95": 0.9986111111111111,
+     "min": 0.8604166666666667,
+     "max": 1.0
+    },
+    "taker_buy_volume_share_identical": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.9611111111111111,
+     "median": 0.9972222222222222,
+     "p95": 1.0,
+     "min": 0.9222222222222223,
+     "max": 1.0
+    },
+    "y_abs_diff_median": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "y_abs_diff_p99": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0007128698623429107,
+     "min": 0.0,
+     "max": 0.0014321220272414039
+    },
+    "y_max_abs_diff": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0009018877018039939,
+     "median": 0.007626835372007923,
+     "p95": 0.02930067443406792,
+     "min": 2.220446049250313e-16,
+     "max": 0.09046562985788342
+    },
+    "volume_daily_rel_diff": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": -5.988217348683158e-06,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": -6.106683937034087e-06,
+     "max": 0.0
+    },
+    "taker_buy_volume_daily_rel_diff": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": -1.2770989547510859e-05,
+     "max": 0.0
+    },
+    "volume_diff_corr_next_minute": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": -0.5277172086961871,
+     "median": -0.5,
+     "p95": -0.24728272616378608,
+     "min": -0.5384487705798077,
+     "max": -7.906661825650203e-05
+    },
+    "common_minutes": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 1440.0,
+     "median": 1440.0,
+     "p95": 1440.0,
+     "min": 1437.0,
+     "max": 1440.0
+    },
+    "only_aggtrades": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "only_klines": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "volume_max_rel_diff": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.001344100038121458,
+     "median": 0.017756715302631062,
+     "p95": 0.13722941276210932,
+     "min": 2.2174549753394856e-16,
+     "max": 0.15881052833328888
+    },
+    "taker_buy_volume_max_rel_diff": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.011145221569674318,
+     "p95": 0.09599390122456268,
+     "min": 0.0,
+     "max": 0.10590353162541613
+    },
+    "count_share_identical": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.9409722222222222,
+     "median": 0.9930555555555556,
+     "p95": 0.9986111111111111,
+     "min": 0.8465277777777778,
+     "max": 1.0
+    },
+    "count_max_rel_diff": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.007627765064836003,
+     "median": 0.019672131147540985,
+     "p95": 0.034482758620689655,
+     "min": 0.0,
+     "max": 0.04285714285714286
+    },
+    "count_daily_rel_diff": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": -7.944305124871237e-06,
+     "median": 0.0,
+     "p95": 7.555244577957742e-06,
+     "min": -1.2395598075211532e-05,
+     "max": 3.225088609309541e-05
+    },
+    "5min/y_max_abs_diff": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0002563591086559014,
+     "p95": 0.0017272237508923483,
+     "min": 0.0,
+     "max": 0.004993835748164366
+    },
+    "5min/y_abs_diff_p99": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.00022089367427766064,
+     "min": 0.0,
+     "max": 0.0006274009627006682
+    },
+    "5min/y_corr": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.9999989441357504,
+     "median": 0.9999999792309052,
+     "p95": 1.0,
+     "min": 0.9999892136492036,
+     "max": 1.0
+    },
+    "5min/y_abs_diff_median": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "5min/aggtrades_bars": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 288.0,
+     "median": 288.0,
+     "p95": 288.0,
+     "min": 288.0,
+     "max": 288.0
+    },
+    "5min/kline_bars": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 288.0,
+     "median": 288.0,
+     "p95": 288.0,
+     "min": 288.0,
+     "max": 288.0
+    },
+    "5min/common_bars": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 288.0,
+     "median": 288.0,
+     "p95": 288.0,
+     "min": 288.0,
+     "max": 288.0
+    },
+    "1h/y_max_abs_diff": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 5.864030864244363e-05,
+     "min": 0.0,
+     "max": 9.788207390726278e-05
+    },
+    "1h/y_abs_diff_p99": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 4.915709519634992e-05,
+     "min": 0.0,
+     "max": 7.53691969085923e-05
+    },
+    "1h/y_corr": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.9999999428671428,
+     "median": 0.9999999999999999,
+     "p95": 1.0,
+     "min": 0.9999999156052498,
+     "max": 1.0
+    },
+    "1h/y_abs_diff_median": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "1h/aggtrades_bars": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 24.0,
+     "median": 24.0,
+     "p95": 24.0,
+     "min": 24.0,
+     "max": 24.0
+    },
+    "1h/kline_bars": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 24.0,
+     "median": 24.0,
+     "p95": 24.0,
+     "min": 24.0,
+     "max": 24.0
+    },
+    "1h/common_bars": {
+     "n": 21,
+     "n_undefined": 0,
+     "p05": 24.0,
+     "median": 24.0,
+     "p95": 24.0,
+     "min": 24.0,
+     "max": 24.0
+    }
+   },
+   "T3": {
+    "agg_minutes": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 1440.0,
+     "median": 1440.0,
+     "p95": 1440.0,
+     "min": 1440.0,
+     "max": 1440.0
+    },
+    "kline_minutes_with_volume": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 1440.0,
+     "median": 1440.0,
+     "p95": 1440.0,
+     "min": 1440.0,
+     "max": 1440.0
+    },
+    "volume_share_identical": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.9647569444444445,
+     "median": 0.9847222222222223,
+     "p95": 0.9947916666666667,
+     "min": 0.9631944444444445,
+     "max": 0.9958333333333333
+    },
+    "taker_buy_volume_share_identical": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.9798611111111111,
+     "median": 0.992013888888889,
+     "p95": 0.9972222222222222,
+     "min": 0.9777777777777777,
+     "max": 0.9972222222222222
+    },
+    "y_abs_diff_median": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "y_abs_diff_p99": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 9.45803769084282e-05,
+     "p95": 0.0007867669537300578,
+     "min": 0.0,
+     "max": 0.0015006893053354142
+    },
+    "y_max_abs_diff": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0009147930637423973,
+     "median": 0.0060597625887398865,
+     "p95": 0.01535923246664904,
+     "min": 0.00018007697576072346,
+     "max": 0.021896844464448062
+    },
+    "volume_daily_rel_diff": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": -1.5870828899620392e-05,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": -2.838379279938502e-05,
+     "max": 0.0
+    },
+    "taker_buy_volume_daily_rel_diff": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": -3.0203674174284684e-06,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": -1.1831251607140744e-05,
+     "max": 0.0
+    },
+    "volume_diff_corr_next_minute": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": -0.5192035172217525,
+     "median": -0.4999999999999999,
+     "p95": -0.4059720547462912,
+     "min": -0.5768140688870076,
+     "max": -0.3022941295273963
+    },
+    "common_minutes": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 1440.0,
+     "median": 1440.0,
+     "p95": 1440.0,
+     "min": 1440.0,
+     "max": 1440.0
+    },
+    "only_aggtrades": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "only_klines": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "volume_max_rel_diff": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0014596287935887753,
+     "median": 0.017348335778317965,
+     "p95": 0.04086585187038602,
+     "min": 0.0006220124367703473,
+     "max": 0.058089329504726374
+    },
+    "taker_buy_volume_max_rel_diff": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0002251152332884158,
+     "median": 0.024863943237285677,
+     "p95": 0.0568978068978069,
+     "min": 0.00013059962409734955,
+     "max": 0.05805805805805806
+    },
+    "count_share_identical": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.9595486111111111,
+     "median": 0.9829861111111111,
+     "p95": 0.9940972222222222,
+     "min": 0.9506944444444444,
+     "max": 0.9951388888888889
+    },
+    "count_max_rel_diff": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.004931514236410699,
+     "median": 0.022266204849084613,
+     "p95": 0.047947489691971865,
+     "min": 0.003278688524590164,
+     "max": 0.056451612903225805
+    },
+    "count_daily_rel_diff": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": -1.4682025175044721e-05,
+     "median": 3.1470953486642157e-06,
+     "p95": 0.0002214725289948732,
+     "min": -1.870542118178513e-05,
+     "max": 0.00035918704483585005
+    },
+    "5min/y_max_abs_diff": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 1.4781416515785573e-07,
+     "median": 0.00016866102502502422,
+     "p95": 0.002701244025561461,
+     "min": 0.0,
+     "max": 0.0036026905984624102
+    },
+    "5min/y_abs_diff_p99": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 5.507651473557744e-06,
+     "p95": 0.0005347740205922935,
+     "min": 0.0,
+     "max": 0.0009319330386268264
+    },
+    "5min/y_corr": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.9999990275134708,
+     "median": 0.9999999928030548,
+     "p95": 0.9999999999999964,
+     "min": 0.9999982824437289,
+     "max": 1.0
+    },
+    "5min/y_abs_diff_median": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    },
+    "5min/aggtrades_bars": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 288.0,
+     "median": 288.0,
+     "p95": 288.0,
+     "min": 288.0,
+     "max": 288.0
+    },
+    "5min/kline_bars": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 288.0,
+     "median": 288.0,
+     "p95": 288.0,
+     "min": 288.0,
+     "max": 288.0
+    },
+    "5min/common_bars": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 288.0,
+     "median": 288.0,
+     "p95": 288.0,
+     "min": 288.0,
+     "max": 288.0
+    },
+    "1h/y_max_abs_diff": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 1.1102230246251565e-16,
+     "p95": 0.00012614094814014654,
+     "min": 0.0,
+     "max": 0.0003041669826117088
+    },
+    "1h/y_abs_diff_p99": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 9.187095528773167e-17,
+     "p95": 0.00011694566527817208,
+     "min": 0.0,
+     "max": 0.0002912510781556615
+    },
+    "1h/y_corr": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.999999761644349,
+     "median": 1.0,
+     "p95": 1.0,
+     "min": 0.9999993120111985,
+     "max": 1.0
+    },
+    "1h/y_abs_diff_median": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 0.0,
+     "median": 0.0,
+     "p95": 5.93839432648513e-07,
+     "min": 0.0,
+     "max": 2.375357730594052e-06
+    },
+    "1h/aggtrades_bars": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 24.0,
+     "median": 24.0,
+     "p95": 24.0,
+     "min": 24.0,
+     "max": 24.0
+    },
+    "1h/kline_bars": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 24.0,
+     "median": 24.0,
+     "p95": 24.0,
+     "min": 24.0,
+     "max": 24.0
+    },
+    "1h/common_bars": {
+     "n": 16,
+     "n_undefined": 0,
+     "p05": 24.0,
+     "median": 24.0,
+     "p95": 24.0,
+     "min": 24.0,
+     "max": 24.0
+    }
+   }
+  },
+  "agreement": {
+   "volume_daily_rel_diff_exactly_zero": 49,
+   "taker_buy_volume_daily_rel_diff_exactly_zero": 54,
+   "max_abs_volume_daily_rel_diff": 0.000649210301165231,
+   "max_abs_taker_buy_volume_daily_rel_diff": 0.0007529831572899326,
+   "minute_y_abs_diff_p99_below_0.01": 60,
+   "n_coin_days": 60
+  },
+  "coin_days": {
+   "SUIUSDT:2023-09-22": "T3",
+   "ALCHUSDT:2025-04-16": "T2",
+   "ZBTUSDT:2026-01-18": "T1",
+   "GOATUSDT:2025-01-31": "T2",
+   "1000XECUSDT:2023-07-13": "T1",
+   "OPUSDT:2025-06-21": "T3",
+   "LQTYUSDT:2023-10-13": "T2",
+   "GLMUSDT:2024-05-25": "T1",
+   "PIXELUSDT:2026-03-29": "T1",
+   "1000SATSUSDT:2024-10-23": "T3",
+   "FLMUSDT:2023-09-18": "T2",
+   "SKLUSDT:2025-09-11": "T1",
+   "PENGUUSDT:2025-10-08": "T3",
+   "IMXUSDT:2023-04-02": "T2",
+   "LABUSDT:2026-05-22": "T3",
+   "RUNEUSDT:2023-12-11": "T3",
+   "CFXUSDT:2025-08-17": "T2",
+   "1INCHUSDT:2023-07-21": "T1",
+   "1000FLOKIUSDT:2024-06-14": "T3",
+   "POWRUSDT:2024-01-31": "T1",
+   "ONGUSDT:2024-04-25": "T2",
+   "ASTERUSDT:2026-02-15": "T2",
+   "1000BONKUSDT:2025-02-05": "T3",
+   "KNCUSDT:2023-08-20": "T1",
+   "CHZUSDT:2023-01-16": "T2",
+   "XPLUSDT:2025-12-10": "T2",
+   "AEVOUSDT:2024-06-12": "T2",
+   "ZECUSDT:2026-03-11": "T3",
+   "KITEUSDT:2026-03-24": "T1",
+   "CYSUSDT:2026-08-15": "T2",
+   "HIFIUSDT:2025-09-24": "T2",
+   "ETCUSDT:2023-01-20": "T3",
+   "AKEUSDT:2026-08-05": "T2",
+   "IOTAUSDT:2023-12-20": "T1",
+   "OGNUSDT:2023-10-27": "T2",
+   "TOMOUSDT:2023-08-03": "T3",
+   "RLCUSDT:2023-01-13": "T1",
+   "SPELLUSDT:2025-02-24": "T1",
+   "1000SHIBUSDT:2024-07-06": "T3",
+   "ORDIUSDT:2026-04-28": "T3",
+   "SOONUSDT:2025-08-21": "T1",
+   "WIFUSDT:2025-01-08": "T3",
+   "1000LUNCUSDT:2025-12-18": "T2",
+   "BONDUSDT:2024-08-04": "T1",
+   "PLAYUSDT:2026-06-04": "T1",
+   "SENTUSDT:2026-02-19": "T1",
+   "ZEREBROUSDT:2025-05-06": "T2",
+   "C98USDT:2023-09-01": "T1",
+   "NOMUSDT:2026-04-09": "T1",
+   "JELLYJELLYUSDT:2025-12-30": "T1",
+   "KAITOUSDT:2025-05-24": "T2",
+   "APRUSDT:2026-08-20": "T1",
+   "ICXUSDT:2023-04-19": "T1",
+   "BAKEUSDT:2024-01-13": "T2",
+   "1000PEPEUSDT:2025-12-06": "T3",
+   "NEARUSDT:2025-11-18": "T3",
+   "MOVEUSDT:2025-04-05": "T2",
+   "ZROUSDT:2026-03-11": "T1",
+   "FRONTUSDT:2024-05-16": "T2",
+   "RIFUSDT:2026-07-28": "T1"
+  }
+ }
+}
