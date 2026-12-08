@@ -1,0 +1,4160 @@
+{
+ "choices": {
+  "common": {
+   "sample": "test coins = rows of runs/orderflow/pred2_<scale>/ with set == \"main\" (predict2 already kept only universe days; the check also compares every main coin-day with selectivity.data.load_membership); training coins = set == \"dev\".",
+   "nw_lags": "Newey-West / Driscoll-Kraay with 7 Bartlett lags everywhere (selectivity.stats.newey_west_t called with lags=7; its default floor(4 (T/100)^(2/9)) also gives 7 for the 1,339 full-sample days but fewer for one-year subsamples).",
+   "p_values": "normal reference distribution for all t statistics (as selectivity.stats.newey_west_t).",
+   "errors": "absolute errors computed in float64 from the stored float32 predictions.",
+   "checks": "pooled MAE of M10_bvc1m and M0b_median over all pred2 main rows (the sample of accuracy.json metrics) at 5min and 1h must equal accuracy.json metrics[rule][m][\"mae\"] after formatting both with %.4g, and the row count must equal its n_rows; the share of main coin-days in load_membership is recorded only.",
+   "bar_trades_volume": "n (trades per bar) and quote volume per bar = sums of the one-minute count and quote_volume over the minutes of the bar, aggregated exactly like orderflow.bars.aggregate (UTC bins); the bar volume and y recomputed this way are checked against pred2."
+  },
+  "groups": {
+   "coin_characteristics": "computed on each test coin's evaluated days/bars (pred2 main, 5-minute sample): median daily quote volume (minute files), mean daily realized volatility (level, as x2 before the log), median trades per 5-minute bar, mean of x4 over the days; descriptive, uses the whole test period (look-ahead), same coin groups for both scales.",
+   "listing_age": "source volume_ranks.csv: listing date = first non-empty date of the coin's column minus 90 days, because that table ranks a coin only once its daily klines are >= 90 days old (scripts/broad_universe_data.py volume_ranks, LISTING_AGE_DAYS = 90), so its first non-empty date is the first daily kline + 90 days. The shift is the same for every coin and does not change the tertiles. Age = days from that listing date to the coin's first evaluated test day. Coins whose daily klines start in the first archive month (2020-12-01) are left-censored (listing_censored_coins); their age is a lower bound.",
+   "tertiles": "coins ranked (ties by order) and cut into three equal-count groups T1 (low) .. T3 (high).",
+   "r2": "1 - MSE / Var(y), Var with ddof=0 over the group's bars (as common.metric_row).",
+   "test": "daily differential within the group (orderflow.evaluate.daily_differential over the group's bars), Newey-West t with 7 lags; one-sided p for mean < 0 also stored.",
+   "C-c_all_groups": "whether C-c has reduction > 0 and t < -2 in every group is recorded per scale over the 15 coin tertile groups and the 4 years; the training-coin row is reported separately.",
+   "funding": "5-minute test bars whose open time is 23:55, 00:00, 07:55, 08:00, 15:55 or 16:00 UTC vs all other 5-minute test bars; R2 and reductions only, no test."
+  }
+ },
+ "runtime_seconds": {
+  "groups": 40.69249606132507,
+  "funding_times": 12.637577056884766
+ },
+ "groups": {
+  "coin_groups": {
+   "liquidity": {
+    "variable": "liquidity_median_daily_quote_volume",
+    "ranges": {
+     "T1": [
+      5648844.188519999,
+      58969434.537575
+     ],
+     "T2": [
+      59585929.6152,
+      146651513.478
+     ],
+     "T3": [
+      147600119.82658,
+      1679910283.11839
+     ]
+    },
+    "n_coins": {
+     "T1": 87,
+     "T2": 87,
+     "T3": 86
+    }
+   },
+   "volatility": {
+    "variable": "volatility_mean_daily_rv",
+    "ranges": {
+     "T1": [
+      0.026321976771376772,
+      0.06402068793369849
+     ],
+     "T2": [
+      0.06406933011211265,
+      0.08897897070760706
+     ],
+     "T3": [
+      0.0891512058103663,
+      0.5438039966561631
+     ]
+    },
+    "n_coins": {
+     "T1": 87,
+     "T2": 87,
+     "T3": 86
+    }
+   },
+   "trades_per_bar": {
+    "variable": "trades_median_per_5min_bar",
+    "ranges": {
+     "T1": [
+      262.5,
+      1183.0
+     ],
+     "T2": [
+      1194.0,
+      2116.0
+     ],
+     "T3": [
+      2135.0,
+      36105.0
+     ]
+    },
+    "n_coins": {
+     "T1": 87,
+     "T2": 87,
+     "T3": 86
+    }
+   },
+   "price_discreteness": {
+    "variable": "discreteness_mean_x4",
+    "ranges": {
+     "T1": [
+      0.0028683241252302023,
+      0.028328262702968742
+     ],
+     "T2": [
+      0.028337813620071685,
+      0.07696984467093919
+     ],
+     "T3": [
+      0.07782856704250525,
+      0.39359777742345947
+     ]
+    },
+    "n_coins": {
+     "T1": 87,
+     "T2": 87,
+     "T3": 86
+    }
+   },
+   "listing_age": {
+    "variable": "listing_age_days",
+    "ranges": {
+     "T1": [
+      90.0,
+      193.0
+     ],
+     "T2": [
+      194.0,
+      637.0
+     ],
+     "T3": [
+      638.0,
+      1960.0
+     ]
+    },
+    "n_coins": {
+     "T1": 87,
+     "T2": 87,
+     "T3": 86
+    }
+   }
+  },
+  "coin_characteristics": {
+   "1000BONKUSDT": {
+    "liquidity_median_daily_quote_volume": 206260703.11277,
+    "volatility_mean_daily_rv": 0.07524196343651109,
+    "trades_median_per_5min_bar": 2804.0,
+    "discreteness_mean_x4": 0.015021644681111862,
+    "first_rank_date": "2024-02-20",
+    "listing_date": "2023-11-22",
+    "listing_age_days": 103.0,
+    "listing_censored": false
+   },
+   "1000FLOKIUSDT": {
+    "liquidity_median_daily_quote_volume": 196277873.83641,
+    "volatility_mean_daily_rv": 0.0770323765326996,
+    "trades_median_per_5min_bar": 2658.0,
+    "discreteness_mean_x4": 0.01857814253647587,
+    "first_rank_date": "2023-08-04",
+    "listing_date": "2023-05-06",
+    "listing_age_days": 181.0,
+    "listing_censored": false
+   },
+   "1000LUNCUSDT": {
+    "liquidity_median_daily_quote_volume": 90307689.3869,
+    "volatility_mean_daily_rv": 0.07146745338955723,
+    "trades_median_per_5min_bar": 1195.0,
+    "discreteness_mean_x4": 0.08366720177439427,
+    "first_rank_date": "2022-12-08",
+    "listing_date": "2022-09-09",
+    "listing_age_days": 116.0,
+    "listing_censored": false
+   },
+   "1000PEPEUSDT": {
+    "liquidity_median_daily_quote_volume": 596000687.3851608,
+    "volatility_mean_daily_rv": 0.061712867809208524,
+    "trades_median_per_5min_bar": 5420.0,
+    "discreteness_mean_x4": 0.013557541489817674,
+    "first_rank_date": "2023-08-03",
+    "listing_date": "2023-05-05",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "1000RATSUSDT": {
+    "liquidity_median_daily_quote_volume": 155503553.73974502,
+    "volatility_mean_daily_rv": 0.09211760455059893,
+    "trades_median_per_5min_bar": 2861.0,
+    "discreteness_mean_x4": 0.021111111111111112,
+    "first_rank_date": "2024-03-14",
+    "listing_date": "2023-12-15",
+    "listing_age_days": 194.0,
+    "listing_censored": false
+   },
+   "1000SATSUSDT": {
+    "liquidity_median_daily_quote_volume": 287026058.5599299,
+    "volatility_mean_daily_rv": 0.07276706176664917,
+    "trades_median_per_5min_bar": 2409.0,
+    "discreteness_mean_x4": 0.10882942455304678,
+    "first_rank_date": "2024-03-11",
+    "listing_date": "2023-12-12",
+    "listing_age_days": 208.0,
+    "listing_censored": false
+   },
+   "1000SHIBUSDT": {
+    "liquidity_median_daily_quote_volume": 231059379.76234502,
+    "volatility_mean_daily_rv": 0.04996682572515558,
+    "trades_median_per_5min_bar": 1896.0,
+    "discreteness_mean_x4": 0.04502061107367835,
+    "first_rank_date": "2021-08-08",
+    "listing_date": "2021-05-10",
+    "listing_age_days": 601.0,
+    "listing_censored": false
+   },
+   "1000XECUSDT": {
+    "liquidity_median_daily_quote_volume": 44002951.879025,
+    "volatility_mean_daily_rv": 0.0458404516430504,
+    "trades_median_per_5min_bar": 474.0,
+    "discreteness_mean_x4": 0.19878751008194612,
+    "first_rank_date": "2021-12-16",
+    "listing_date": "2021-09-17",
+    "listing_age_days": 661.0,
+    "listing_censored": false
+   },
+   "1INCHUSDT": {
+    "liquidity_median_daily_quote_volume": 37367483.3537,
+    "volatility_mean_daily_rv": 0.03187034075861083,
+    "trades_median_per_5min_bar": 366.0,
+    "discreteness_mean_x4": 0.24829927550292114,
+    "first_rank_date": "2021-03-25",
+    "listing_date": "2020-12-25",
+    "listing_age_days": 937.0,
+    "listing_censored": false
+   },
+   "1MBABYDOGEUSDT": {
+    "liquidity_median_daily_quote_volume": 107578995.3782726,
+    "volatility_mean_daily_rv": 0.06811791410222975,
+    "trades_median_per_5min_bar": 2960.0,
+    "discreteness_mean_x4": 0.008805555555555556,
+    "first_rank_date": "2024-12-15",
+    "listing_date": "2024-09-16",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "AAVEUSDT": {
+    "liquidity_median_daily_quote_volume": 183120976.94099998,
+    "volatility_mean_daily_rv": 0.048957504179429005,
+    "trades_median_per_5min_bar": 1936.0,
+    "discreteness_mean_x4": 0.028328262702968742,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 963.0,
+    "listing_censored": true
+   },
+   "ACEUSDT": {
+    "liquidity_median_daily_quote_volume": 121061156.61702035,
+    "volatility_mean_daily_rv": 0.17483036513565653,
+    "trades_median_per_5min_bar": 7700.5,
+    "discreteness_mean_x4": 0.011226851851851852,
+    "first_rank_date": "2024-03-17",
+    "listing_date": "2023-12-18",
+    "listing_age_days": 970.0,
+    "listing_censored": false
+   },
+   "ACHUSDT": {
+    "liquidity_median_daily_quote_volume": 72069961.89102,
+    "volatility_mean_daily_rv": 0.08746033040243904,
+    "trades_median_per_5min_bar": 3003.0,
+    "discreteness_mean_x4": 0.007638888888888889,
+    "first_rank_date": "2023-05-23",
+    "listing_date": "2023-02-22",
+    "listing_age_days": 726.0,
+    "listing_censored": false
+   },
+   "ACTUSDT": {
+    "liquidity_median_daily_quote_volume": 87160470.96774,
+    "volatility_mean_daily_rv": 0.05883421194700183,
+    "trades_median_per_5min_bar": 1889.0,
+    "discreteness_mean_x4": 0.01751543209876543,
+    "first_rank_date": "2025-02-09",
+    "listing_date": "2024-11-11",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "AERGOUSDT": {
+    "liquidity_median_daily_quote_volume": 31995237.06189,
+    "volatility_mean_daily_rv": 0.07695786400022094,
+    "trades_median_per_5min_bar": 742.5,
+    "discreteness_mean_x4": 0.02312332166542266,
+    "first_rank_date": "2024-12-09",
+    "listing_date": "2024-09-10",
+    "listing_age_days": 222.0,
+    "listing_censored": false
+   },
+   "AEVOUSDT": {
+    "liquidity_median_daily_quote_volume": 85740126.82963,
+    "volatility_mean_daily_rv": 0.06794845734846233,
+    "trades_median_per_5min_bar": 1049.0,
+    "discreteness_mean_x4": 0.05069444444444445,
+    "first_rank_date": "2024-06-11",
+    "listing_date": "2024-03-13",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "AGIXUSDT": {
+    "liquidity_median_daily_quote_volume": 58674091.2284,
+    "volatility_mean_daily_rv": 0.05845414221826871,
+    "trades_median_per_5min_bar": 589.0,
+    "discreteness_mean_x4": 0.16324097973681018,
+    "first_rank_date": "2023-05-17",
+    "listing_date": "2023-02-16",
+    "listing_age_days": 101.0,
+    "listing_censored": false
+   },
+   "AGLDUSDT": {
+    "liquidity_median_daily_quote_volume": 132798940.39919999,
+    "volatility_mean_daily_rv": 0.07508464414885181,
+    "trades_median_per_5min_bar": 2455.5,
+    "discreteness_mean_x4": 0.013826301572692691,
+    "first_rank_date": "2023-10-27",
+    "listing_date": "2023-07-29",
+    "listing_age_days": 523.0,
+    "listing_censored": false
+   },
+   "AIOTUSDT": {
+    "liquidity_median_daily_quote_volume": 176588153.09067,
+    "volatility_mean_daily_rv": 0.31849010498943675,
+    "trades_median_per_5min_bar": 7656.0,
+    "discreteness_mean_x4": 0.005555555555555555,
+    "first_rank_date": "2025-07-29",
+    "listing_date": "2025-04-30",
+    "listing_age_days": 363.0,
+    "listing_censored": false
+   },
+   "AKEUSDT": {
+    "liquidity_median_daily_quote_volume": 131332123.8871583,
+    "volatility_mean_daily_rv": 0.21655645801050746,
+    "trades_median_per_5min_bar": 6872.5,
+    "discreteness_mean_x4": 0.012228260869565218,
+    "first_rank_date": "2025-12-25",
+    "listing_date": "2025-09-26",
+    "listing_age_days": 294.0,
+    "listing_censored": false
+   },
+   "ALCHUSDT": {
+    "liquidity_median_daily_quote_volume": 103802003.18774,
+    "volatility_mean_daily_rv": 0.1360940978959708,
+    "trades_median_per_5min_bar": 2852.5,
+    "discreteness_mean_x4": 0.014583333333333334,
+    "first_rank_date": "2025-04-07",
+    "listing_date": "2025-01-07",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "ALLOUSDT": {
+    "liquidity_median_daily_quote_volume": 69374250.51598,
+    "volatility_mean_daily_rv": 0.14678845705450472,
+    "trades_median_per_5min_bar": 5413.0,
+    "discreteness_mean_x4": 0.0075,
+    "first_rank_date": "2026-02-09",
+    "listing_date": "2025-11-11",
+    "listing_age_days": 201.0,
+    "listing_censored": false
+   },
+   "ALPACAUSDT": {
+    "liquidity_median_daily_quote_volume": 1679910283.11839,
+    "volatility_mean_daily_rv": 0.5438039966561631,
+    "trades_median_per_5min_bar": 36105.0,
+    "discreteness_mean_x4": 0.0028683241252302023,
+    "first_rank_date": "2024-11-20",
+    "listing_date": "2024-08-22",
+    "listing_age_days": 247.0,
+    "listing_censored": false
+   },
+   "ALPHAUSDT": {
+    "liquidity_median_daily_quote_volume": 58969434.537575,
+    "volatility_mean_daily_rv": 0.049083836877482155,
+    "trades_median_per_5min_bar": 753.0,
+    "discreteness_mean_x4": 0.048559956760095745,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 895.0,
+    "listing_censored": true
+   },
+   "ALPINEUSDT": {
+    "liquidity_median_daily_quote_volume": 24561511.603075,
+    "volatility_mean_daily_rv": 0.14870604988468142,
+    "trades_median_per_5min_bar": 1310.5,
+    "discreteness_mean_x4": 0.03498268960457623,
+    "first_rank_date": "2025-08-04",
+    "listing_date": "2025-05-06",
+    "listing_age_days": 148.0,
+    "listing_censored": false
+   },
+   "AMBUSDT": {
+    "liquidity_median_daily_quote_volume": 34113562.747044995,
+    "volatility_mean_daily_rv": 0.05336642493058233,
+    "trades_median_per_5min_bar": 625.0,
+    "discreteness_mean_x4": 0.056712962962962965,
+    "first_rank_date": "2023-06-28",
+    "listing_date": "2023-03-30",
+    "listing_age_days": 194.0,
+    "listing_censored": false
+   },
+   "ANIMEUSDT": {
+    "liquidity_median_daily_quote_volume": 25975017.1682,
+    "volatility_mean_daily_rv": 0.05604013108146146,
+    "trades_median_per_5min_bar": 669.0,
+    "discreteness_mean_x4": 0.20159158858536977,
+    "first_rank_date": "2025-04-23",
+    "listing_date": "2025-01-23",
+    "listing_age_days": 140.0,
+    "listing_censored": false
+   },
+   "ANKRUSDT": {
+    "liquidity_median_daily_quote_volume": 64948130.11505,
+    "volatility_mean_daily_rv": 0.06151394339823748,
+    "trades_median_per_5min_bar": 731.0,
+    "discreteness_mean_x4": 0.11002440922588573,
+    "first_rank_date": "2021-04-26",
+    "listing_date": "2021-01-26",
+    "listing_age_days": 763.0,
+    "listing_censored": false
+   },
+   "APEUSDT": {
+    "liquidity_median_daily_quote_volume": 146651513.478,
+    "volatility_mean_daily_rv": 0.052421058286986635,
+    "trades_median_per_5min_bar": 845.0,
+    "discreteness_mean_x4": 0.19868400495326333,
+    "first_rank_date": "2022-06-15",
+    "listing_date": "2022-03-17",
+    "listing_age_days": 290.0,
+    "listing_censored": false
+   },
+   "API3USDT": {
+    "liquidity_median_daily_quote_volume": 97639911.075795,
+    "volatility_mean_daily_rv": 0.07104012641010236,
+    "trades_median_per_5min_bar": 1711.0,
+    "discreteness_mean_x4": 0.028337813620071685,
+    "first_rank_date": "2022-05-23",
+    "listing_date": "2022-02-22",
+    "listing_age_days": 552.0,
+    "listing_censored": false
+   },
+   "APRUSDT": {
+    "liquidity_median_daily_quote_volume": 14906957.86972,
+    "volatility_mean_daily_rv": 0.11179374126840996,
+    "trades_median_per_5min_bar": 857.0,
+    "discreteness_mean_x4": 0.12436868686868686,
+    "first_rank_date": "2026-01-21",
+    "listing_date": "2025-10-23",
+    "listing_age_days": 297.0,
+    "listing_censored": false
+   },
+   "APTUSDT": {
+    "liquidity_median_daily_quote_volume": 209488525.2109,
+    "volatility_mean_daily_rv": 0.054493159119668094,
+    "trades_median_per_5min_bar": 1893.0,
+    "discreteness_mean_x4": 0.046574421174215536,
+    "first_rank_date": "2023-01-17",
+    "listing_date": "2022-10-19",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "ARBUSDT": {
+    "liquidity_median_daily_quote_volume": 218136092.48563,
+    "volatility_mean_daily_rv": 0.04785672908576973,
+    "trades_median_per_5min_bar": 1444.0,
+    "discreteness_mean_x4": 0.06010748271449753,
+    "first_rank_date": "2023-06-21",
+    "listing_date": "2023-03-23",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "ARCUSDT": {
+    "liquidity_median_daily_quote_volume": 38001009.671595,
+    "volatility_mean_daily_rv": 0.15848117667350772,
+    "trades_median_per_5min_bar": 1974.5,
+    "discreteness_mean_x4": 0.058680555555555555,
+    "first_rank_date": "2025-04-17",
+    "listing_date": "2025-01-17",
+    "listing_age_days": 408.0,
+    "listing_censored": false
+   },
+   "ARIAUSDT": {
+    "liquidity_median_daily_quote_volume": 10124467.5529,
+    "volatility_mean_daily_rv": 0.22406407777316428,
+    "trades_median_per_5min_bar": 542.0,
+    "discreteness_mean_x4": 0.25503304097175156,
+    "first_rank_date": "2025-12-02",
+    "listing_date": "2025-09-03",
+    "listing_age_days": 218.0,
+    "listing_censored": false
+   },
+   "ARPAUSDT": {
+    "liquidity_median_daily_quote_volume": 147600119.82658,
+    "volatility_mean_daily_rv": 0.080161649803352,
+    "trades_median_per_5min_bar": 1571.0,
+    "discreteness_mean_x4": 0.06082621082621083,
+    "first_rank_date": "2022-01-17",
+    "listing_date": "2021-10-19",
+    "listing_age_days": 580.0,
+    "listing_censored": false
+   },
+   "ASTERUSDT": {
+    "liquidity_median_daily_quote_volume": 115800379.00755,
+    "volatility_mean_daily_rv": 0.047071539596739445,
+    "trades_median_per_5min_bar": 1494.0,
+    "discreteness_mean_x4": 0.09019396551724138,
+    "first_rank_date": "2025-12-18",
+    "listing_date": "2025-09-19",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "ATOMUSDT": {
+    "liquidity_median_daily_quote_volume": 148977567.130395,
+    "volatility_mean_daily_rv": 0.041179096645153,
+    "trades_median_per_5min_bar": 1295.0,
+    "discreteness_mean_x4": 0.053214407168098415,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 840.0,
+    "listing_censored": true
+   },
+   "AUCTIONUSDT": {
+    "liquidity_median_daily_quote_volume": 134537157.102895,
+    "volatility_mean_daily_rv": 0.0880461986796059,
+    "trades_median_per_5min_bar": 2981.0,
+    "discreteness_mean_x4": 0.020632309941520467,
+    "first_rank_date": "2024-03-14",
+    "listing_date": "2023-12-15",
+    "listing_age_days": 457.0,
+    "listing_censored": false
+   },
+   "AXSUSDT": {
+    "liquidity_median_daily_quote_volume": 154477109.935,
+    "volatility_mean_daily_rv": 0.07062943212110238,
+    "trades_median_per_5min_bar": 1218.0,
+    "discreteness_mean_x4": 0.10346625080236385,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 761.0,
+    "listing_censored": true
+   },
+   "BAKEUSDT": {
+    "liquidity_median_daily_quote_volume": 94694006.4293,
+    "volatility_mean_daily_rv": 0.09327879853361451,
+    "trades_median_per_5min_bar": 1244.0,
+    "discreteness_mean_x4": 0.16256211111666033,
+    "first_rank_date": "2021-08-17",
+    "listing_date": "2021-05-19",
+    "listing_age_days": 829.0,
+    "listing_censored": false
+   },
+   "BANANAS31USDT": {
+    "liquidity_median_daily_quote_volume": 79349144.36969501,
+    "volatility_mean_daily_rv": 0.11775603483101796,
+    "trades_median_per_5min_bar": 1892.0,
+    "discreteness_mean_x4": 0.031862745098039214,
+    "first_rank_date": "2025-06-20",
+    "listing_date": "2025-03-22",
+    "listing_age_days": 102.0,
+    "listing_censored": false
+   },
+   "BANKUSDT": {
+    "liquidity_median_daily_quote_volume": 80216431.19156499,
+    "volatility_mean_daily_rv": 0.17067453126635612,
+    "trades_median_per_5min_bar": 3366.0,
+    "discreteness_mean_x4": 0.06803902116402116,
+    "first_rank_date": "2025-07-17",
+    "listing_date": "2025-04-18",
+    "listing_age_days": 457.0,
+    "listing_censored": false
+   },
+   "BCHUSDT": {
+    "liquidity_median_daily_quote_volume": 193553247.55591,
+    "volatility_mean_daily_rv": 0.041175224361896634,
+    "trades_median_per_5min_bar": 1756.0,
+    "discreteness_mean_x4": 0.022557302073713845,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 934.0,
+    "listing_censored": true
+   },
+   "BEATUSDT": {
+    "liquidity_median_daily_quote_volume": 105403167.9868,
+    "volatility_mean_daily_rv": 0.19047503959851245,
+    "trades_median_per_5min_bar": 2780.0,
+    "discreteness_mean_x4": 0.07630597014925374,
+    "first_rank_date": "2026-02-10",
+    "listing_date": "2025-11-12",
+    "listing_age_days": 205.0,
+    "listing_censored": false
+   },
+   "BELUSDT": {
+    "liquidity_median_daily_quote_volume": 93771845.2847,
+    "volatility_mean_daily_rv": 0.060186169027320546,
+    "trades_median_per_5min_bar": 948.5,
+    "discreteness_mean_x4": 0.05740740740740741,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 886.0,
+    "listing_censored": true
+   },
+   "BERAUSDT": {
+    "liquidity_median_daily_quote_volume": 37816780.563175,
+    "volatility_mean_daily_rv": 0.0840168810194078,
+    "trades_median_per_5min_bar": 1321.0,
+    "discreteness_mean_x4": 0.06511437908496732,
+    "first_rank_date": "2025-05-07",
+    "listing_date": "2025-02-06",
+    "listing_age_days": 366.0,
+    "listing_censored": false
+   },
+   "BICOUSDT": {
+    "liquidity_median_daily_quote_volume": 26130139.70313,
+    "volatility_mean_daily_rv": 0.128504193115525,
+    "trades_median_per_5min_bar": 1199.0,
+    "discreteness_mean_x4": 0.09484649122807016,
+    "first_rank_date": "2023-12-27",
+    "listing_date": "2023-09-28",
+    "listing_age_days": 1050.0,
+    "listing_censored": false
+   },
+   "BIGTIMEUSDT": {
+    "liquidity_median_daily_quote_volume": 122138469.2711,
+    "volatility_mean_daily_rv": 0.07897401196165826,
+    "trades_median_per_5min_bar": 1911.0,
+    "discreteness_mean_x4": 0.02778134446475358,
+    "first_rank_date": "2024-01-10",
+    "listing_date": "2023-10-12",
+    "listing_age_days": 341.0,
+    "listing_censored": false
+   },
+   "BIOUSDT": {
+    "liquidity_median_daily_quote_volume": 104564402.928835,
+    "volatility_mean_daily_rv": 0.08156455849352227,
+    "trades_median_per_5min_bar": 2331.0,
+    "discreteness_mean_x4": 0.04327739100566335,
+    "first_rank_date": "2025-04-03",
+    "listing_date": "2025-01-03",
+    "listing_age_days": 231.0,
+    "listing_censored": false
+   },
+   "BLESSUSDT": {
+    "liquidity_median_daily_quote_volume": 28974749.028996,
+    "volatility_mean_daily_rv": 0.1712147028252177,
+    "trades_median_per_5min_bar": 1693.5,
+    "discreteness_mean_x4": 0.019315843621399178,
+    "first_rank_date": "2025-12-22",
+    "listing_date": "2025-09-23",
+    "listing_age_days": 316.0,
+    "listing_censored": false
+   },
+   "BLURUSDT": {
+    "liquidity_median_daily_quote_volume": 181169991.7325,
+    "volatility_mean_daily_rv": 0.07664356326846228,
+    "trades_median_per_5min_bar": 1766.5,
+    "discreteness_mean_x4": 0.05718968314218836,
+    "first_rank_date": "2023-07-27",
+    "listing_date": "2023-04-28",
+    "listing_age_days": 193.0,
+    "listing_censored": false
+   },
+   "BLZUSDT": {
+    "liquidity_median_daily_quote_volume": 165782430.84712,
+    "volatility_mean_daily_rv": 0.08858049998504006,
+    "trades_median_per_5min_bar": 2218.0,
+    "discreteness_mean_x4": 0.023221466747618588,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 986.0,
+    "listing_censored": true
+   },
+   "BNXUSDT": {
+    "liquidity_median_daily_quote_volume": 117784662.54923001,
+    "volatility_mean_daily_rv": 0.10294660985591973,
+    "trades_median_per_5min_bar": 2006.0,
+    "discreteness_mean_x4": 0.10510902915395427,
+    "first_rank_date": "2022-06-30",
+    "listing_date": "2022-04-01",
+    "listing_age_days": 275.0,
+    "listing_censored": false
+   },
+   "BOMEUSDT": {
+    "liquidity_median_daily_quote_volume": 174235445.170581,
+    "volatility_mean_daily_rv": 0.0700436120091168,
+    "trades_median_per_5min_bar": 2169.0,
+    "discreteness_mean_x4": 0.03741784451258914,
+    "first_rank_date": "2024-06-14",
+    "listing_date": "2024-03-16",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "BONDUSDT": {
+    "liquidity_median_daily_quote_volume": 36437018.259849995,
+    "volatility_mean_daily_rv": 0.0917560915372626,
+    "trades_median_per_5min_bar": 831.0,
+    "discreteness_mean_x4": 0.13055555555555556,
+    "first_rank_date": "2024-01-13",
+    "listing_date": "2023-10-15",
+    "listing_age_days": 283.0,
+    "listing_censored": false
+   },
+   "BSBUSDT": {
+    "liquidity_median_daily_quote_volume": 19530852.1997,
+    "volatility_mean_daily_rv": 0.11648581986199229,
+    "trades_median_per_5min_bar": 2942.0,
+    "discreteness_mean_x4": 0.0062499999999999995,
+    "first_rank_date": "2026-06-23",
+    "listing_date": "2026-03-25",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "BSVUSDT": {
+    "liquidity_median_daily_quote_volume": 46134904.853,
+    "volatility_mean_daily_rv": 0.06299626723005694,
+    "trades_median_per_5min_bar": 537.0,
+    "discreteness_mean_x4": 0.05555555555555555,
+    "first_rank_date": "2024-01-18",
+    "listing_date": "2023-10-20",
+    "listing_age_days": 93.0,
+    "listing_censored": false
+   },
+   "BTRUSDT": {
+    "liquidity_median_daily_quote_volume": 244358390.52861,
+    "volatility_mean_daily_rv": 0.26344807514583674,
+    "trades_median_per_5min_bar": 7732.5,
+    "discreteness_mean_x4": 0.007407407407407408,
+    "first_rank_date": "2025-11-25",
+    "listing_date": "2025-08-27",
+    "listing_age_days": 367.0,
+    "listing_censored": false
+   },
+   "BULLAUSDT": {
+    "liquidity_median_daily_quote_volume": 32520101.992735,
+    "volatility_mean_daily_rv": 0.22609272235497563,
+    "trades_median_per_5min_bar": 1198.5,
+    "discreteness_mean_x4": 0.07696984467093919,
+    "first_rank_date": "2025-10-02",
+    "listing_date": "2025-07-04",
+    "listing_age_days": 212.0,
+    "listing_censored": false
+   },
+   "BUSDT": {
+    "liquidity_median_daily_quote_volume": 16758430.723749999,
+    "volatility_mean_daily_rv": 0.11933873724615289,
+    "trades_median_per_5min_bar": 589.0,
+    "discreteness_mean_x4": 0.11606971853307357,
+    "first_rank_date": "2025-08-20",
+    "listing_date": "2025-05-22",
+    "listing_age_days": 355.0,
+    "listing_censored": false
+   },
+   "C98USDT": {
+    "liquidity_median_daily_quote_volume": 29751040.2598,
+    "volatility_mean_daily_rv": 0.04380004288713586,
+    "trades_median_per_5min_bar": 299.5,
+    "discreteness_mean_x4": 0.3400777894687637,
+    "first_rank_date": "2021-11-22",
+    "listing_date": "2021-08-24",
+    "listing_age_days": 730.0,
+    "listing_censored": false
+   },
+   "CAKEUSDT": {
+    "liquidity_median_daily_quote_volume": 53812795.608,
+    "volatility_mean_daily_rv": 0.053800028978140395,
+    "trades_median_per_5min_bar": 1398.0,
+    "discreteness_mean_x4": 0.020700354609929077,
+    "first_rank_date": "2024-01-31",
+    "listing_date": "2023-11-02",
+    "listing_age_days": 489.0,
+    "listing_censored": false
+   },
+   "CFXUSDT": {
+    "liquidity_median_daily_quote_volume": 130095643.09795,
+    "volatility_mean_daily_rv": 0.058112857226389904,
+    "trades_median_per_5min_bar": 993.0,
+    "discreteness_mean_x4": 0.19183182506495636,
+    "first_rank_date": "2023-05-21",
+    "listing_date": "2023-02-20",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "CHZUSDT": {
+    "liquidity_median_daily_quote_volume": 113163162.48552,
+    "volatility_mean_daily_rv": 0.043557548390156596,
+    "trades_median_per_5min_bar": 904.0,
+    "discreteness_mean_x4": 0.05069444444444444,
+    "first_rank_date": "2021-04-21",
+    "listing_date": "2021-01-21",
+    "listing_age_days": 710.0,
+    "listing_censored": false
+   },
+   "CKBUSDT": {
+    "liquidity_median_daily_quote_volume": 105592037.315706,
+    "volatility_mean_daily_rv": 0.08448359904575416,
+    "trades_median_per_5min_bar": 1923.0,
+    "discreteness_mean_x4": 0.020734126984126983,
+    "first_rank_date": "2023-05-29",
+    "listing_date": "2023-02-28",
+    "listing_age_days": 352.0,
+    "listing_censored": false
+   },
+   "COCOSUSDT": {
+    "liquidity_median_daily_quote_volume": 58450535.8577,
+    "volatility_mean_daily_rv": 0.053250330773600085,
+    "trades_median_per_5min_bar": 578.0,
+    "discreteness_mean_x4": 0.23715277777777777,
+    "first_rank_date": "2023-05-22",
+    "listing_date": "2023-02-21",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "COMPUSDT": {
+    "liquidity_median_daily_quote_volume": 241299458.42423,
+    "volatility_mean_daily_rv": 0.0567528166659059,
+    "trades_median_per_5min_bar": 1871.5,
+    "discreteness_mean_x4": 0.08767772115409363,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 943.0,
+    "listing_censored": true
+   },
+   "COTIUSDT": {
+    "liquidity_median_daily_quote_volume": 60351603.5670522,
+    "volatility_mean_daily_rv": 0.11356972725631301,
+    "trades_median_per_5min_bar": 2415.5,
+    "discreteness_mean_x4": 0.021509009009009008,
+    "first_rank_date": "2021-06-08",
+    "listing_date": "2021-03-10",
+    "listing_age_days": 1083.0,
+    "listing_censored": false
+   },
+   "CRVUSDT": {
+    "liquidity_median_daily_quote_volume": 157127312.2575,
+    "volatility_mean_daily_rv": 0.08237856476651807,
+    "trades_median_per_5min_bar": 804.0,
+    "discreteness_mean_x4": 0.3682590141387682,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 782.0,
+    "listing_censored": true
+   },
+   "CTSIUSDT": {
+    "liquidity_median_daily_quote_volume": 110361725.2886,
+    "volatility_mean_daily_rv": 0.06270690623504459,
+    "trades_median_per_5min_bar": 772.0,
+    "discreteness_mean_x4": 0.19643940273909588,
+    "first_rank_date": "2022-01-24",
+    "listing_date": "2021-10-26",
+    "listing_age_days": 540.0,
+    "listing_censored": false
+   },
+   "CYSUSDT": {
+    "liquidity_median_daily_quote_volume": 71329833.123,
+    "volatility_mean_daily_rv": 0.1937441146778324,
+    "trades_median_per_5min_bar": 3127.0,
+    "discreteness_mean_x4": 0.025066137566137566,
+    "first_rank_date": "2026-03-12",
+    "listing_date": "2025-12-12",
+    "listing_age_days": 242.0,
+    "listing_censored": false
+   },
+   "DARUSDT": {
+    "liquidity_median_daily_quote_volume": 37607160.02863,
+    "volatility_mean_daily_rv": 0.04437083468198498,
+    "trades_median_per_5min_bar": 595.0,
+    "discreteness_mean_x4": 0.2866071428571429,
+    "first_rank_date": "2022-07-28",
+    "listing_date": "2022-04-29",
+    "listing_age_days": 865.0,
+    "listing_censored": false
+   },
+   "DASHUSDT": {
+    "liquidity_median_daily_quote_volume": 122267714.99247,
+    "volatility_mean_daily_rv": 0.09686453710099392,
+    "trades_median_per_5min_bar": 2597.0,
+    "discreteness_mean_x4": 0.05285689170182842,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 1798.0,
+    "listing_censored": true
+   },
+   "DEGOUSDT": {
+    "liquidity_median_daily_quote_volume": 11728859.38263,
+    "volatility_mean_daily_rv": 0.1068685755826834,
+    "trades_median_per_5min_bar": 514.0,
+    "discreteness_mean_x4": 0.08892543859649123,
+    "first_rank_date": "2025-03-13",
+    "listing_date": "2024-12-13",
+    "listing_age_days": 462.0,
+    "listing_censored": false
+   },
+   "DEXEUSDT": {
+    "liquidity_median_daily_quote_volume": 28854301.182835,
+    "volatility_mean_daily_rv": 0.1418175521916252,
+    "trades_median_per_5min_bar": 1222.0,
+    "discreteness_mean_x4": 0.1380787037037037,
+    "first_rank_date": "2025-03-24",
+    "listing_date": "2024-12-24",
+    "listing_age_days": 571.0,
+    "listing_censored": false
+   },
+   "DOGSUSDT": {
+    "liquidity_median_daily_quote_volume": 7567390.71022128,
+    "volatility_mean_daily_rv": 0.06896560426321437,
+    "trades_median_per_5min_bar": 427.5,
+    "discreteness_mean_x4": 0.06481481481481481,
+    "first_rank_date": "2024-11-24",
+    "listing_date": "2024-08-26",
+    "listing_age_days": 637.0,
+    "listing_censored": false
+   },
+   "DOTUSDT": {
+    "liquidity_median_daily_quote_volume": 163709298.7444,
+    "volatility_mean_daily_rv": 0.04620899278473756,
+    "trades_median_per_5min_bar": 1202.0,
+    "discreteness_mean_x4": 0.12188231572284176,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 761.0,
+    "listing_censored": true
+   },
+   "DUSKUSDT": {
+    "liquidity_median_daily_quote_volume": 47929362.758829996,
+    "volatility_mean_daily_rv": 0.1078556858694419,
+    "trades_median_per_5min_bar": 2874.0,
+    "discreteness_mean_x4": 0.020014880952380954,
+    "first_rank_date": "2022-04-07",
+    "listing_date": "2022-01-07",
+    "listing_age_days": 1475.0,
+    "listing_censored": false
+   },
+   "DYDXUSDT": {
+    "liquidity_median_daily_quote_volume": 205247537.6004,
+    "volatility_mean_daily_rv": 0.06498670876510604,
+    "trades_median_per_5min_bar": 1293.0,
+    "discreteness_mean_x4": 0.15290359600433107,
+    "first_rank_date": "2021-12-09",
+    "listing_date": "2021-09-10",
+    "listing_age_days": 478.0,
+    "listing_censored": false
+   },
+   "EDENUSDT": {
+    "liquidity_median_daily_quote_volume": 20943008.6383,
+    "volatility_mean_daily_rv": 0.12227379940760938,
+    "trades_median_per_5min_bar": 1432.0,
+    "discreteness_mean_x4": 0.04717078189300412,
+    "first_rank_date": "2025-12-29",
+    "listing_date": "2025-09-30",
+    "listing_age_days": 234.0,
+    "listing_censored": false
+   },
+   "EIGENUSDT": {
+    "liquidity_median_daily_quote_volume": 163713877.94966,
+    "volatility_mean_daily_rv": 0.20910695414169425,
+    "trades_median_per_5min_bar": 3415.0,
+    "discreteness_mean_x4": 0.015416666666666667,
+    "first_rank_date": "2024-12-30",
+    "listing_date": "2024-10-01",
+    "listing_age_days": 372.0,
+    "listing_censored": false
+   },
+   "ENAUSDT": {
+    "liquidity_median_daily_quote_volume": 241231613.7363,
+    "volatility_mean_daily_rv": 0.06900386768636341,
+    "trades_median_per_5min_bar": 2238.0,
+    "discreteness_mean_x4": 0.09609780046376552,
+    "first_rank_date": "2024-07-01",
+    "listing_date": "2024-04-02",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "ENJUSDT": {
+    "liquidity_median_daily_quote_volume": 21238414.42355,
+    "volatility_mean_daily_rv": 0.09533319728246857,
+    "trades_median_per_5min_bar": 1069.0,
+    "discreteness_mean_x4": 0.06654693486590038,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 1960.0,
+    "listing_censored": true
+   },
+   "ENSOUSDT": {
+    "liquidity_median_daily_quote_volume": 60032535.96301,
+    "volatility_mean_daily_rv": 0.09308881546652681,
+    "trades_median_per_5min_bar": 3306.0,
+    "discreteness_mean_x4": 0.028484405458089668,
+    "first_rank_date": "2026-01-12",
+    "listing_date": "2025-10-14",
+    "listing_age_days": 107.0,
+    "listing_censored": false
+   },
+   "ENSUSDT": {
+    "liquidity_median_daily_quote_volume": 161229689.3311,
+    "volatility_mean_daily_rv": 0.07026728880692622,
+    "trades_median_per_5min_bar": 2513.0,
+    "discreteness_mean_x4": 0.01221264367816092,
+    "first_rank_date": "2022-02-28",
+    "listing_date": "2021-11-30",
+    "listing_age_days": 776.0,
+    "listing_censored": false
+   },
+   "EOSUSDT": {
+    "liquidity_median_daily_quote_volume": 157264400.299,
+    "volatility_mean_daily_rv": 0.05371804698524392,
+    "trades_median_per_5min_bar": 639.0,
+    "discreteness_mean_x4": 0.38546932381635335,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 761.0,
+    "listing_censored": true
+   },
+   "ESPORTSUSDT": {
+    "liquidity_median_daily_quote_volume": 25877192.632645,
+    "volatility_mean_daily_rv": 0.20857631936280788,
+    "trades_median_per_5min_bar": 1271.0,
+    "discreteness_mean_x4": 0.10278114835485677,
+    "first_rank_date": "2025-10-27",
+    "listing_date": "2025-07-29",
+    "listing_age_days": 319.0,
+    "listing_censored": false
+   },
+   "ETCUSDT": {
+    "liquidity_median_daily_quote_volume": 203001955.793055,
+    "volatility_mean_daily_rv": 0.041112477581828434,
+    "trades_median_per_5min_bar": 1376.0,
+    "discreteness_mean_x4": 0.031413401826403974,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 761.0,
+    "listing_censored": true
+   },
+   "ETHFIUSDT": {
+    "liquidity_median_daily_quote_volume": 126172796.493,
+    "volatility_mean_daily_rv": 0.0705006814236685,
+    "trades_median_per_5min_bar": 1509.0,
+    "discreteness_mean_x4": 0.10318181818181818,
+    "first_rank_date": "2024-06-16",
+    "listing_date": "2024-03-18",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "EVAAUSDT": {
+    "liquidity_median_daily_quote_volume": 15174067.68034,
+    "volatility_mean_daily_rv": 0.17129258849188697,
+    "trades_median_per_5min_bar": 1333.0,
+    "discreteness_mean_x4": 0.029883906307484772,
+    "first_rank_date": "2026-01-01",
+    "listing_date": "2025-10-03",
+    "listing_age_days": 278.0,
+    "listing_censored": false
+   },
+   "FARTCOINUSDT": {
+    "liquidity_median_daily_quote_volume": 350531777.31451,
+    "volatility_mean_daily_rv": 0.09200314580796659,
+    "trades_median_per_5min_bar": 3412.0,
+    "discreteness_mean_x4": 0.04812933628358505,
+    "first_rank_date": "2025-03-20",
+    "listing_date": "2024-12-20",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "FETUSDT": {
+    "liquidity_median_daily_quote_volume": 189130479.62185,
+    "volatility_mean_daily_rv": 0.06749661559877848,
+    "trades_median_per_5min_bar": 2532.0,
+    "discreteness_mean_x4": 0.02158281857648068,
+    "first_rank_date": "2023-04-17",
+    "listing_date": "2023-01-17",
+    "listing_age_days": 420.0,
+    "listing_censored": false
+   },
+   "FHEUSDT": {
+    "liquidity_median_daily_quote_volume": 5648844.188519999,
+    "volatility_mean_daily_rv": 0.09681545534304271,
+    "trades_median_per_5min_bar": 375.0,
+    "discreteness_mean_x4": 0.07500903129377764,
+    "first_rank_date": "2025-07-11",
+    "listing_date": "2025-04-12",
+    "listing_age_days": 255.0,
+    "listing_censored": false
+   },
+   "FIDAUSDT": {
+    "liquidity_median_daily_quote_volume": 8900774.60938,
+    "volatility_mean_daily_rv": 0.06910161126196382,
+    "trades_median_per_5min_bar": 488.5,
+    "discreteness_mean_x4": 0.12430555555555556,
+    "first_rank_date": "2024-12-18",
+    "listing_date": "2024-09-19",
+    "listing_age_days": 629.0,
+    "listing_censored": false
+   },
+   "FILUSDT": {
+    "liquidity_median_daily_quote_volume": 157792501.19765002,
+    "volatility_mean_daily_rv": 0.053192784269784014,
+    "trades_median_per_5min_bar": 1082.0,
+    "discreteness_mean_x4": 0.16473094528663706,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 761.0,
+    "listing_censored": true
+   },
+   "FLMUSDT": {
+    "liquidity_median_daily_quote_volume": 63747369.5569,
+    "volatility_mean_daily_rv": 0.07353636894149662,
+    "trades_median_per_5min_bar": 454.0,
+    "discreteness_mean_x4": 0.3481886618781016,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 1012.0,
+    "listing_censored": true
+   },
+   "FRONTUSDT": {
+    "liquidity_median_daily_quote_volume": 95701428.342,
+    "volatility_mean_daily_rv": 0.07678593816011012,
+    "trades_median_per_5min_bar": 1680.5,
+    "discreteness_mean_x4": 0.02546296296296296,
+    "first_rank_date": "2023-12-21",
+    "listing_date": "2023-09-22",
+    "listing_age_days": 233.0,
+    "listing_censored": false
+   },
+   "FTMUSDT": {
+    "liquidity_median_daily_quote_volume": 218205786.83499998,
+    "volatility_mean_daily_rv": 0.05964754372965743,
+    "trades_median_per_5min_bar": 1750.0,
+    "discreteness_mean_x4": 0.08494515248018605,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 761.0,
+    "listing_censored": true
+   },
+   "FUNUSDT": {
+    "liquidity_median_daily_quote_volume": 108650812.973539,
+    "volatility_mean_daily_rv": 0.09544626077954407,
+    "trades_median_per_5min_bar": 2470.5,
+    "discreteness_mean_x4": 0.03330662393162393,
+    "first_rank_date": "2025-06-29",
+    "listing_date": "2025-03-31",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "GALAUSDT": {
+    "liquidity_median_daily_quote_volume": 188077705.41105,
+    "volatility_mean_daily_rv": 0.06237448083824766,
+    "trades_median_per_5min_bar": 1344.0,
+    "discreteness_mean_x4": 0.12222296657216829,
+    "first_rank_date": "2021-12-17",
+    "listing_date": "2021-09-18",
+    "listing_age_days": 477.0,
+    "listing_censored": false
+   },
+   "GLMUSDT": {
+    "liquidity_median_daily_quote_volume": 16960949.1098,
+    "volatility_mean_daily_rv": 0.03648876396877004,
+    "trades_median_per_5min_bar": 330.0,
+    "discreteness_mean_x4": 0.13782207937610996,
+    "first_rank_date": "2024-05-22",
+    "listing_date": "2024-02-22",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "GMTUSDT": {
+    "liquidity_median_daily_quote_volume": 138900909.32355,
+    "volatility_mean_daily_rv": 0.0583360991951138,
+    "trades_median_per_5min_bar": 1017.0,
+    "discreteness_mean_x4": 0.11247970671436228,
+    "first_rank_date": "2022-06-13",
+    "listing_date": "2022-03-15",
+    "listing_age_days": 292.0,
+    "listing_censored": false
+   },
+   "GOATUSDT": {
+    "liquidity_median_daily_quote_volume": 93317988.71255,
+    "volatility_mean_daily_rv": 0.10501689390510142,
+    "trades_median_per_5min_bar": 1389.5,
+    "discreteness_mean_x4": 0.09151748067463106,
+    "first_rank_date": "2025-01-22",
+    "listing_date": "2024-10-24",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "GRTUSDT": {
+    "liquidity_median_daily_quote_volume": 145084929.10846,
+    "volatility_mean_daily_rv": 0.06846984141621597,
+    "trades_median_per_5min_bar": 1715.0,
+    "discreteness_mean_x4": 0.021565315315315314,
+    "first_rank_date": "2021-03-19",
+    "listing_date": "2020-12-19",
+    "listing_age_days": 781.0,
+    "listing_censored": false
+   },
+   "HBARUSDT": {
+    "liquidity_median_daily_quote_volume": 183396940.77995,
+    "volatility_mean_daily_rv": 0.06282093567294735,
+    "trades_median_per_5min_bar": 2747.0,
+    "discreteness_mean_x4": 0.03115334915241226,
+    "first_rank_date": "2021-06-15",
+    "listing_date": "2021-03-17",
+    "listing_age_days": 882.0,
+    "listing_censored": false
+   },
+   "HEIUSDT": {
+    "liquidity_median_daily_quote_volume": 20950621.462379,
+    "volatility_mean_daily_rv": 0.14816676893154057,
+    "trades_median_per_5min_bar": 1672.0,
+    "discreteness_mean_x4": 0.016105769230769233,
+    "first_rank_date": "2025-05-14",
+    "listing_date": "2025-02-13",
+    "listing_age_days": 539.0,
+    "listing_censored": false
+   },
+   "HIFIUSDT": {
+    "liquidity_median_daily_quote_volume": 61868427.52548,
+    "volatility_mean_daily_rv": 0.2136269652555613,
+    "trades_median_per_5min_bar": 2626.0,
+    "discreteness_mean_x4": 0.011792651684664526,
+    "first_rank_date": "2023-12-15",
+    "listing_date": "2023-09-16",
+    "listing_age_days": 730.0,
+    "listing_censored": false
+   },
+   "HIGHUSDT": {
+    "liquidity_median_daily_quote_volume": 89671746.63059,
+    "volatility_mean_daily_rv": 0.07966198530980988,
+    "trades_median_per_5min_bar": 1746.5,
+    "discreteness_mean_x4": 0.015188172043010753,
+    "first_rank_date": "2023-05-08",
+    "listing_date": "2023-02-07",
+    "listing_age_days": 488.0,
+    "listing_censored": false
+   },
+   "HOMEUSDT": {
+    "liquidity_median_daily_quote_volume": 55623868.657877,
+    "volatility_mean_daily_rv": 0.11379485207531749,
+    "trades_median_per_5min_bar": 3064.5,
+    "discreteness_mean_x4": 0.02242063492063492,
+    "first_rank_date": "2025-09-08",
+    "listing_date": "2025-06-10",
+    "listing_age_days": 426.0,
+    "listing_censored": false
+   },
+   "HUSDT": {
+    "liquidity_median_daily_quote_volume": 48293891.24286,
+    "volatility_mean_daily_rv": 0.18048027989040732,
+    "trades_median_per_5min_bar": 2956.0,
+    "discreteness_mean_x4": 0.01737012987012987,
+    "first_rank_date": "2025-09-23",
+    "listing_date": "2025-06-25",
+    "listing_age_days": 122.0,
+    "listing_censored": false
+   },
+   "HYPERUSDT": {
+    "liquidity_median_daily_quote_volume": 86165713.4253,
+    "volatility_mean_daily_rv": 0.09427934122433633,
+    "trades_median_per_5min_bar": 1296.5,
+    "discreteness_mean_x4": 0.07337962962962963,
+    "first_rank_date": "2025-07-21",
+    "listing_date": "2025-04-22",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "HYPEUSDT": {
+    "liquidity_median_daily_quote_volume": 416116980.28719,
+    "volatility_mean_daily_rv": 0.05114042193484432,
+    "trades_median_per_5min_bar": 4217.0,
+    "discreteness_mean_x4": 0.012882239850430405,
+    "first_rank_date": "2025-08-28",
+    "listing_date": "2025-05-30",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "ICPUSDT": {
+    "liquidity_median_daily_quote_volume": 134354641.158,
+    "volatility_mean_daily_rv": 0.07603114969031796,
+    "trades_median_per_5min_bar": 1824.0,
+    "discreteness_mean_x4": 0.04929435483870968,
+    "first_rank_date": "2021-08-09",
+    "listing_date": "2021-05-11",
+    "listing_age_days": 963.0,
+    "listing_censored": false
+   },
+   "ICXUSDT": {
+    "liquidity_median_daily_quote_volume": 50185832.4616,
+    "volatility_mean_daily_rv": 0.05177192616523593,
+    "trades_median_per_5min_bar": 592.0,
+    "discreteness_mean_x4": 0.16477927536169387,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 863.0,
+    "listing_censored": true
+   },
+   "IDUSDT": {
+    "liquidity_median_daily_quote_volume": 51904391.6077,
+    "volatility_mean_daily_rv": 0.044461853216544674,
+    "trades_median_per_5min_bar": 687.5,
+    "discreteness_mean_x4": 0.09521013645839914,
+    "first_rank_date": "2023-06-21",
+    "listing_date": "2023-03-23",
+    "listing_age_days": 327.0,
+    "listing_censored": false
+   },
+   "IMXUSDT": {
+    "liquidity_median_daily_quote_volume": 63817821.4736,
+    "volatility_mean_daily_rv": 0.05215560467778603,
+    "trades_median_per_5min_bar": 894.0,
+    "discreteness_mean_x4": 0.04192708333333334,
+    "first_rank_date": "2022-05-12",
+    "listing_date": "2022-02-11",
+    "listing_age_days": 408.0,
+    "listing_censored": false
+   },
+   "INJUSDT": {
+    "liquidity_median_daily_quote_volume": 212150871.4874,
+    "volatility_mean_daily_rv": 0.06703553666475656,
+    "trades_median_per_5min_bar": 2230.0,
+    "discreteness_mean_x4": 0.029581088674521472,
+    "first_rank_date": "2022-11-15",
+    "listing_date": "2022-08-17",
+    "listing_age_days": 233.0,
+    "listing_censored": false
+   },
+   "IOTAUSDT": {
+    "liquidity_median_daily_quote_volume": 42399276.76909,
+    "volatility_mean_daily_rv": 0.04913817188778153,
+    "trades_median_per_5min_bar": 530.0,
+    "discreteness_mean_x4": 0.13402777777777777,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 1114.0,
+    "listing_censored": true
+   },
+   "IOUSDT": {
+    "liquidity_median_daily_quote_volume": 69659483.1658,
+    "volatility_mean_daily_rv": 0.05801107260783816,
+    "trades_median_per_5min_bar": 664.0,
+    "discreteness_mean_x4": 0.2,
+    "first_rank_date": "2024-09-09",
+    "listing_date": "2024-06-11",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "IPUSDT": {
+    "liquidity_median_daily_quote_volume": 84152826.27105,
+    "volatility_mean_daily_rv": 0.08897897070760706,
+    "trades_median_per_5min_bar": 1416.0,
+    "discreteness_mean_x4": 0.10886863425925926,
+    "first_rank_date": "2025-05-14",
+    "listing_date": "2025-02-13",
+    "listing_age_days": 222.0,
+    "listing_censored": false
+   },
+   "JASMYUSDT": {
+    "liquidity_median_daily_quote_volume": 187913285.61676002,
+    "volatility_mean_daily_rv": 0.09058636066310889,
+    "trades_median_per_5min_bar": 3512.0,
+    "discreteness_mean_x4": 0.009680555555555555,
+    "first_rank_date": "2022-07-19",
+    "listing_date": "2022-04-20",
+    "listing_age_days": 674.0,
+    "listing_censored": false
+   },
+   "JELLYJELLYUSDT": {
+    "liquidity_median_daily_quote_volume": 18398060.57791,
+    "volatility_mean_daily_rv": 0.13039650748020543,
+    "trades_median_per_5min_bar": 983.0,
+    "discreteness_mean_x4": 0.05001980622474455,
+    "first_rank_date": "2025-06-24",
+    "listing_date": "2025-03-26",
+    "listing_age_days": 223.0,
+    "listing_censored": false
+   },
+   "JTOUSDT": {
+    "liquidity_median_daily_quote_volume": 171259450.9466,
+    "volatility_mean_daily_rv": 0.07289792202638594,
+    "trades_median_per_5min_bar": 2613.5,
+    "discreteness_mean_x4": 0.007870370370370371,
+    "first_rank_date": "2024-03-07",
+    "listing_date": "2023-12-08",
+    "listing_age_days": 122.0,
+    "listing_censored": false
+   },
+   "JUPUSDT": {
+    "liquidity_median_daily_quote_volume": 174972945.10250002,
+    "volatility_mean_daily_rv": 0.07050490878833195,
+    "trades_median_per_5min_bar": 2075.0,
+    "discreteness_mean_x4": 0.04089767802764113,
+    "first_rank_date": "2024-04-30",
+    "listing_date": "2024-01-31",
+    "listing_age_days": 361.0,
+    "listing_censored": false
+   },
+   "KAITOUSDT": {
+    "liquidity_median_daily_quote_volume": 100017352.37127501,
+    "volatility_mean_daily_rv": 0.07281870832009713,
+    "trades_median_per_5min_bar": 2665.5,
+    "discreteness_mean_x4": 0.03169191919191919,
+    "first_rank_date": "2025-05-21",
+    "listing_date": "2025-02-20",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "KAVAUSDT": {
+    "liquidity_median_daily_quote_volume": 57885744.717285,
+    "volatility_mean_daily_rv": 0.05218051236720951,
+    "trades_median_per_5min_bar": 872.0,
+    "discreteness_mean_x4": 0.06530776718841347,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 901.0,
+    "listing_censored": true
+   },
+   "KITEUSDT": {
+    "liquidity_median_daily_quote_volume": 47991240.95349,
+    "volatility_mean_daily_rv": 0.06757756528648756,
+    "trades_median_per_5min_bar": 2918.5,
+    "discreteness_mean_x4": 0.017279411764705883,
+    "first_rank_date": "2026-01-27",
+    "listing_date": "2025-10-29",
+    "listing_age_days": 130.0,
+    "listing_censored": false
+   },
+   "KNCUSDT": {
+    "liquidity_median_daily_quote_volume": 40626238.2522,
+    "volatility_mean_daily_rv": 0.04195531759029174,
+    "trades_median_per_5min_bar": 606.0,
+    "discreteness_mean_x4": 0.12529744002365428,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 977.0,
+    "listing_censored": true
+   },
+   "LABUSDT": {
+    "liquidity_median_daily_quote_volume": 297248273.2969,
+    "volatility_mean_daily_rv": 0.21711974408918835,
+    "trades_median_per_5min_bar": 7724.5,
+    "discreteness_mean_x4": 0.056654530744336566,
+    "first_rank_date": "2026-01-15",
+    "listing_date": "2025-10-17",
+    "listing_age_days": 197.0,
+    "listing_censored": false
+   },
+   "LAYERUSDT": {
+    "liquidity_median_daily_quote_volume": 61843991.082765,
+    "volatility_mean_daily_rv": 0.05122361913021126,
+    "trades_median_per_5min_bar": 1253.0,
+    "discreteness_mean_x4": 0.040219907407407406,
+    "first_rank_date": "2025-05-12",
+    "listing_date": "2025-02-11",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "LDOUSDT": {
+    "liquidity_median_daily_quote_volume": 153774054.771,
+    "volatility_mean_daily_rv": 0.06411525513863894,
+    "trades_median_per_5min_bar": 1719.0,
+    "discreteness_mean_x4": 0.01958631615618333,
+    "first_rank_date": "2022-12-21",
+    "listing_date": "2022-09-22",
+    "listing_age_days": 108.0,
+    "listing_censored": false
+   },
+   "LEVERUSDT": {
+    "liquidity_median_daily_quote_volume": 44662177.6813325,
+    "volatility_mean_daily_rv": 0.06309501501756257,
+    "trades_median_per_5min_bar": 574.0,
+    "discreteness_mean_x4": 0.2529006412449286,
+    "first_rank_date": "2023-06-28",
+    "listing_date": "2023-03-30",
+    "listing_age_days": 185.0,
+    "listing_censored": false
+   },
+   "LIGHTUSDT": {
+    "liquidity_median_daily_quote_volume": 23404018.9159,
+    "volatility_mean_daily_rv": 0.13941368751926897,
+    "trades_median_per_5min_bar": 1075.0,
+    "discreteness_mean_x4": 0.06026059763724809,
+    "first_rank_date": "2025-12-26",
+    "listing_date": "2025-09-27",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "LINAUSDT": {
+    "liquidity_median_daily_quote_volume": 154574636.82638,
+    "volatility_mean_daily_rv": 0.0783479863515512,
+    "trades_median_per_5min_bar": 1019.0,
+    "discreteness_mean_x4": 0.23476482598746323,
+    "first_rank_date": "2021-06-17",
+    "listing_date": "2021-03-19",
+    "listing_age_days": 745.0,
+    "listing_censored": false
+   },
+   "LITUSDT": {
+    "liquidity_median_daily_quote_volume": 66467075.4908,
+    "volatility_mean_daily_rv": 0.09876748444597784,
+    "trades_median_per_5min_bar": 1093.5,
+    "discreteness_mean_x4": 0.12672745067738114,
+    "first_rank_date": "2021-05-19",
+    "listing_date": "2021-02-18",
+    "listing_age_days": 1789.0,
+    "listing_censored": false
+   },
+   "LPTUSDT": {
+    "liquidity_median_daily_quote_volume": 127126091.6351,
+    "volatility_mean_daily_rv": 0.07537465946164987,
+    "trades_median_per_5min_bar": 1805.0,
+    "discreteness_mean_x4": 0.052105121083144364,
+    "first_rank_date": "2022-02-09",
+    "listing_date": "2021-11-11",
+    "listing_age_days": 639.0,
+    "listing_censored": false
+   },
+   "LQTYUSDT": {
+    "liquidity_median_daily_quote_volume": 111939360.46818,
+    "volatility_mean_daily_rv": 0.07708681901121696,
+    "trades_median_per_5min_bar": 1498.0,
+    "discreteness_mean_x4": 0.022222222222222223,
+    "first_rank_date": "2023-06-08",
+    "listing_date": "2023-03-10",
+    "listing_age_days": 215.0,
+    "listing_censored": false
+   },
+   "LUNA2USDT": {
+    "liquidity_median_daily_quote_volume": 26262396.927455,
+    "volatility_mean_daily_rv": 0.07368416809702896,
+    "trades_median_per_5min_bar": 1418.5,
+    "discreteness_mean_x4": 0.040879629629629634,
+    "first_rank_date": "2022-12-09",
+    "listing_date": "2022-09-10",
+    "listing_age_days": 1188.0,
+    "listing_censored": false
+   },
+   "LYNUSDT": {
+    "liquidity_median_daily_quote_volume": 10799166.716285001,
+    "volatility_mean_daily_rv": 0.14056839492553214,
+    "trades_median_per_5min_bar": 913.5,
+    "discreteness_mean_x4": 0.04653599045739189,
+    "first_rank_date": "2026-01-04",
+    "listing_date": "2025-10-06",
+    "listing_age_days": 164.0,
+    "listing_censored": false
+   },
+   "MAGICUSDT": {
+    "liquidity_median_daily_quote_volume": 37247522.59645,
+    "volatility_mean_daily_rv": 0.07654977479966443,
+    "trades_median_per_5min_bar": 791.0,
+    "discreteness_mean_x4": 0.15538181486457348,
+    "first_rank_date": "2023-04-25",
+    "listing_date": "2023-01-25",
+    "listing_age_days": 819.0,
+    "listing_censored": false
+   },
+   "MANAUSDT": {
+    "liquidity_median_daily_quote_volume": 185283671.3953,
+    "volatility_mean_daily_rv": 0.05630357175814836,
+    "trades_median_per_5min_bar": 1249.0,
+    "discreteness_mean_x4": 0.06353511530398323,
+    "first_rank_date": "2021-06-13",
+    "listing_date": "2021-03-15",
+    "listing_age_days": 670.0,
+    "listing_censored": false
+   },
+   "MASKUSDT": {
+    "liquidity_median_daily_quote_volume": 146203908.62985,
+    "volatility_mean_daily_rv": 0.05891895823587632,
+    "trades_median_per_5min_bar": 1082.0,
+    "discreteness_mean_x4": 0.1037880784827097,
+    "first_rank_date": "2021-11-25",
+    "listing_date": "2021-08-27",
+    "listing_age_days": 492.0,
+    "listing_censored": false
+   },
+   "MATICUSDT": {
+    "liquidity_median_daily_quote_volume": 284893661.30485,
+    "volatility_mean_daily_rv": 0.03908435728051649,
+    "trades_median_per_5min_bar": 1517.0,
+    "discreteness_mean_x4": 0.08403391184217042,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 761.0,
+    "listing_censored": true
+   },
+   "MERLUSDT": {
+    "liquidity_median_daily_quote_volume": 29742327.017619997,
+    "volatility_mean_daily_rv": 0.06966422473721744,
+    "trades_median_per_5min_bar": 1704.0,
+    "discreteness_mean_x4": 0.009780092592592592,
+    "first_rank_date": "2025-08-27",
+    "listing_date": "2025-05-29",
+    "listing_age_days": 199.0,
+    "listing_censored": false
+   },
+   "MEWUSDT": {
+    "liquidity_median_daily_quote_volume": 214822689.429376,
+    "volatility_mean_daily_rv": 0.08933622268178046,
+    "trades_median_per_5min_bar": 2709.0,
+    "discreteness_mean_x4": 0.027314423178597863,
+    "first_rank_date": "2024-09-15",
+    "listing_date": "2024-06-17",
+    "listing_age_days": 122.0,
+    "listing_censored": false
+   },
+   "MINAUSDT": {
+    "liquidity_median_daily_quote_volume": 63154726.502399996,
+    "volatility_mean_daily_rv": 0.05878167635784422,
+    "trades_median_per_5min_bar": 846.5,
+    "discreteness_mean_x4": 0.05824209720122541,
+    "first_rank_date": "2023-05-08",
+    "listing_date": "2023-02-07",
+    "listing_age_days": 260.0,
+    "listing_censored": false
+   },
+   "MKRUSDT": {
+    "liquidity_median_daily_quote_volume": 127493546.8754,
+    "volatility_mean_daily_rv": 0.03763465777502563,
+    "trades_median_per_5min_bar": 1061.0,
+    "discreteness_mean_x4": 0.05823818992153774,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 843.0,
+    "listing_censored": true
+   },
+   "MOODENGUSDT": {
+    "liquidity_median_daily_quote_volume": 185670794.435955,
+    "volatility_mean_daily_rv": 0.10218794705211257,
+    "trades_median_per_5min_bar": 3418.5,
+    "discreteness_mean_x4": 0.01265015015015015,
+    "first_rank_date": "2025-01-23",
+    "listing_date": "2024-10-25",
+    "listing_age_days": 197.0,
+    "listing_censored": false
+   },
+   "MOVEUSDT": {
+    "liquidity_median_daily_quote_volume": 80602584.107,
+    "volatility_mean_daily_rv": 0.059232082733598666,
+    "trades_median_per_5min_bar": 1177.5,
+    "discreteness_mean_x4": 0.07979166666666668,
+    "first_rank_date": "2025-03-09",
+    "listing_date": "2024-12-09",
+    "listing_age_days": 108.0,
+    "listing_censored": false
+   },
+   "MTLUSDT": {
+    "liquidity_median_daily_quote_volume": 137291549.98970002,
+    "volatility_mean_daily_rv": 0.07449883052842772,
+    "trades_median_per_5min_bar": 1546.0,
+    "discreteness_mean_x4": 0.029794973544973544,
+    "first_rank_date": "2021-06-29",
+    "listing_date": "2021-03-31",
+    "listing_age_days": 794.0,
+    "listing_censored": false
+   },
+   "MUSDT": {
+    "liquidity_median_daily_quote_volume": 23318344.4283,
+    "volatility_mean_daily_rv": 0.06582309950971268,
+    "trades_median_per_5min_bar": 954.5,
+    "discreteness_mean_x4": 0.019444444444444445,
+    "first_rank_date": "2025-10-05",
+    "listing_date": "2025-07-07",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "MYXUSDT": {
+    "liquidity_median_daily_quote_volume": 151999120.24143,
+    "volatility_mean_daily_rv": 0.19095151755892129,
+    "trades_median_per_5min_bar": 3107.0,
+    "discreteness_mean_x4": 0.035348915989159894,
+    "first_rank_date": "2025-09-16",
+    "listing_date": "2025-06-18",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "NEARUSDT": {
+    "liquidity_median_daily_quote_volume": 171534649.292,
+    "volatility_mean_daily_rv": 0.05844922824319269,
+    "trades_median_per_5min_bar": 1285.0,
+    "discreteness_mean_x4": 0.14792632423658172,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 761.0,
+    "listing_censored": true
+   },
+   "NEIROUSDT": {
+    "liquidity_median_daily_quote_volume": 211221994.65112942,
+    "volatility_mean_daily_rv": 0.08238290773871508,
+    "trades_median_per_5min_bar": 2471.0,
+    "discreteness_mean_x4": 0.058109101831728543,
+    "first_rank_date": "2024-12-15",
+    "listing_date": "2024-09-16",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "NEOUSDT": {
+    "liquidity_median_daily_quote_volume": 146632239.303835,
+    "volatility_mean_daily_rv": 0.05823722132483118,
+    "trades_median_per_5min_bar": 1587.0,
+    "discreteness_mean_x4": 0.026041666666666668,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 838.0,
+    "listing_censored": true
+   },
+   "NMRUSDT": {
+    "liquidity_median_daily_quote_volume": 58160969.297000006,
+    "volatility_mean_daily_rv": 0.06402068793369849,
+    "trades_median_per_5min_bar": 1286.5,
+    "discreteness_mean_x4": 0.16005796829661248,
+    "first_rank_date": "2023-09-20",
+    "listing_date": "2023-06-22",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "NOMUSDT": {
+    "liquidity_median_daily_quote_volume": 27594041.0869885,
+    "volatility_mean_daily_rv": 0.12511773645048793,
+    "trades_median_per_5min_bar": 1194.0,
+    "discreteness_mean_x4": 0.08821924603174604,
+    "first_rank_date": "2025-12-30",
+    "listing_date": "2025-10-01",
+    "listing_age_days": 184.0,
+    "listing_censored": false
+   },
+   "NOTUSDT": {
+    "liquidity_median_daily_quote_volume": 155890601.48882902,
+    "volatility_mean_daily_rv": 0.05593890016826306,
+    "trades_median_per_5min_bar": 2198.0,
+    "discreteness_mean_x4": 0.046706081081081076,
+    "first_rank_date": "2024-08-14",
+    "listing_date": "2024-05-16",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "OCEANUSDT": {
+    "liquidity_median_daily_quote_volume": 166627804.80983,
+    "volatility_mean_daily_rv": 0.07913309674094325,
+    "trades_median_per_5min_bar": 1753.0,
+    "discreteness_mean_x4": 0.015988399895409972,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 761.0,
+    "listing_censored": true
+   },
+   "OGNUSDT": {
+    "liquidity_median_daily_quote_volume": 59585929.6152,
+    "volatility_mean_daily_rv": 0.05972384099454237,
+    "trades_median_per_5min_bar": 454.0,
+    "discreteness_mean_x4": 0.3398476413966054,
+    "first_rank_date": "2021-06-30",
+    "listing_date": "2021-04-01",
+    "listing_age_days": 850.0,
+    "listing_censored": false
+   },
+   "OMGUSDT": {
+    "liquidity_median_daily_quote_volume": 72615024.3431,
+    "volatility_mean_daily_rv": 0.05196447640371265,
+    "trades_median_per_5min_bar": 569.0,
+    "discreteness_mean_x4": 0.3013888888888889,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 867.0,
+    "listing_censored": true
+   },
+   "OMUSDT": {
+    "liquidity_median_daily_quote_volume": 133849186.4180395,
+    "volatility_mean_daily_rv": 0.07981545145434782,
+    "trades_median_per_5min_bar": 2944.0,
+    "discreteness_mean_x4": 0.0037133487654320988,
+    "first_rank_date": "2024-05-13",
+    "listing_date": "2024-02-13",
+    "listing_age_days": 280.0,
+    "listing_censored": false
+   },
+   "ONDOUSDT": {
+    "liquidity_median_daily_quote_volume": 150289454.43896,
+    "volatility_mean_daily_rv": 0.06130528638821677,
+    "trades_median_per_5min_bar": 1727.0,
+    "discreteness_mean_x4": 0.0502937859013891,
+    "first_rank_date": "2024-04-19",
+    "listing_date": "2024-01-20",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "ONGUSDT": {
+    "liquidity_median_daily_quote_volume": 85887147.70262,
+    "volatility_mean_daily_rv": 0.08316009212790021,
+    "trades_median_per_5min_bar": 2006.0,
+    "discreteness_mean_x4": 0.01140876754508681,
+    "first_rank_date": "2024-02-25",
+    "listing_date": "2023-11-27",
+    "listing_age_days": 147.0,
+    "listing_censored": false
+   },
+   "ONTUSDT": {
+    "liquidity_median_daily_quote_volume": 39317537.92807,
+    "volatility_mean_daily_rv": 0.0749605923620051,
+    "trades_median_per_5min_bar": 502.0,
+    "discreteness_mean_x4": 0.29632132132132133,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 1249.0,
+    "listing_censored": true
+   },
+   "ONUSDT": {
+    "liquidity_median_daily_quote_volume": 26619214.292675,
+    "volatility_mean_daily_rv": 0.15524494276303305,
+    "trades_median_per_5min_bar": 1568.5,
+    "discreteness_mean_x4": 0.027560763888888888,
+    "first_rank_date": "2026-01-22",
+    "listing_date": "2025-10-24",
+    "listing_age_days": 286.0,
+    "listing_censored": false
+   },
+   "OPUSDT": {
+    "liquidity_median_daily_quote_volume": 228627158.469785,
+    "volatility_mean_daily_rv": 0.054142839625918336,
+    "trades_median_per_5min_bar": 1961.0,
+    "discreteness_mean_x4": 0.030482582380579902,
+    "first_rank_date": "2022-08-30",
+    "listing_date": "2022-06-01",
+    "listing_age_days": 214.0,
+    "listing_censored": false
+   },
+   "ORCAUSDT": {
+    "liquidity_median_daily_quote_volume": 42559072.77599999,
+    "volatility_mean_daily_rv": 0.0757724469889872,
+    "trades_median_per_5min_bar": 788.0,
+    "discreteness_mean_x4": 0.17468998015873013,
+    "first_rank_date": "2025-03-06",
+    "listing_date": "2024-12-06",
+    "listing_age_days": 114.0,
+    "listing_censored": false
+   },
+   "ORDIUSDT": {
+    "liquidity_median_daily_quote_volume": 331197809.6195,
+    "volatility_mean_daily_rv": 0.06933245147906032,
+    "trades_median_per_5min_bar": 3393.0,
+    "discreteness_mean_x4": 0.013993523431249297,
+    "first_rank_date": "2024-02-05",
+    "listing_date": "2023-11-07",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "PENGUUSDT": {
+    "liquidity_median_daily_quote_volume": 228788721.6241985,
+    "volatility_mean_daily_rv": 0.07039433341397222,
+    "trades_median_per_5min_bar": 3360.0,
+    "discreteness_mean_x4": 0.017709619854034953,
+    "first_rank_date": "2025-03-17",
+    "listing_date": "2024-12-17",
+    "listing_age_days": 149.0,
+    "listing_censored": false
+   },
+   "PEOPLEUSDT": {
+    "liquidity_median_daily_quote_volume": 187469945.95493,
+    "volatility_mean_daily_rv": 0.07939698960294654,
+    "trades_median_per_5min_bar": 2362.0,
+    "discreteness_mean_x4": 0.05679544731325409,
+    "first_rank_date": "2022-03-24",
+    "listing_date": "2021-12-24",
+    "listing_age_days": 742.0,
+    "listing_censored": false
+   },
+   "PERPUSDT": {
+    "liquidity_median_daily_quote_volume": 39945374.95608,
+    "volatility_mean_daily_rv": 0.0645885309063115,
+    "trades_median_per_5min_bar": 991.0,
+    "discreteness_mean_x4": 0.07782856704250525,
+    "first_rank_date": "2023-06-04",
+    "listing_date": "2023-03-06",
+    "listing_age_days": 185.0,
+    "listing_censored": false
+   },
+   "PIEVERSEUSDT": {
+    "liquidity_median_daily_quote_volume": 19056478.9921,
+    "volatility_mean_daily_rv": 0.08725289129614593,
+    "trades_median_per_5min_bar": 992.0,
+    "discreteness_mean_x4": 0.03994565217391304,
+    "first_rank_date": "2026-02-12",
+    "listing_date": "2025-11-14",
+    "listing_age_days": 159.0,
+    "listing_censored": false
+   },
+   "PIPPINUSDT": {
+    "liquidity_median_daily_quote_volume": 210381187.63689,
+    "volatility_mean_daily_rv": 0.1552983019431037,
+    "trades_median_per_5min_bar": 8296.0,
+    "discreteness_mean_x4": 0.02050653594771242,
+    "first_rank_date": "2025-04-24",
+    "listing_date": "2025-01-24",
+    "listing_age_days": 308.0,
+    "listing_censored": false
+   },
+   "PIXELUSDT": {
+    "liquidity_median_daily_quote_volume": 31657094.086283,
+    "volatility_mean_daily_rv": 0.09206482782388313,
+    "trades_median_per_5min_bar": 1534.5,
+    "discreteness_mean_x4": 0.03860153256704981,
+    "first_rank_date": "2024-05-19",
+    "listing_date": "2024-02-19",
+    "listing_age_days": 753.0,
+    "listing_censored": false
+   },
+   "PLAYUSDT": {
+    "liquidity_median_daily_quote_volume": 53343517.08247,
+    "volatility_mean_daily_rv": 0.20126227175005038,
+    "trades_median_per_5min_bar": 2049.0,
+    "discreteness_mean_x4": 0.025301932367149754,
+    "first_rank_date": "2025-10-29",
+    "listing_date": "2025-07-31",
+    "listing_age_days": 299.0,
+    "listing_censored": false
+   },
+   "PNUTUSDT": {
+    "liquidity_median_daily_quote_volume": 189121848.12452,
+    "volatility_mean_daily_rv": 0.0887100171790895,
+    "trades_median_per_5min_bar": 3787.0,
+    "discreteness_mean_x4": 0.012466397849462366,
+    "first_rank_date": "2025-02-09",
+    "listing_date": "2024-11-11",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "POLYXUSDT": {
+    "liquidity_median_daily_quote_volume": 156064008.98680001,
+    "volatility_mean_daily_rv": 0.08379782707858872,
+    "trades_median_per_5min_bar": 2445.0,
+    "discreteness_mean_x4": 0.0062499999999999995,
+    "first_rank_date": "2024-01-23",
+    "listing_date": "2023-10-25",
+    "listing_age_days": 156.0,
+    "listing_censored": false
+   },
+   "POPCATUSDT": {
+    "liquidity_median_daily_quote_volume": 178970914.62715,
+    "volatility_mean_daily_rv": 0.11685434462972422,
+    "trades_median_per_5min_bar": 2327.0,
+    "discreteness_mean_x4": 0.03715277777777778,
+    "first_rank_date": "2024-11-20",
+    "listing_date": "2024-08-22",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "POWERUSDT": {
+    "liquidity_median_daily_quote_volume": 20612710.87847,
+    "volatility_mean_daily_rv": 0.0891512058103663,
+    "trades_median_per_5min_bar": 1451.5,
+    "discreteness_mean_x4": 0.029681069958847738,
+    "first_rank_date": "2026-03-06",
+    "listing_date": "2025-12-06",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "POWRUSDT": {
+    "liquidity_median_daily_quote_volume": 18491688.060050003,
+    "volatility_mean_daily_rv": 0.033048505160404563,
+    "trades_median_per_5min_bar": 280.0,
+    "discreteness_mean_x4": 0.19312227579879054,
+    "first_rank_date": "2024-01-25",
+    "listing_date": "2023-10-27",
+    "listing_age_days": 91.0,
+    "listing_censored": false
+   },
+   "PROMUSDT": {
+    "liquidity_median_daily_quote_volume": 350602660.42435,
+    "volatility_mean_daily_rv": 0.1942134141424734,
+    "trades_median_per_5min_bar": 8140.0,
+    "discreteness_mean_x4": 0.019791666666666666,
+    "first_rank_date": "2025-04-15",
+    "listing_date": "2025-01-15",
+    "listing_age_days": 592.0,
+    "listing_censored": false
+   },
+   "PUMPUSDT": {
+    "liquidity_median_daily_quote_volume": 252541190.191746,
+    "volatility_mean_daily_rv": 0.08345635151486991,
+    "trades_median_per_5min_bar": 2116.0,
+    "discreteness_mean_x4": 0.09878156898014098,
+    "first_rank_date": "2025-07-11",
+    "listing_date": "2025-04-12",
+    "listing_age_days": 94.0,
+    "listing_censored": false
+   },
+   "PYTHUSDT": {
+    "liquidity_median_daily_quote_volume": 75069470.865105,
+    "volatility_mean_daily_rv": 0.053029423036717274,
+    "trades_median_per_5min_bar": 1734.0,
+    "discreteness_mean_x4": 0.02590811965811966,
+    "first_rank_date": "2024-02-20",
+    "listing_date": "2023-11-22",
+    "listing_age_days": 650.0,
+    "listing_censored": false
+   },
+   "RAREUSDT": {
+    "liquidity_median_daily_quote_volume": 65336956.27597,
+    "volatility_mean_daily_rv": 0.08318126410369935,
+    "trades_median_per_5min_bar": 1505.0,
+    "discreteness_mean_x4": 0.044255050505050506,
+    "first_rank_date": "2024-11-13",
+    "listing_date": "2024-08-15",
+    "listing_age_days": 208.0,
+    "listing_censored": false
+   },
+   "RAVEUSDT": {
+    "liquidity_median_daily_quote_volume": 90986846.95139,
+    "volatility_mean_daily_rv": 0.23431467267463563,
+    "trades_median_per_5min_bar": 4197.5,
+    "discreteness_mean_x4": 0.024531653746770025,
+    "first_rank_date": "2026-03-14",
+    "listing_date": "2025-12-14",
+    "listing_age_days": 117.0,
+    "listing_censored": false
+   },
+   "REEFUSDT": {
+    "liquidity_median_daily_quote_volume": 226333360.782702,
+    "volatility_mean_daily_rv": 0.12442035712786585,
+    "trades_median_per_5min_bar": 2585.0,
+    "discreteness_mean_x4": 0.08904518242736478,
+    "first_rank_date": "2021-05-23",
+    "listing_date": "2021-02-22",
+    "listing_age_days": 1294.0,
+    "listing_censored": false
+   },
+   "RENUSDT": {
+    "liquidity_median_daily_quote_volume": 24187688.47395,
+    "volatility_mean_daily_rv": 0.04616719804585305,
+    "trades_median_per_5min_bar": 372.0,
+    "discreteness_mean_x4": 0.09719470008522568,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 761.0,
+    "listing_censored": true
+   },
+   "RESOLVUSDT": {
+    "liquidity_median_daily_quote_volume": 18026195.775835,
+    "volatility_mean_daily_rv": 0.06093831640718328,
+    "trades_median_per_5min_bar": 855.0,
+    "discreteness_mean_x4": 0.0625,
+    "first_rank_date": "2025-09-08",
+    "listing_date": "2025-06-10",
+    "listing_age_days": 180.0,
+    "listing_censored": false
+   },
+   "REZUSDT": {
+    "liquidity_median_daily_quote_volume": 63390533.38223,
+    "volatility_mean_daily_rv": 0.09623215052253702,
+    "trades_median_per_5min_bar": 1167.0,
+    "discreteness_mean_x4": 0.13958333333333334,
+    "first_rank_date": "2024-07-29",
+    "listing_date": "2024-04-30",
+    "listing_age_days": 338.0,
+    "listing_censored": false
+   },
+   "RIFUSDT": {
+    "liquidity_median_daily_quote_volume": 24621347.12205,
+    "volatility_mean_daily_rv": 0.14009084149457243,
+    "trades_median_per_5min_bar": 1580.5,
+    "discreteness_mean_x4": 0.024503968253968254,
+    "first_rank_date": "2024-01-19",
+    "listing_date": "2023-10-21",
+    "listing_age_days": 1011.0,
+    "listing_censored": false
+   },
+   "RIVERUSDT": {
+    "liquidity_median_daily_quote_volume": 329654405.8786,
+    "volatility_mean_daily_rv": 0.1583205795037049,
+    "trades_median_per_5min_bar": 9998.0,
+    "discreteness_mean_x4": 0.016291291291291293,
+    "first_rank_date": "2026-01-15",
+    "listing_date": "2025-10-17",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "RLCUSDT": {
+    "liquidity_median_daily_quote_volume": 50390586.950385004,
+    "volatility_mean_daily_rv": 0.04689872655963372,
+    "trades_median_per_5min_bar": 666.0,
+    "discreteness_mean_x4": 0.037731481481481484,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 761.0,
+    "listing_censored": true
+   },
+   "RNDRUSDT": {
+    "liquidity_median_daily_quote_volume": 147767639.28492498,
+    "volatility_mean_daily_rv": 0.059037189816009084,
+    "trades_median_per_5min_bar": 1897.0,
+    "discreteness_mean_x4": 0.013244047619047619,
+    "first_rank_date": "2023-05-04",
+    "listing_date": "2023-02-03",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "RUNEUSDT": {
+    "liquidity_median_daily_quote_volume": 150533171.04900002,
+    "volatility_mean_daily_rv": 0.062407298965212174,
+    "trades_median_per_5min_bar": 1099.0,
+    "discreteness_mean_x4": 0.18328026156393462,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 989.0,
+    "listing_censored": true
+   },
+   "RVNUSDT": {
+    "liquidity_median_daily_quote_volume": 33164035.71827,
+    "volatility_mean_daily_rv": 0.05424416147310769,
+    "trades_median_per_5min_bar": 594.0,
+    "discreteness_mean_x4": 0.265462178866255,
+    "first_rank_date": "2021-05-24",
+    "listing_date": "2021-02-23",
+    "listing_age_days": 1573.0,
+    "listing_censored": false
+   },
+   "SAGAUSDT": {
+    "liquidity_median_daily_quote_volume": 156605365.14923,
+    "volatility_mean_daily_rv": 0.07942901914883495,
+    "trades_median_per_5min_bar": 2505.5,
+    "discreteness_mean_x4": 0.014714421318325833,
+    "first_rank_date": "2024-07-08",
+    "listing_date": "2024-04-09",
+    "listing_age_days": 126.0,
+    "listing_censored": false
+   },
+   "SAHARAUSDT": {
+    "liquidity_median_daily_quote_volume": 30185276.58358,
+    "volatility_mean_daily_rv": 0.06941747017166337,
+    "trades_median_per_5min_bar": 726.0,
+    "discreteness_mean_x4": 0.15995370370370368,
+    "first_rank_date": "2025-09-24",
+    "listing_date": "2025-06-26",
+    "listing_age_days": 262.0,
+    "listing_censored": false
+   },
+   "SANDUSDT": {
+    "liquidity_median_daily_quote_volume": 184776558.954,
+    "volatility_mean_daily_rv": 0.05874055966818143,
+    "trades_median_per_5min_bar": 1395.0,
+    "discreteness_mean_x4": 0.06320569830332655,
+    "first_rank_date": "2021-04-25",
+    "listing_date": "2021-01-25",
+    "listing_age_days": 719.0,
+    "listing_censored": false
+   },
+   "SEIUSDT": {
+    "liquidity_median_daily_quote_volume": 251391196.96920002,
+    "volatility_mean_daily_rv": 0.07503770757590232,
+    "trades_median_per_5min_bar": 2148.0,
+    "discreteness_mean_x4": 0.06976608845836149,
+    "first_rank_date": "2023-11-15",
+    "listing_date": "2023-08-17",
+    "listing_age_days": 104.0,
+    "listing_censored": false
+   },
+   "SENTUSDT": {
+    "liquidity_median_daily_quote_volume": 23236864.894455,
+    "volatility_mean_daily_rv": 0.06406933011211265,
+    "trades_median_per_5min_bar": 658.0,
+    "discreteness_mean_x4": 0.1712673611111111,
+    "first_rank_date": "2026-02-12",
+    "listing_date": "2025-11-14",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "SFPUSDT": {
+    "liquidity_median_daily_quote_volume": 46720236.1403,
+    "volatility_mean_daily_rv": 0.049089702783495684,
+    "trades_median_per_5min_bar": 717.0,
+    "discreteness_mean_x4": 0.07581601606159705,
+    "first_rank_date": "2021-05-25",
+    "listing_date": "2021-02-24",
+    "listing_age_days": 921.0,
+    "listing_censored": false
+   },
+   "SIGNUSDT": {
+    "liquidity_median_daily_quote_volume": 22377800.91574,
+    "volatility_mean_daily_rv": 0.06900434950906195,
+    "trades_median_per_5min_bar": 909.0,
+    "discreteness_mean_x4": 0.1285493827160494,
+    "first_rank_date": "2025-07-27",
+    "listing_date": "2025-04-28",
+    "listing_age_days": 333.0,
+    "listing_censored": false
+   },
+   "SIRENUSDT": {
+    "liquidity_median_daily_quote_volume": 122315170.553125,
+    "volatility_mean_daily_rv": 0.2142834108037176,
+    "trades_median_per_5min_bar": 6914.5,
+    "discreteness_mean_x4": 0.01818672839506173,
+    "first_rank_date": "2025-06-20",
+    "listing_date": "2025-03-22",
+    "listing_age_days": 334.0,
+    "listing_censored": false
+   },
+   "SKLUSDT": {
+    "liquidity_median_daily_quote_volume": 18954293.43333,
+    "volatility_mean_daily_rv": 0.03989929357672034,
+    "trades_median_per_5min_bar": 510.0,
+    "discreteness_mean_x4": 0.1876736111111111,
+    "first_rank_date": "2021-03-08",
+    "listing_date": "2020-12-08",
+    "listing_age_days": 1735.0,
+    "listing_censored": false
+   },
+   "SKYAIUSDT": {
+    "liquidity_median_daily_quote_volume": 102600238.50473,
+    "volatility_mean_daily_rv": 0.18510015563851676,
+    "trades_median_per_5min_bar": 3565.5,
+    "discreteness_mean_x4": 0.007040895061728395,
+    "first_rank_date": "2025-08-11",
+    "listing_date": "2025-05-13",
+    "listing_age_days": 353.0,
+    "listing_censored": false
+   },
+   "SNXUSDT": {
+    "liquidity_median_daily_quote_volume": 69244939.295,
+    "volatility_mean_daily_rv": 0.054253788241806426,
+    "trades_median_per_5min_bar": 731.5,
+    "discreteness_mean_x4": 0.1715074549177004,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 836.0,
+    "listing_censored": true
+   },
+   "SOONUSDT": {
+    "liquidity_median_daily_quote_volume": 24605996.879285,
+    "volatility_mean_daily_rv": 0.06368371478849372,
+    "trades_median_per_5min_bar": 782.0,
+    "discreteness_mean_x4": 0.018454254307086818,
+    "first_rank_date": "2025-08-21",
+    "listing_date": "2025-05-23",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "SPELLUSDT": {
+    "liquidity_median_daily_quote_volume": 37573363.64555985,
+    "volatility_mean_daily_rv": 0.0807998767047016,
+    "trades_median_per_5min_bar": 1486.0,
+    "discreteness_mean_x4": 0.03446118696890444,
+    "first_rank_date": "2022-12-05",
+    "listing_date": "2022-09-06",
+    "listing_age_days": 399.0,
+    "listing_censored": false
+   },
+   "SPXUSDT": {
+    "liquidity_median_daily_quote_volume": 103161483.31,
+    "volatility_mean_daily_rv": 0.08702978539246296,
+    "trades_median_per_5min_bar": 2312.5,
+    "discreteness_mean_x4": 0.01987179487179487,
+    "first_rank_date": "2025-03-10",
+    "listing_date": "2024-12-10",
+    "listing_age_days": 195.0,
+    "listing_censored": false
+   },
+   "STMXUSDT": {
+    "liquidity_median_daily_quote_volume": 84625331.57971,
+    "volatility_mean_daily_rv": 0.07692288429487591,
+    "trades_median_per_5min_bar": 436.0,
+    "discreteness_mean_x4": 0.39359777742345947,
+    "first_rank_date": "2021-06-20",
+    "listing_date": "2021-03-22",
+    "listing_age_days": 853.0,
+    "listing_censored": false
+   },
+   "STORJUSDT": {
+    "liquidity_median_daily_quote_volume": 94542624.09200001,
+    "volatility_mean_daily_rv": 0.061720504893027786,
+    "trades_median_per_5min_bar": 1036.0,
+    "discreteness_mean_x4": 0.10979852072238891,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 946.0,
+    "listing_censored": true
+   },
+   "STOUSDT": {
+    "liquidity_median_daily_quote_volume": 33198780.49605,
+    "volatility_mean_daily_rv": 0.1434689999906948,
+    "trades_median_per_5min_bar": 1895.0,
+    "discreteness_mean_x4": 0.0287109375,
+    "first_rank_date": "2025-07-11",
+    "listing_date": "2025-04-12",
+    "listing_age_days": 355.0,
+    "listing_censored": false
+   },
+   "STRKUSDT": {
+    "liquidity_median_daily_quote_volume": 52865064.56184,
+    "volatility_mean_daily_rv": 0.07862629649250606,
+    "trades_median_per_5min_bar": 704.0,
+    "discreteness_mean_x4": 0.24492337164750957,
+    "first_rank_date": "2024-05-20",
+    "listing_date": "2024-02-20",
+    "listing_age_days": 638.0,
+    "listing_censored": false
+   },
+   "STXUSDT": {
+    "liquidity_median_daily_quote_volume": 117539856.9259,
+    "volatility_mean_daily_rv": 0.06133809176769899,
+    "trades_median_per_5min_bar": 1441.0,
+    "discreteness_mean_x4": 0.0501741365228332,
+    "first_rank_date": "2023-05-22",
+    "listing_date": "2023-02-21",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "SUIUSDT": {
+    "liquidity_median_daily_quote_volume": 405552014.43054,
+    "volatility_mean_daily_rv": 0.05321830983292192,
+    "trades_median_per_5min_bar": 3441.0,
+    "discreteness_mean_x4": 0.04258121862111612,
+    "first_rank_date": "2023-08-01",
+    "listing_date": "2023-05-03",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "SUSHIUSDT": {
+    "liquidity_median_daily_quote_volume": 129861853.3292,
+    "volatility_mean_daily_rv": 0.0726926039455179,
+    "trades_median_per_5min_bar": 1666.0,
+    "discreteness_mean_x4": 0.028009259259259258,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 1069.0,
+    "listing_censored": true
+   },
+   "SXPUSDT": {
+    "liquidity_median_daily_quote_volume": 123928978.48324,
+    "volatility_mean_daily_rv": 0.05748202951837512,
+    "trades_median_per_5min_bar": 1099.0,
+    "discreteness_mean_x4": 0.08539126927892615,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 850.0,
+    "listing_censored": true
+   },
+   "SYNUSDT": {
+    "liquidity_median_daily_quote_volume": 46673179.2812,
+    "volatility_mean_daily_rv": 0.1694807710655542,
+    "trades_median_per_5min_bar": 2028.0,
+    "discreteness_mean_x4": 0.06220238095238095,
+    "first_rank_date": "2024-11-14",
+    "listing_date": "2024-08-16",
+    "listing_age_days": 678.0,
+    "listing_censored": false
+   },
+   "TACUSDT": {
+    "liquidity_median_daily_quote_volume": 28698725.628211,
+    "volatility_mean_daily_rv": 0.1698600815662762,
+    "trades_median_per_5min_bar": 1143.5,
+    "discreteness_mean_x4": 0.04861111111111111,
+    "first_rank_date": "2025-10-13",
+    "listing_date": "2025-07-15",
+    "listing_age_days": 366.0,
+    "listing_censored": false
+   },
+   "TAOUSDT": {
+    "liquidity_median_daily_quote_volume": 151513067.83160502,
+    "volatility_mean_daily_rv": 0.057449255498449,
+    "trades_median_per_5min_bar": 2921.0,
+    "discreteness_mean_x4": 0.014461002992229102,
+    "first_rank_date": "2024-07-10",
+    "listing_date": "2024-04-11",
+    "listing_age_days": 168.0,
+    "listing_censored": false
+   },
+   "TIAUSDT": {
+    "liquidity_median_daily_quote_volume": 213017281.8754,
+    "volatility_mean_daily_rv": 0.06485197680067636,
+    "trades_median_per_5min_bar": 2912.0,
+    "discreteness_mean_x4": 0.005771863516372665,
+    "first_rank_date": "2024-01-29",
+    "listing_date": "2023-10-31",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "TLMUSDT": {
+    "liquidity_median_daily_quote_volume": 18084777.5667815,
+    "volatility_mean_daily_rv": 0.116009836676732,
+    "trades_median_per_5min_bar": 711.5,
+    "discreteness_mean_x4": 0.1497974537037037,
+    "first_rank_date": "2021-10-14",
+    "listing_date": "2021-07-16",
+    "listing_age_days": 1820.0,
+    "listing_censored": false
+   },
+   "TNSRUSDT": {
+    "liquidity_median_daily_quote_volume": 43619408.9125925,
+    "volatility_mean_daily_rv": 0.12268413062820578,
+    "trades_median_per_5min_bar": 2065.0,
+    "discreteness_mean_x4": 0.029947916666666668,
+    "first_rank_date": "2024-07-07",
+    "listing_date": "2024-04-08",
+    "listing_age_days": 592.0,
+    "listing_censored": false
+   },
+   "TOMOUSDT": {
+    "liquidity_median_daily_quote_volume": 186412522.1738,
+    "volatility_mean_daily_rv": 0.06533712867533747,
+    "trades_median_per_5min_bar": 1890.0,
+    "discreteness_mean_x4": 0.03156041055626138,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 883.0,
+    "listing_censored": true
+   },
+   "TONUSDT": {
+    "liquidity_median_daily_quote_volume": 144731606.4662,
+    "volatility_mean_daily_rv": 0.052396092101251346,
+    "trades_median_per_5min_bar": 2312.0,
+    "discreteness_mean_x4": 0.016610496738691652,
+    "first_rank_date": "2024-05-30",
+    "listing_date": "2024-03-01",
+    "listing_age_days": 131.0,
+    "listing_censored": false
+   },
+   "TRADOORUSDT": {
+    "liquidity_median_daily_quote_volume": 9558626.72,
+    "volatility_mean_daily_rv": 0.08966563700942361,
+    "trades_median_per_5min_bar": 276.0,
+    "discreteness_mean_x4": 0.2511268490184268,
+    "first_rank_date": "2025-12-18",
+    "listing_date": "2025-09-19",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "TRBUSDT": {
+    "liquidity_median_daily_quote_volume": 233944116.758,
+    "volatility_mean_daily_rv": 0.0777011310244771,
+    "trades_median_per_5min_bar": 2941.0,
+    "discreteness_mean_x4": 0.004909337804778788,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 1008.0,
+    "listing_censored": true
+   },
+   "TRUMPUSDT": {
+    "liquidity_median_daily_quote_volume": 206096428.9277,
+    "volatility_mean_daily_rv": 0.04820351420789403,
+    "trades_median_per_5min_bar": 1506.0,
+    "discreteness_mean_x4": 0.11328207281730004,
+    "first_rank_date": "2025-04-18",
+    "listing_date": "2025-01-18",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "TRXUSDT": {
+    "liquidity_median_daily_quote_volume": 138620496.34325,
+    "volatility_mean_daily_rv": 0.026321976771376772,
+    "trades_median_per_5min_bar": 1183.0,
+    "discreteness_mean_x4": 0.08030550863454118,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 914.0,
+    "listing_censored": true
+   },
+   "TURBOUSDT": {
+    "liquidity_median_daily_quote_volume": 187207503.1865575,
+    "volatility_mean_daily_rv": 0.0918199285035409,
+    "trades_median_per_5min_bar": 3872.5,
+    "discreteness_mean_x4": 0.002963736702146847,
+    "first_rank_date": "2024-08-28",
+    "listing_date": "2024-05-30",
+    "listing_age_days": 135.0,
+    "listing_censored": false
+   },
+   "TUTUSDT": {
+    "liquidity_median_daily_quote_volume": 194834379.24056,
+    "volatility_mean_daily_rv": 0.2666976304354284,
+    "trades_median_per_5min_bar": 7096.0,
+    "discreteness_mean_x4": 0.025301932367149754,
+    "first_rank_date": "2025-06-18",
+    "listing_date": "2025-03-20",
+    "listing_age_days": 507.0,
+    "listing_censored": false
+   },
+   "UBUSDT": {
+    "liquidity_median_daily_quote_volume": 87934013.78549,
+    "volatility_mean_daily_rv": 0.1665544144012531,
+    "trades_median_per_5min_bar": 6306.5,
+    "discreteness_mean_x4": 0.009325396825396825,
+    "first_rank_date": "2025-12-11",
+    "listing_date": "2025-09-12",
+    "listing_age_days": 245.0,
+    "listing_censored": false
+   },
+   "UMAUSDT": {
+    "liquidity_median_daily_quote_volume": 67699448.6,
+    "volatility_mean_daily_rv": 0.06011006088427455,
+    "trades_median_per_5min_bar": 923.5,
+    "discreteness_mean_x4": 0.1137401346020285,
+    "first_rank_date": "2023-08-08",
+    "listing_date": "2023-05-10",
+    "listing_age_days": 257.0,
+    "listing_censored": false
+   },
+   "UNFIUSDT": {
+    "liquidity_median_daily_quote_volume": 87947230.4104,
+    "volatility_mean_daily_rv": 0.07336754074259308,
+    "trades_median_per_5min_bar": 1265.0,
+    "discreteness_mean_x4": 0.06146350059374042,
+    "first_rank_date": "2021-05-20",
+    "listing_date": "2021-02-19",
+    "listing_age_days": 917.0,
+    "listing_censored": false
+   },
+   "UNIUSDT": {
+    "liquidity_median_daily_quote_volume": 173001364.346,
+    "volatility_mean_daily_rv": 0.05276316183545138,
+    "trades_median_per_5min_bar": 1673.0,
+    "discreteness_mean_x4": 0.06678098469308588,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 1180.0,
+    "listing_censored": true
+   },
+   "UXLINKUSDT": {
+    "liquidity_median_daily_quote_volume": 162449109.2545,
+    "volatility_mean_daily_rv": 0.08785188595412656,
+    "trades_median_per_5min_bar": 2236.5,
+    "discreteness_mean_x4": 0.019981153557058852,
+    "first_rank_date": "2024-12-14",
+    "listing_date": "2024-09-15",
+    "listing_age_days": 101.0,
+    "listing_censored": false
+   },
+   "VANAUSDT": {
+    "liquidity_median_daily_quote_volume": 72487531.43205,
+    "volatility_mean_daily_rv": 0.09267573423817387,
+    "trades_median_per_5min_bar": 1565.0,
+    "discreteness_mean_x4": 0.03305555555555555,
+    "first_rank_date": "2025-03-16",
+    "listing_date": "2024-12-16",
+    "listing_age_days": 96.0,
+    "listing_censored": false
+   },
+   "VANRYUSDT": {
+    "liquidity_median_daily_quote_volume": 21097021.820053,
+    "volatility_mean_daily_rv": 0.09762900602827719,
+    "trades_median_per_5min_bar": 1001.0,
+    "discreteness_mean_x4": 0.06345486111111111,
+    "first_rank_date": "2024-06-11",
+    "listing_date": "2024-03-13",
+    "listing_age_days": 851.0,
+    "listing_censored": false
+   },
+   "VELVETUSDT": {
+    "liquidity_median_daily_quote_volume": 61795294.089415,
+    "volatility_mean_daily_rv": 0.2055605427411009,
+    "trades_median_per_5min_bar": 3389.5,
+    "discreteness_mean_x4": 0.02974537037037037,
+    "first_rank_date": "2025-10-13",
+    "listing_date": "2025-07-15",
+    "listing_age_days": 331.0,
+    "listing_censored": false
+   },
+   "VINEUSDT": {
+    "liquidity_median_daily_quote_volume": 71951314.83875,
+    "volatility_mean_daily_rv": 0.10937136327978907,
+    "trades_median_per_5min_bar": 1513.5,
+    "discreteness_mean_x4": 0.0375,
+    "first_rank_date": "2025-04-24",
+    "listing_date": "2025-01-24",
+    "listing_age_days": 187.0,
+    "listing_censored": false
+   },
+   "VIRTUALUSDT": {
+    "liquidity_median_daily_quote_volume": 209575720.398065,
+    "volatility_mean_daily_rv": 0.07849881515942456,
+    "trades_median_per_5min_bar": 3598.0,
+    "discreteness_mean_x4": 0.015966021825396824,
+    "first_rank_date": "2025-03-10",
+    "listing_date": "2024-12-10",
+    "listing_age_days": 142.0,
+    "listing_censored": false
+   },
+   "VOXELUSDT": {
+    "liquidity_median_daily_quote_volume": 60379725.71402,
+    "volatility_mean_daily_rv": 0.13280857244611416,
+    "trades_median_per_5min_bar": 1925.0,
+    "discreteness_mean_x4": 0.024259259259259258,
+    "first_rank_date": "2024-11-18",
+    "listing_date": "2024-08-20",
+    "listing_age_days": 243.0,
+    "listing_censored": false
+   },
+   "VVVUSDT": {
+    "liquidity_median_daily_quote_volume": 55332166.68166,
+    "volatility_mean_daily_rv": 0.09698675931233637,
+    "trades_median_per_5min_bar": 3016.0,
+    "discreteness_mean_x4": 0.029578189300411523,
+    "first_rank_date": "2025-04-29",
+    "listing_date": "2025-01-29",
+    "listing_age_days": 399.0,
+    "listing_censored": false
+   },
+   "WAVESUSDT": {
+    "liquidity_median_daily_quote_volume": 95911817.96717,
+    "volatility_mean_daily_rv": 0.050483532779924366,
+    "trades_median_per_5min_bar": 1009.0,
+    "discreteness_mean_x4": 0.04038187794304244,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 761.0,
+    "listing_censored": true
+   },
+   "WIFUSDT": {
+    "liquidity_median_daily_quote_volume": 448555229.283165,
+    "volatility_mean_daily_rv": 0.07390371769345695,
+    "trades_median_per_5min_bar": 4097.0,
+    "discreteness_mean_x4": 0.030786733260312175,
+    "first_rank_date": "2024-04-17",
+    "listing_date": "2024-01-18",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "WLDUSDT": {
+    "liquidity_median_daily_quote_volume": 252569932.03705,
+    "volatility_mean_daily_rv": 0.07135260079606182,
+    "trades_median_per_5min_bar": 3076.0,
+    "discreteness_mean_x4": 0.03473414845120288,
+    "first_rank_date": "2023-10-22",
+    "listing_date": "2023-07-24",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "WLFIUSDT": {
+    "liquidity_median_daily_quote_volume": 58932096.4497,
+    "volatility_mean_daily_rv": 0.05415498867465422,
+    "trades_median_per_5min_bar": 558.0,
+    "discreteness_mean_x4": 0.34419191919191916,
+    "first_rank_date": "2025-11-21",
+    "listing_date": "2025-08-23",
+    "listing_age_days": 106.0,
+    "listing_censored": false
+   },
+   "XLMUSDT": {
+    "liquidity_median_daily_quote_volume": 193653899.05768,
+    "volatility_mean_daily_rv": 0.05903355938919676,
+    "trades_median_per_5min_bar": 2773.0,
+    "discreteness_mean_x4": 0.02035282956311388,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 960.0,
+    "listing_censored": true
+   },
+   "XMRUSDT": {
+    "liquidity_median_daily_quote_volume": 101239169.226705,
+    "volatility_mean_daily_rv": 0.07298526665154813,
+    "trades_median_per_5min_bar": 3517.5,
+    "discreteness_mean_x4": 0.007883986928104575,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 1870.0,
+    "listing_censored": true
+   },
+   "XPLUSDT": {
+    "liquidity_median_daily_quote_volume": 116200557.4373,
+    "volatility_mean_daily_rv": 0.07076285545573667,
+    "trades_median_per_5min_bar": 1106.0,
+    "discreteness_mean_x4": 0.19006519274376418,
+    "first_rank_date": "2025-11-20",
+    "listing_date": "2025-08-22",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "YGGUSDT": {
+    "liquidity_median_daily_quote_volume": 380423113.4245,
+    "volatility_mean_daily_rv": 0.09812097739525673,
+    "trades_median_per_5min_bar": 3808.5,
+    "discreteness_mean_x4": 0.010416666666666666,
+    "first_rank_date": "2023-11-03",
+    "listing_date": "2023-08-05",
+    "listing_age_days": 246.0,
+    "listing_censored": false
+   },
+   "ZBTUSDT": {
+    "liquidity_median_daily_quote_volume": 10133980.8014,
+    "volatility_mean_daily_rv": 0.07912705879498065,
+    "trades_median_per_5min_bar": 262.5,
+    "discreteness_mean_x4": 0.34043209876543207,
+    "first_rank_date": "2026-01-15",
+    "listing_date": "2025-10-17",
+    "listing_age_days": 90.0,
+    "listing_censored": false
+   },
+   "ZECUSDT": {
+    "liquidity_median_daily_quote_volume": 678166871.506695,
+    "volatility_mean_daily_rv": 0.07297025340587379,
+    "trades_median_per_5min_bar": 7369.0,
+    "discreteness_mean_x4": 0.010223063973063972,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 1770.0,
+    "listing_censored": true
+   },
+   "ZENUSDT": {
+    "liquidity_median_daily_quote_volume": 153715618.3751,
+    "volatility_mean_daily_rv": 0.09404197024100278,
+    "trades_median_per_5min_bar": 2574.0,
+    "discreteness_mean_x4": 0.016478907917860892,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 1494.0,
+    "listing_censored": true
+   },
+   "ZEREBROUSDT": {
+    "liquidity_median_daily_quote_volume": 78933510.599665,
+    "volatility_mean_daily_rv": 0.1482120912782569,
+    "trades_median_per_5min_bar": 2135.0,
+    "discreteness_mean_x4": 0.03177083333333333,
+    "first_rank_date": "2025-04-02",
+    "listing_date": "2025-01-02",
+    "listing_age_days": 116.0,
+    "listing_censored": false
+   },
+   "ZKUSDT": {
+    "liquidity_median_daily_quote_volume": 50495712.65418,
+    "volatility_mean_daily_rv": 0.08316895179198587,
+    "trades_median_per_5min_bar": 1500.0,
+    "discreteness_mean_x4": 0.06327614379084967,
+    "first_rank_date": "2024-09-15",
+    "listing_date": "2024-06-17",
+    "listing_age_days": 513.0,
+    "listing_censored": false
+   },
+   "ZROUSDT": {
+    "liquidity_median_daily_quote_volume": 37447884.192645,
+    "volatility_mean_daily_rv": 0.07014678625009724,
+    "trades_median_per_5min_bar": 1763.5,
+    "discreteness_mean_x4": 0.01175595238095238,
+    "first_rank_date": "2024-09-18",
+    "listing_date": "2024-06-20",
+    "listing_age_days": 288.0,
+    "listing_censored": false
+   },
+   "ZRXUSDT": {
+    "liquidity_median_daily_quote_volume": 65735990.885565,
+    "volatility_mean_daily_rv": 0.05498326029344986,
+    "trades_median_per_5min_bar": 795.5,
+    "discreteness_mean_x4": 0.0953125,
+    "first_rank_date": "2021-03-01",
+    "listing_date": "2020-12-01",
+    "listing_age_days": 1087.0,
+    "listing_censored": true
+   }
+  },
+  "listing_censored_coins": 45,
+  "results": {
+   "5min": {
+    "all_test": {
+     "n_coins": 260,
+     "n_bars": 7861837,
+     "r2": {
+      "M0b_median": -0.0010436510373179608,
+      "M4_bvc_t": 0.09620142309142554,
+      "M5_bvc_cal": 0.317825190123493,
+      "M10_bvc1m": 0.39094496459415073,
+      "M12_bvc1m_cal": 0.3888864751864829,
+      "M15_gbm_bvc1m": 0.42592854853251916
+     },
+     "C-c": {
+      "mae_a": 0.06621611858872266,
+      "mae_b": 0.07028655735656365,
+      "pct_reduction": 0.05791205204704597,
+      "mean_daily_diff": -0.004062561825766041,
+      "t_nw7": -54.97781305660794,
+      "p_one_sided_less": 0.0,
+      "days": 1339
+     },
+     "C-d": {
+      "mae_a": 0.06392213746413863,
+      "mae_b": 0.06621611858872266,
+      "pct_reduction": 0.03464384765335238,
+      "mean_daily_diff": -0.002290242430625942,
+      "t_nw7": -45.5701373714959,
+      "p_one_sided_less": 0.0,
+      "days": 1339
+     }
+    },
+    "liquidity": {
+     "T1": {
+      "n_coins": 87,
+      "n_bars": 553810,
+      "r2": {
+       "M0b_median": -0.00027083527126592344,
+       "M4_bvc_t": 0.13906980720124884,
+       "M5_bvc_cal": 0.2789608741186562,
+       "M10_bvc1m": 0.35833179484207756,
+       "M12_bvc1m_cal": 0.3565567155086008,
+       "M15_gbm_bvc1m": 0.3971080199974335
+      },
+      "C-c": {
+       "mae_a": 0.07526787441610058,
+       "mae_b": 0.08005810293719358,
+       "pct_reduction": 0.05983439958414927,
+       "mean_daily_diff": -0.004470758175692112,
+       "t_nw7": -33.694437896506074,
+       "p_one_sided_less": 3.486733659904997e-249,
+       "days": 748
+      },
+      "C-d": {
+       "mae_a": 0.07259995993337441,
+       "mae_b": 0.07526787441610058,
+       "pct_reduction": 0.03544559353406529,
+       "mean_daily_diff": -0.002527276333164863,
+       "t_nw7": -21.83741687235134,
+       "p_one_sided_less": 5.119119814203501e-106,
+       "days": 748
+      }
+     },
+     "T2": {
+      "n_coins": 87,
+      "n_bars": 1272361,
+      "r2": {
+       "M0b_median": -0.0015293499745536732,
+       "M4_bvc_t": 0.10143942931889094,
+       "M5_bvc_cal": 0.3183200065491356,
+       "M10_bvc1m": 0.38422789975123306,
+       "M12_bvc1m_cal": 0.38169149579911066,
+       "M15_gbm_bvc1m": 0.42308473634005994
+      },
+      "C-c": {
+       "mae_a": 0.06532822349363476,
+       "mae_b": 0.0689023491498012,
+       "pct_reduction": 0.051872333821244565,
+       "mean_daily_diff": -0.0038122480640731165,
+       "t_nw7": -34.59957819958375,
+       "p_one_sided_less": 1.2818123208000164e-262,
+       "days": 1266
+      },
+      "C-d": {
+       "mae_a": 0.06287397856444693,
+       "mae_b": 0.06532822349363476,
+       "pct_reduction": 0.037567911661136155,
+       "mean_daily_diff": -0.0023226996184477814,
+       "t_nw7": -35.635056945021134,
+       "p_one_sided_less": 2.0076396670026305e-278,
+       "days": 1266
+      }
+     },
+     "T3": {
+      "n_coins": 86,
+      "n_bars": 6035666,
+      "r2": {
+       "M0b_median": -0.001057259964228896,
+       "M4_bvc_t": 0.09017455741358316,
+       "M5_bvc_cal": 0.3221451242326535,
+       "M10_bvc1m": 0.39606917100545314,
+       "M12_bvc1m_cal": 0.394078746293697,
+       "M15_gbm_bvc1m": 0.42980551407731427
+      },
+      "C-c": {
+       "mae_a": 0.06557273808958983,
+       "mae_b": 0.0696817579657683,
+       "pct_reduction": 0.05896837272958955,
+       "mean_daily_diff": -0.004159157585921527,
+       "t_nw7": -50.83380993175559,
+       "p_one_sided_less": 0.0,
+       "days": 1339
+      },
+      "C-d": {
+       "mae_a": 0.06334685242419162,
+       "mae_b": 0.06557273808958983,
+       "pct_reduction": 0.03394529083652187,
+       "mean_daily_diff": -0.0022743182918788327,
+       "t_nw7": -45.28194654578064,
+       "p_one_sided_less": 0.0,
+       "days": 1339
+      }
+     }
+    },
+    "volatility": {
+     "T1": {
+      "n_coins": 87,
+      "n_bars": 4265581,
+      "r2": {
+       "M0b_median": -0.0007968776626010587,
+       "M4_bvc_t": 0.11758583451941385,
+       "M5_bvc_cal": 0.31404160839964035,
+       "M10_bvc1m": 0.3893196176142576,
+       "M12_bvc1m_cal": 0.3873834602642663,
+       "M15_gbm_bvc1m": 0.425905242134896
+      },
+      "C-c": {
+       "mae_a": 0.06885556468217204,
+       "mae_b": 0.07313240696877524,
+       "pct_reduction": 0.05848080849341186,
+       "mean_daily_diff": -0.004460295737358911,
+       "t_nw7": -45.68587661971191,
+       "p_one_sided_less": 0.0,
+       "days": 1339
+      },
+      "C-d": {
+       "mae_a": 0.06644437422600137,
+       "mae_b": 0.06885556468217204,
+       "pct_reduction": 0.035018091381581073,
+       "mean_daily_diff": -0.0023686761822889198,
+       "t_nw7": -39.960064385179024,
+       "p_one_sided_less": 0.0,
+       "days": 1339
+      }
+     },
+     "T2": {
+      "n_coins": 87,
+      "n_bars": 2687921,
+      "r2": {
+       "M0b_median": -0.00138773276609383,
+       "M4_bvc_t": 0.09227263782652884,
+       "M5_bvc_cal": 0.3319060984138932,
+       "M10_bvc1m": 0.4007793638599807,
+       "M12_bvc1m_cal": 0.39810767674887715,
+       "M15_gbm_bvc1m": 0.43060821560159124
+      },
+      "C-c": {
+       "mae_a": 0.0637330406814184,
+       "mae_b": 0.06760041194911573,
+       "pct_reduction": 0.05720928550862059,
+       "mean_daily_diff": -0.003868975196528727,
+       "t_nw7": -36.81396101515536,
+       "p_one_sided_less": 5.5198882707363426e-297,
+       "days": 1339
+      },
+      "C-d": {
+       "mae_a": 0.06164729485748518,
+       "mae_b": 0.0637330406814184,
+       "pct_reduction": 0.03272628767799124,
+       "mean_daily_diff": -0.00211951598687699,
+       "t_nw7": -48.30415509914535,
+       "p_one_sided_less": 0.0,
+       "days": 1339
+      }
+     },
+     "T3": {
+      "n_coins": 86,
+      "n_bars": 908335,
+      "r2": {
+       "M0b_median": -0.0014863436495131666,
+       "M4_bvc_t": -0.018525435083852626,
+       "M5_bvc_cal": 0.2930414646694337,
+       "M10_bvc1m": 0.3675392867749755,
+       "M12_bvc1m_cal": 0.366809795410729,
+       "M15_gbm_bvc1m": 0.4102723901796318
+      },
+      "C-c": {
+       "mae_a": 0.061169022687912133,
+       "mae_b": 0.06487109347487427,
+       "pct_reduction": 0.05706811136760037,
+       "mean_daily_diff": -0.003466200877671755,
+       "t_nw7": -27.622189854295353,
+       "p_one_sided_less": 3.012424126629444e-168,
+       "days": 852
+      },
+      "C-d": {
+       "mae_a": 0.058809257310027355,
+       "mae_b": 0.061169022687912133,
+       "pct_reduction": 0.038577784541767746,
+       "mean_daily_diff": -0.002254596221259831,
+       "t_nw7": -24.954886305102818,
+       "p_one_sided_less": 9.449482786776067e-138,
+       "days": 852
+      }
+     }
+    },
+    "trades_per_bar": {
+     "T1": {
+      "n_coins": 87,
+      "n_bars": 1276079,
+      "r2": {
+       "M0b_median": -0.0015297453654061766,
+       "M4_bvc_t": 0.19629077287216323,
+       "M5_bvc_cal": 0.30100369258534443,
+       "M10_bvc1m": 0.3531980120221515,
+       "M12_bvc1m_cal": 0.3491356740428673,
+       "M15_gbm_bvc1m": 0.3871351758061964
+      },
+      "C-c": {
+       "mae_a": 0.0763813451272221,
+       "mae_b": 0.07950483880193994,
+       "pct_reduction": 0.03928683740242522,
+       "mean_daily_diff": -0.003673415090436641,
+       "t_nw7": -21.691881357380282,
+       "p_one_sided_less": 1.2238487595782465e-104,
+       "days": 1198
+      },
+      "C-d": {
+       "mae_a": 0.07358197590142514,
+       "mae_b": 0.0763813451272221,
+       "pct_reduction": 0.03664990739734009,
+       "mean_daily_diff": -0.0026597632216205152,
+       "t_nw7": -32.04899820457229,
+       "p_one_sided_less": 1.1335193775011308e-225,
+       "days": 1198
+      }
+     },
+     "T2": {
+      "n_coins": 87,
+      "n_bars": 3189976,
+      "r2": {
+       "M0b_median": -0.0005087550875839675,
+       "M4_bvc_t": 0.0941640381912241,
+       "M5_bvc_cal": 0.31472353976517464,
+       "M10_bvc1m": 0.3933653615465612,
+       "M12_bvc1m_cal": 0.3926078932503262,
+       "M15_gbm_bvc1m": 0.43182051598551696
+      },
+      "C-c": {
+       "mae_a": 0.06691408738963919,
+       "mae_b": 0.07130828294319366,
+       "pct_reduction": 0.06162251245139394,
+       "mean_daily_diff": -0.004609226202892916,
+       "t_nw7": -48.75221466953049,
+       "p_one_sided_less": 0.0,
+       "days": 1339
+      },
+      "C-d": {
+       "mae_a": 0.06451353468899822,
+       "mae_b": 0.06691408738963919,
+       "pct_reduction": 0.03587514668865788,
+       "mean_daily_diff": -0.002379457335387547,
+       "t_nw7": -41.20550716425583,
+       "p_one_sided_less": 0.0,
+       "days": 1339
+      }
+     },
+     "T3": {
+      "n_coins": 86,
+      "n_bars": 3395782,
+      "r2": {
+       "M0b_median": -0.0015380219414591334,
+       "M4_bvc_t": 0.04150370143835547,
+       "M5_bvc_cal": 0.330589149977376,
+       "M10_bvc1m": 0.40960321096632635,
+       "M12_bvc1m_cal": 0.4072711060314622,
+       "M15_gbm_bvc1m": 0.4414267920299606
+      },
+      "C-c": {
+       "mae_a": 0.061740526268693176,
+       "mae_b": 0.06586267635699711,
+       "pct_reduction": 0.06258704195317755,
+       "mean_daily_diff": -0.004023695824274085,
+       "t_nw7": -70.49983760800137,
+       "p_one_sided_less": 0.0,
+       "days": 1243
+      },
+      "C-d": {
+       "mae_a": 0.059736574337005376,
+       "mae_b": 0.061740526268693176,
+       "pct_reduction": 0.03245764253719918,
+       "mean_daily_diff": -0.0020451350841133665,
+       "t_nw7": -43.96670461978259,
+       "p_one_sided_less": 0.0,
+       "days": 1243
+      }
+     }
+    },
+    "price_discreteness": {
+     "T1": {
+      "n_coins": 87,
+      "n_bars": 2465686,
+      "r2": {
+       "M0b_median": -0.0014254939538653755,
+       "M4_bvc_t": 0.027746659455076927,
+       "M5_bvc_cal": 0.31372529541427896,
+       "M10_bvc1m": 0.39550833319070455,
+       "M12_bvc1m_cal": 0.39379288907305465,
+       "M15_gbm_bvc1m": 0.4280224002487163
+      },
+      "C-c": {
+       "mae_a": 0.0629996853998115,
+       "mae_b": 0.06727310736138019,
+       "pct_reduction": 0.06352348106372663,
+       "mean_daily_diff": -0.00411285470393455,
+       "t_nw7": -58.067363970129854,
+       "p_one_sided_less": 0.0,
+       "days": 1339
+      },
+      "C-d": {
+       "mae_a": 0.060976874359335784,
+       "mae_b": 0.0629996853998115,
+       "pct_reduction": 0.03210827209117728,
+       "mean_daily_diff": -0.0021206070036700058,
+       "t_nw7": -39.22224061562761,
+       "p_one_sided_less": 0.0,
+       "days": 1339
+      }
+     },
+     "T2": {
+      "n_coins": 87,
+      "n_bars": 2832862,
+      "r2": {
+       "M0b_median": -0.0006194190826172008,
+       "M4_bvc_t": 0.0624283632269681,
+       "M5_bvc_cal": 0.3281736461224496,
+       "M10_bvc1m": 0.40665327832259324,
+       "M12_bvc1m_cal": 0.40595466619328446,
+       "M15_gbm_bvc1m": 0.44313190720551554
+      },
+      "C-c": {
+       "mae_a": 0.06325518131812981,
+       "mae_b": 0.06747980805131429,
+       "pct_reduction": 0.06260579060882787,
+       "mean_daily_diff": -0.004281535189747712,
+       "t_nw7": -55.91238342497923,
+       "p_one_sided_less": 0.0,
+       "days": 1339
+      },
+      "C-d": {
+       "mae_a": 0.06104325074350771,
+       "mae_b": 0.06325518131812981,
+       "pct_reduction": 0.03496836983989693,
+       "mean_daily_diff": -0.002263551801483794,
+       "t_nw7": -41.852877880261424,
+       "p_one_sided_less": 0.0,
+       "days": 1339
+      }
+     },
+     "T3": {
+      "n_coins": 86,
+      "n_bars": 2563289,
+      "r2": {
+       "M0b_median": -0.001235524833414825,
+       "M4_bvc_t": 0.1733600897419637,
+       "M5_bvc_cal": 0.3119844153308372,
+       "M10_bvc1m": 0.3744227397282056,
+       "M12_bvc1m_cal": 0.37097652016380234,
+       "M15_gbm_bvc1m": 0.40991735215208647
+      },
+      "C-c": {
+       "mae_a": 0.07258240852406737,
+       "mae_b": 0.07628718971412894,
+       "pct_reduction": 0.048563608175166695,
+       "mean_daily_diff": -0.0039644923952797005,
+       "t_nw7": -31.25668505615009,
+       "p_one_sided_less": 9.055948909039271e-215,
+       "days": 1339
+      },
+      "C-d": {
+       "mae_a": 0.06993690317998608,
+       "mae_b": 0.07258240852406737,
+       "pct_reduction": 0.036448299221209846,
+       "mean_daily_diff": -0.002544880776968792,
+       "t_nw7": -40.98250957507743,
+       "p_one_sided_less": 0.0,
+       "days": 1339
+      }
+     }
+    },
+    "listing_age": {
+     "T1": {
+      "n_coins": 87,
+      "n_bars": 3367381,
+      "r2": {
+       "M0b_median": -0.000842985253937778,
+       "M4_bvc_t": 0.09906596325197947,
+       "M5_bvc_cal": 0.3277503505117396,
+       "M10_bvc1m": 0.4072280765891636,
+       "M12_bvc1m_cal": 0.40500397777971486,
+       "M15_gbm_bvc1m": 0.43999066952706967
+      },
+      "C-c": {
+       "mae_a": 0.06558082943154202,
+       "mae_b": 0.06998353457990616,
+       "pct_reduction": 0.0629105856797959,
+       "mean_daily_diff": -0.0043279160726638535,
+       "t_nw7": -57.73217411877692,
+       "p_one_sided_less": 0.0,
+       "days": 1337
+      },
+      "C-d": {
+       "mae_a": 0.06344342398217832,
+       "mae_b": 0.06558082943154202,
+       "pct_reduction": 0.03259192462021043,
+       "mean_daily_diff": -0.0022885555286674283,
+       "t_nw7": -37.916639722521616,
+       "p_one_sided_less": 0.0,
+       "days": 1337
+      }
+     },
+     "T2": {
+      "n_coins": 87,
+      "n_bars": 1573462,
+      "r2": {
+       "M0b_median": -0.0010925923603903875,
+       "M4_bvc_t": 0.04254354830747942,
+       "M5_bvc_cal": 0.32511968884078424,
+       "M10_bvc1m": 0.39479773833795906,
+       "M12_bvc1m_cal": 0.39408509599795627,
+       "M15_gbm_bvc1m": 0.43693640892069663
+      },
+      "C-c": {
+       "mae_a": 0.06123305615736704,
+       "mae_b": 0.06488602433943977,
+       "pct_reduction": 0.056298227842761284,
+       "mean_daily_diff": -0.003711423402709566,
+       "t_nw7": -53.81738552224289,
+       "p_one_sided_less": 0.0,
+       "days": 1312
+      },
+      "C-d": {
+       "mae_a": 0.05882169326049897,
+       "mae_b": 0.06123305615736704,
+       "pct_reduction": 0.03938008402962834,
+       "mean_daily_diff": -0.002289672663259775,
+       "t_nw7": -32.67826506295042,
+       "p_one_sided_less": 1.5901447074409163e-234,
+       "days": 1312
+      }
+     },
+     "T3": {
+      "n_coins": 86,
+      "n_bars": 2920994,
+      "r2": {
+       "M0b_median": -0.001267056419081758,
+       "M4_bvc_t": 0.11605104680408518,
+       "M5_bvc_cal": 0.30442264389004237,
+       "M10_bvc1m": 0.37243063258566567,
+       "M12_bvc1m_cal": 0.3699704058142216,
+       "M15_gbm_bvc1m": 0.40666743388534465
+      },
+      "C-c": {
+       "mae_a": 0.06963273636224832,
+       "mae_b": 0.0735450120548182,
+       "pct_reduction": 0.053195663217157296,
+       "mean_daily_diff": -0.00417141315209667,
+       "t_nw7": -36.85187933588623,
+       "p_one_sided_less": 1.3643623578388155e-297,
+       "days": 1339
+      },
+      "C-d": {
+       "mae_a": 0.06722148207804206,
+       "mae_b": 0.06963273636224832,
+       "pct_reduction": 0.034628170745183096,
+       "mean_daily_diff": -0.002327931846237232,
+       "t_nw7": -43.30428069074348,
+       "p_one_sided_less": 0.0,
+       "days": 1339
+      }
+     }
+    },
+    "year": {
+     "2023": {
+      "n_coins": 91,
+      "n_bars": 2125953,
+      "r2": {
+       "M0b_median": -0.0013063268344370993,
+       "M4_bvc_t": 0.14023267670227058,
+       "M5_bvc_cal": 0.34660574043269554,
+       "M10_bvc1m": 0.40249766033647194,
+       "M12_bvc1m_cal": 0.40097892913253097,
+       "M15_gbm_bvc1m": 0.44716400226294495
+      },
+      "C-c": {
+       "mae_a": 0.06308579569806491,
+       "mae_b": 0.0662015990968333,
+       "pct_reduction": 0.047065379707987076,
+       "mean_daily_diff": -0.0031156316688372293,
+       "t_nw7": -36.75497335485532,
+       "p_one_sided_less": 4.841397516371892e-296,
+       "days": 365
+      },
+      "C-d": {
+       "mae_a": 0.06020957880716675,
+       "mae_b": 0.06308579569806491,
+       "pct_reduction": 0.0455921473141756,
+       "mean_daily_diff": -0.0028716013141788506,
+       "t_nw7": -28.44115807758771,
+       "p_one_sided_less": 3.134287415434749e-178,
+       "days": 365
+      }
+     },
+     "2024": {
+      "n_coins": 89,
+      "n_bars": 2185948,
+      "r2": {
+       "M0b_median": -0.0003688908849670547,
+       "M4_bvc_t": -0.0053905628757089374,
+       "M5_bvc_cal": 0.3300551215798452,
+       "M10_bvc1m": 0.4029035315572089,
+       "M12_bvc1m_cal": 0.4042361457056337,
+       "M15_gbm_bvc1m": 0.4375897523787977
+      },
+      "C-c": {
+       "mae_a": 0.05994509771075703,
+       "mae_b": 0.0639434315762625,
+       "pct_reduction": 0.06252923509018804,
+       "mean_daily_diff": -0.00399252123808557,
+       "t_nw7": -60.4811207181655,
+       "p_one_sided_less": 0.0,
+       "days": 366
+      },
+      "C-d": {
+       "mae_a": 0.05803269138220856,
+       "mae_b": 0.05994509771075703,
+       "pct_reduction": 0.03190263093366008,
+       "mean_daily_diff": -0.0019064898600922734,
+       "t_nw7": -24.931108497467758,
+       "p_one_sided_less": 1.7115766364390669e-137,
+       "days": 366
+      }
+     },
+     "2025": {
+      "n_coins": 115,
+      "n_bars": 2090531,
+      "r2": {
+       "M0b_median": -0.0012819963088208652,
+       "M4_bvc_t": 0.08276379487844199,
+       "M5_bvc_cal": 0.304826421669664,
+       "M10_bvc1m": 0.3812507519520233,
+       "M12_bvc1m_cal": 0.3780161280606601,
+       "M15_gbm_bvc1m": 0.4090411858304297
+      },
+      "C-c": {
+       "mae_a": 0.06960619691060296,
+       "mae_b": 0.07390934956293856,
+       "pct_reduction": 0.058222033853391975,
+       "mean_daily_diff": -0.004300984831053746,
+       "t_nw7": -40.892121196786235,
+       "p_one_sided_less": 0.0,
+       "days": 365
+      },
+      "C-d": {
+       "mae_a": 0.0676588766308132,
+       "mae_b": 0.06960619691060296,
+       "pct_reduction": 0.027976248756856448,
+       "mean_daily_diff": -0.0019460276217950722,
+       "t_nw7": -40.34923803496487,
+       "p_one_sided_less": 0.0,
+       "days": 365
+      }
+     },
+     "2026": {
+      "n_coins": 105,
+      "n_bars": 1459405,
+      "r2": {
+       "M0b_median": -0.0015355558879752707,
+       "M4_bvc_t": 0.16268800292767538,
+       "M5_bvc_cal": 0.2887904018946402,
+       "M10_bvc1m": 0.3774990277404504,
+       "M12_bvc1m_cal": 0.3728876342687477,
+       "M15_gbm_bvc1m": 0.41049419346608584
+      },
+      "C-c": {
+       "mae_a": 0.07531296357842118,
+       "mae_b": 0.08054869361508066,
+       "pct_reduction": 0.06500080636539607,
+       "mean_daily_diff": -0.005232273617700428,
+       "t_nw7": -35.849858130919316,
+       "p_one_sided_less": 9.242177370521594e-282,
+       "days": 243
+      },
+      "C-d": {
+       "mae_a": 0.07279902841046323,
+       "mae_b": 0.07531296357842118,
+       "pct_reduction": 0.033379846556433335,
+       "mean_daily_diff": -0.002512036066600339,
+       "t_nw7": -40.573964623744565,
+       "p_one_sided_less": 0.0,
+       "days": 243
+      }
+     }
+    },
+    "training_coins_test_period": {
+     "n_coins": 10,
+     "n_bars": 3794429,
+     "r2": {
+      "M0b_median": -0.0007278805714172609,
+      "M4_bvc_t": 0.175231085514862,
+      "M5_bvc_cal": 0.34268806998707046,
+      "M10_bvc1m": 0.4140249798401018,
+      "M12_bvc1m_cal": 0.4117424657638218,
+      "M15_gbm_bvc1m": 0.4653138029025077
+     },
+     "C-c": {
+      "mae_a": 0.06794829698133734,
+      "mae_b": 0.07201876499138464,
+      "pct_reduction": 0.056519547517015045,
+      "mean_daily_diff": -0.004077316296725592,
+      "t_nw7": -61.46603655694469,
+      "p_one_sided_less": 0.0,
+      "days": 1339
+     },
+     "C-d": {
+      "mae_a": 0.06459582942193443,
+      "mae_b": 0.06794829698133734,
+      "pct_reduction": 0.04933850748788737,
+      "mean_daily_diff": -0.0033560391947171204,
+      "t_nw7": -40.926597125529874,
+      "p_one_sided_less": 0.0,
+      "days": 1339
+     }
+    }
+   },
+   "1h": {
+    "all_test": {
+     "n_coins": 260,
+     "n_bars": 655178,
+     "r2": {
+      "M0b_median": -0.0005402284876467878,
+      "M4_bvc_t": -4.317972756858996,
+      "M5_bvc_cal": 0.30567930926187825,
+      "M10_bvc1m": 0.40465537141578767,
+      "M12_bvc1m_cal": 0.4177182275892929,
+      "M15_gbm_bvc1m": 0.4497684668435912
+     },
+     "C-c": {
+      "mae_a": 0.025616201968886594,
+      "mae_b": 0.027947847134932764,
+      "pct_reduction": 0.08342843564260749,
+      "mean_daily_diff": -0.0023275970401783665,
+      "t_nw7": -34.93799959028578,
+      "p_one_sided_less": 9.85093227729e-268,
+      "days": 1339
+     },
+     "C-d": {
+      "mae_a": 0.024840708775557975,
+      "mae_b": 0.025616201968886594,
+      "pct_reduction": 0.030273543059604724,
+      "mean_daily_diff": -0.0007742975874523504,
+      "t_nw7": -40.20342502805036,
+      "p_one_sided_less": 0.0,
+      "days": 1339
+     }
+    },
+    "liquidity": {
+     "T1": {
+      "n_coins": 87,
+      "n_bars": 46152,
+      "r2": {
+       "M0b_median": -0.0006917652887046266,
+       "M4_bvc_t": -3.1498863651789986,
+       "M5_bvc_cal": 0.2470930168621145,
+       "M10_bvc1m": 0.3630342111849626,
+       "M12_bvc1m_cal": 0.37570141848678007,
+       "M15_gbm_bvc1m": 0.40473563348763764
+      },
+      "C-c": {
+       "mae_a": 0.030051205884216458,
+       "mae_b": 0.03306821105243955,
+       "pct_reduction": 0.09123581446358653,
+       "mean_daily_diff": -0.0027127065755151464,
+       "t_nw7": -19.7433346892304,
+       "p_one_sided_less": 4.576649167206642e-87,
+       "days": 748
+      },
+      "C-d": {
+       "mae_a": 0.029256973239648258,
+       "mae_b": 0.030051205884216458,
+       "pct_reduction": 0.0264293102788713,
+       "mean_daily_diff": -0.0008135768739653167,
+       "t_nw7": -16.46956345741993,
+       "p_one_sided_less": 3.035343372084258e-61,
+       "days": 748
+      }
+     },
+     "T2": {
+      "n_coins": 87,
+      "n_bars": 106036,
+      "r2": {
+       "M0b_median": -0.002216139706843201,
+       "M4_bvc_t": -4.704957956655443,
+       "M5_bvc_cal": 0.2879105120452754,
+       "M10_bvc1m": 0.38464895652399633,
+       "M12_bvc1m_cal": 0.39582799529798596,
+       "M15_gbm_bvc1m": 0.42991076737936873
+      },
+      "C-c": {
+       "mae_a": 0.02523236134215268,
+       "mae_b": 0.027372782994783327,
+       "pct_reduction": 0.07819525157666896,
+       "mean_daily_diff": -0.002327964351336686,
+       "t_nw7": -24.256384947358907,
+       "p_one_sided_less": 2.83104492986867e-130,
+       "days": 1266
+      },
+      "C-d": {
+       "mae_a": 0.024410465628014386,
+       "mae_b": 0.02523236134215268,
+       "pct_reduction": 0.032573079585906606,
+       "mean_daily_diff": -0.0007914441527265907,
+       "t_nw7": -24.337169207216746,
+       "p_one_sided_less": 3.963470727161003e-131,
+       "days": 1266
+      }
+     },
+     "T3": {
+      "n_coins": 86,
+      "n_bars": 502990,
+      "r2": {
+       "M0b_median": -0.0005561963943452319,
+       "M4_bvc_t": -4.383180455493902,
+       "M5_bvc_cal": 0.31603428920148346,
+       "M10_bvc1m": 0.4134514493641994,
+       "M12_bvc1m_cal": 0.42694373435924604,
+       "M15_gbm_bvc1m": 0.45896233786893526
+      },
+      "C-c": {
+       "mae_a": 0.025290184799551325,
+       "mae_b": 0.02759925663739626,
+       "pct_reduction": 0.0836642764760629,
+       "mean_daily_diff": -0.0023704311084908167,
+       "t_nw7": -32.03340964019241,
+       "p_one_sided_less": 1.8687863869575063e-225,
+       "days": 1339
+      },
+      "C-d": {
+       "mae_a": 0.024526193228223508,
+       "mae_b": 0.025290184799551325,
+       "pct_reduction": 0.030209014974907245,
+       "mean_daily_diff": -0.0007698562822216583,
+       "t_nw7": -34.87481806907214,
+       "p_one_sided_less": 8.955143707315832e-267,
+       "days": 1339
+      }
+     }
+    },
+    "volatility": {
+     "T1": {
+      "n_coins": 87,
+      "n_bars": 355476,
+      "r2": {
+       "M0b_median": -0.0003052543896568949,
+       "M4_bvc_t": -4.180283493128462,
+       "M5_bvc_cal": 0.300177711410494,
+       "M10_bvc1m": 0.39823348786300217,
+       "M12_bvc1m_cal": 0.4134037371475088,
+       "M15_gbm_bvc1m": 0.4456696386455219
+      },
+      "C-c": {
+       "mae_a": 0.02617209552793836,
+       "mae_b": 0.02851080019082118,
+       "pct_reduction": 0.08202872761304503,
+       "mean_daily_diff": -0.002451101632146764,
+       "t_nw7": -31.55947226720577,
+       "p_one_sided_less": 6.64707333578288e-219,
+       "days": 1339
+      },
+      "C-d": {
+       "mae_a": 0.025376963979768134,
+       "mae_b": 0.02617209552793836,
+       "pct_reduction": 0.030380889727436355,
+       "mean_daily_diff": -0.0007731805973405058,
+       "t_nw7": -28.34683712442113,
+       "p_one_sided_less": 4.57807841000863e-177,
+       "days": 1339
+      }
+     },
+     "T2": {
+      "n_coins": 87,
+      "n_bars": 224003,
+      "r2": {
+       "M0b_median": -0.0007409112610534674,
+       "M4_bvc_t": -4.425943548579446,
+       "M5_bvc_cal": 0.3292890861808151,
+       "M10_bvc1m": 0.42758790593370033,
+       "M12_bvc1m_cal": 0.4350805041807979,
+       "M15_gbm_bvc1m": 0.4659100655231957
+      },
+      "C-c": {
+       "mae_a": 0.024834008562757127,
+       "mae_b": 0.027076720845890204,
+       "pct_reduction": 0.08282806089768746,
+       "mean_daily_diff": -0.0023713426511866487,
+       "t_nw7": -23.848693414870237,
+       "p_one_sided_less": 5.223744099237985e-126,
+       "days": 1339
+      },
+      "C-d": {
+       "mae_a": 0.024092587335800168,
+       "mae_b": 0.024834008562757127,
+       "pct_reduction": 0.029855076560972416,
+       "mean_daily_diff": -0.0007328420166497541,
+       "t_nw7": -31.866981389541202,
+       "p_one_sided_less": 3.8294953669528624e-223,
+       "days": 1339
+      }
+     },
+     "T3": {
+      "n_coins": 86,
+      "n_bars": 75699,
+      "r2": {
+       "M0b_median": -0.0015727552591624505,
+       "M4_bvc_t": -4.6977686773937535,
+       "M5_bvc_cal": 0.26257934427029594,
+       "M10_bvc1m": 0.36831772075227476,
+       "M12_bvc1m_cal": 0.38736044630028243,
+       "M15_gbm_bvc1m": 0.42198771877369834
+      },
+      "C-c": {
+       "mae_a": 0.02532038367215525,
+       "mae_b": 0.027882041795752738,
+       "pct_reduction": 0.09187483981132627,
+       "mean_daily_diff": -0.002309133457881826,
+       "t_nw7": -23.04007578634768,
+       "p_one_sided_less": 9.248359608526326e-118,
+       "days": 852
+      },
+      "C-d": {
+       "mae_a": 0.024536287209860366,
+       "mae_b": 0.02532038367215525,
+       "pct_reduction": 0.03096700557334575,
+       "mean_daily_diff": -0.0007760203652397759,
+       "t_nw7": -19.146394827114822,
+       "p_one_sided_less": 5.1861815254819785e-82,
+       "days": 852
+      }
+     }
+    },
+    "trades_per_bar": {
+     "T1": {
+      "n_coins": 87,
+      "n_bars": 106343,
+      "r2": {
+       "M0b_median": -0.0023895193805532067,
+       "M4_bvc_t": -3.8240793984887738,
+       "M5_bvc_cal": 0.3110113823846078,
+       "M10_bvc1m": 0.3944057902879067,
+       "M12_bvc1m_cal": 0.3949142599939831,
+       "M15_gbm_bvc1m": 0.4270323809500024
+      },
+      "C-c": {
+       "mae_a": 0.02684400832105555,
+       "mae_b": 0.02852658891036539,
+       "pct_reduction": 0.05898288767005222,
+       "mean_daily_diff": -0.002010193585130479,
+       "t_nw7": -14.898033759504344,
+       "p_one_sided_less": 1.6971087874455763e-50,
+       "days": 1198
+      },
+      "C-d": {
+       "mae_a": 0.026015970019028233,
+       "mae_b": 0.02684400832105555,
+       "pct_reduction": 0.03084629881364742,
+       "mean_daily_diff": -0.0007224797312426412,
+       "t_nw7": -18.871223932245126,
+       "p_one_sided_less": 9.834491664553851e-80,
+       "days": 1198
+      }
+     },
+     "T2": {
+      "n_coins": 87,
+      "n_bars": 265839,
+      "r2": {
+       "M0b_median": -6.281925337692229e-06,
+       "M4_bvc_t": -4.256844590680138,
+       "M5_bvc_cal": 0.29377488468996027,
+       "M10_bvc1m": 0.3916348234602305,
+       "M12_bvc1m_cal": 0.4139989181674134,
+       "M15_gbm_bvc1m": 0.4484021396254396
+      },
+      "C-c": {
+       "mae_a": 0.025953977884627322,
+       "mae_b": 0.02847149746579675,
+       "pct_reduction": 0.08842245070508714,
+       "mean_daily_diff": -0.0026439694442266146,
+       "t_nw7": -35.14111515532187,
+       "p_one_sided_less": 7.944298653223014e-271,
+       "days": 1339
+      },
+      "C-d": {
+       "mae_a": 0.025121886128073704,
+       "mae_b": 0.025953977884627322,
+       "pct_reduction": 0.03206027839942294,
+       "mean_daily_diff": -0.0008352281723380723,
+       "t_nw7": -35.19770481387084,
+       "p_one_sided_less": 1.0839623287762522e-271,
+       "days": 1339
+      }
+     },
+     "T3": {
+      "n_coins": 86,
+      "n_bars": 282996,
+      "r2": {
+       "M0b_median": -0.0011043820155038908,
+       "M4_bvc_t": -4.590482495091308,
+       "M5_bvc_cal": 0.3148437599317818,
+       "M10_bvc1m": 0.42154613812284913,
+       "M12_bvc1m_cal": 0.430537224692361,
+       "M15_gbm_bvc1m": 0.4602218419795455
+      },
+      "C-c": {
+       "mae_a": 0.024837524451984228,
+       "mae_b": 0.027238466730505204,
+       "pct_reduction": 0.08814528006571265,
+       "mean_daily_diff": -0.002378121128949906,
+       "t_nw7": -34.95173019696867,
+       "p_one_sided_less": 6.09433481986163e-268,
+       "days": 1243
+      },
+      "C-d": {
+       "mae_a": 0.024134943631775773,
+       "mae_b": 0.024837524451984228,
+       "pct_reduction": 0.028287071103510364,
+       "mean_daily_diff": -0.0007368084837707158,
+       "t_nw7": -29.807351349441277,
+       "p_one_sided_less": 1.5685944176286101e-195,
+       "days": 1243
+      }
+     }
+    },
+    "price_discreteness": {
+     "T1": {
+      "n_coins": 87,
+      "n_bars": 205484,
+      "r2": {
+       "M0b_median": -0.0017247386871495074,
+       "M4_bvc_t": -4.573195446798891,
+       "M5_bvc_cal": 0.28793389770787026,
+       "M10_bvc1m": 0.39543425749340977,
+       "M12_bvc1m_cal": 0.41050925971957386,
+       "M15_gbm_bvc1m": 0.4421015692958419
+      },
+      "C-c": {
+       "mae_a": 0.02534686128356939,
+       "mae_b": 0.02786217214667749,
+       "pct_reduction": 0.09027691200336108,
+       "mean_daily_diff": -0.002439777600621035,
+       "t_nw7": -32.308237505990625,
+       "p_one_sided_less": 2.679591688809443e-229,
+       "days": 1339
+      },
+      "C-d": {
+       "mae_a": 0.024605014980902718,
+       "mae_b": 0.02534686128356939,
+       "pct_reduction": 0.029267777748385626,
+       "mean_daily_diff": -0.0007531261464754312,
+       "t_nw7": -28.03128938585281,
+       "p_one_sided_less": 3.3773799070138425e-173,
+       "days": 1339
+      }
+     },
+     "T2": {
+      "n_coins": 87,
+      "n_bars": 236080,
+      "r2": {
+       "M0b_median": -2.4222859149602982e-06,
+       "M4_bvc_t": -4.641839589557368,
+       "M5_bvc_cal": 0.3104205659139183,
+       "M10_bvc1m": 0.40356846850984673,
+       "M12_bvc1m_cal": 0.42477997536691914,
+       "M15_gbm_bvc1m": 0.4597174898311259
+      },
+      "C-c": {
+       "mae_a": 0.024929553066654574,
+       "mae_b": 0.027295410710534315,
+       "pct_reduction": 0.08667602290251186,
+       "mean_daily_diff": -0.0024364127069092844,
+       "t_nw7": -31.232357793012497,
+       "p_one_sided_less": 1.9380988202392135e-214,
+       "days": 1339
+      },
+      "C-d": {
+       "mae_a": 0.024126746880110846,
+       "mae_b": 0.024929553066654574,
+       "pct_reduction": 0.03220299154169559,
+       "mean_daily_diff": -0.0008088340322335311,
+       "t_nw7": -34.45005503235655,
+       "p_one_sided_less": 2.247207544833651e-260,
+       "days": 1339
+      }
+     },
+     "T3": {
+      "n_coins": 86,
+      "n_bars": 213614,
+      "r2": {
+       "M0b_median": -0.0010423994959731786,
+       "M4_bvc_t": -3.7885914539898495,
+       "M5_bvc_cal": 0.31571920172226686,
+       "M10_bvc1m": 0.41308115519701694,
+       "M12_bvc1m_cal": 0.41651397259327017,
+       "M15_gbm_bvc1m": 0.44619145449237263
+      },
+      "C-c": {
+       "mae_a": 0.02663415619576618,
+       "mae_b": 0.028751315214546616,
+       "pct_reduction": 0.07363694505736096,
+       "mean_daily_diff": -0.002260777809474334,
+       "t_nw7": -23.160183548091144,
+       "p_one_sided_less": 5.739351781191407e-119,
+       "days": 1339
+      },
+      "C-d": {
+       "mae_a": 0.025856482217271055,
+       "mae_b": 0.02663415619576618,
+       "pct_reduction": 0.02919837117343127,
+       "mean_daily_diff": -0.0007428931352800616,
+       "t_nw7": -28.544734039075234,
+       "p_one_sided_less": 1.6326042032129262e-179,
+       "days": 1339
+      }
+     }
+    },
+    "listing_age": {
+     "T1": {
+      "n_coins": 87,
+      "n_bars": 280627,
+      "r2": {
+       "M0b_median": -3.119427938180763e-08,
+       "M4_bvc_t": -3.914709205570176,
+       "M5_bvc_cal": 0.3196967336364924,
+       "M10_bvc1m": 0.4302544727652521,
+       "M12_bvc1m_cal": 0.43835828620521056,
+       "M15_gbm_bvc1m": 0.4671001524139068
+      },
+      "C-c": {
+       "mae_a": 0.026063777791256987,
+       "mae_b": 0.02864666250262038,
+       "pct_reduction": 0.09016354736357612,
+       "mean_daily_diff": -0.002591268057849759,
+       "t_nw7": -32.873530424503606,
+       "p_one_sided_less": 2.626458108379506e-237,
+       "days": 1337
+      },
+      "C-d": {
+       "mae_a": 0.025334435384716514,
+       "mae_b": 0.026063777791256987,
+       "pct_reduction": 0.027982988973499046,
+       "mean_daily_diff": -0.0007611252227997341,
+       "t_nw7": -28.84453643936562,
+       "p_one_sided_less": 2.966471990156059e-183,
+       "days": 1337
+      }
+     },
+     "T2": {
+      "n_coins": 87,
+      "n_bars": 131127,
+      "r2": {
+       "M0b_median": -0.0007085662493260259,
+       "M4_bvc_t": -5.287496912613351,
+       "M5_bvc_cal": 0.29525745641956935,
+       "M10_bvc1m": 0.38130597957545453,
+       "M12_bvc1m_cal": 0.4072328145089549,
+       "M15_gbm_bvc1m": 0.4429576261791729
+      },
+      "C-c": {
+       "mae_a": 0.023869230439951723,
+       "mae_b": 0.026110294289041533,
+       "pct_reduction": 0.08583066220093827,
+       "mean_daily_diff": -0.002232274713152712,
+       "t_nw7": -28.545790597509665,
+       "p_one_sided_less": 1.584041907459814e-179,
+       "days": 1312
+      },
+      "C-d": {
+       "mae_a": 0.023053551838060463,
+       "mae_b": 0.023869230439951723,
+       "pct_reduction": 0.03417280686712032,
+       "mean_daily_diff": -0.0007907873992173954,
+       "t_nw7": -26.788113019946042,
+       "p_one_sided_less": 2.2225598643639508e-158,
+       "days": 1312
+      }
+     },
+     "T3": {
+      "n_coins": 86,
+      "n_bars": 243424,
+      "r2": {
+       "M0b_median": -0.0024568206486130784,
+       "M4_bvc_t": -4.373558330637825,
+       "M5_bvc_cal": 0.2922767331440953,
+       "M10_bvc1m": 0.3830731801829025,
+       "M12_bvc1m_cal": 0.3963135892038022,
+       "M15_gbm_bvc1m": 0.43078887773346874
+      },
+      "C-c": {
+       "mae_a": 0.026041276223562827,
+       "mae_b": 0.02813207848367039,
+       "pct_reduction": 0.0743209308662065,
+       "mean_daily_diff": -0.0022281219781593786,
+       "t_nw7": -27.182134093556893,
+       "p_one_sided_less": 5.282058505470399e-163,
+       "days": 1339
+      },
+      "C-d": {
+       "mae_a": 0.025234225892173025,
+       "mae_b": 0.026041276223562827,
+       "pct_reduction": 0.03099119737686129,
+       "mean_daily_diff": -0.0007942098166674322,
+       "t_nw7": -29.098063197323047,
+       "p_one_sided_less": 1.8991352258358997e-186,
+       "days": 1339
+      }
+     }
+    },
+    "year": {
+     "2023": {
+      "n_coins": 91,
+      "n_bars": 177168,
+      "r2": {
+       "M0b_median": -0.0033243269461937786,
+       "M4_bvc_t": -5.351424492784823,
+       "M5_bvc_cal": 0.3532144029478057,
+       "M10_bvc1m": 0.41995793268248915,
+       "M12_bvc1m_cal": 0.44273084056074996,
+       "M15_gbm_bvc1m": 0.48564170368964554
+      },
+      "C-c": {
+       "mae_a": 0.022687781600798523,
+       "mae_b": 0.024420510849999636,
+       "pct_reduction": 0.07095384940324212,
+       "mean_daily_diff": -0.0017353502960572643,
+       "t_nw7": -20.856484620974587,
+       "p_one_sided_less": 6.655139270412085e-97,
+       "days": 365
+      },
+      "C-d": {
+       "mae_a": 0.02172585237617524,
+       "mae_b": 0.022687781600798523,
+       "pct_reduction": 0.04239855802338233,
+       "mean_daily_diff": -0.0009597578002847037,
+       "t_nw7": -27.013033045564946,
+       "p_one_sided_less": 5.1944932206275655e-161,
+       "days": 365
+      }
+     },
+     "2024": {
+      "n_coins": 89,
+      "n_bars": 182170,
+      "r2": {
+       "M0b_median": -0.0005339085090909634,
+       "M4_bvc_t": -6.0996969161371934,
+       "M5_bvc_cal": 0.3142537500357525,
+       "M10_bvc1m": 0.3792519762091271,
+       "M12_bvc1m_cal": 0.4236151437244329,
+       "M15_gbm_bvc1m": 0.45913308899488237
+      },
+      "C-c": {
+       "mae_a": 0.022765140618157386,
+       "mae_b": 0.02483700204970069,
+       "pct_reduction": 0.08341833798609644,
+       "mean_daily_diff": -0.0020708115154681114,
+       "t_nw7": -34.0325469407593,
+       "p_one_sided_less": 3.678005338804166e-254,
+       "days": 366
+      },
+      "C-d": {
+       "mae_a": 0.0220202183735883,
+       "mae_b": 0.022765140618157386,
+       "pct_reduction": 0.032722057687398554,
+       "mean_daily_diff": -0.000741634100994436,
+       "t_nw7": -23.155745837316104,
+       "p_one_sided_less": 6.361763018255959e-119,
+       "days": 366
+      }
+     },
+     "2025": {
+      "n_coins": 115,
+      "n_bars": 174222,
+      "r2": {
+       "M0b_median": -0.0006673463691753145,
+       "M4_bvc_t": -3.536353566929832,
+       "M5_bvc_cal": 0.2919685087843449,
+       "M10_bvc1m": 0.3986070358381175,
+       "M12_bvc1m_cal": 0.3962073185221129,
+       "M15_gbm_bvc1m": 0.4248188454963643
+      },
+      "C-c": {
+       "mae_a": 0.02861708628697305,
+       "mae_b": 0.030993417142063908,
+       "pct_reduction": 0.07667211537851792,
+       "mean_daily_diff": -0.0023751241620459424,
+       "t_nw7": -20.90087841063201,
+       "p_one_sided_less": 2.6284358993424477e-97,
+       "days": 365
+      },
+      "C-d": {
+       "mae_a": 0.02792302092665985,
+       "mae_b": 0.02861708628697305,
+       "pct_reduction": 0.024253529983908617,
+       "mean_daily_diff": -0.0006936337892472937,
+       "t_nw7": -20.713969071865385,
+       "p_one_sided_less": 1.2959738690595547e-95,
+       "days": 365
+      }
+     },
+     "2026": {
+      "n_coins": 105,
+      "n_bars": 121618,
+      "r2": {
+       "M0b_median": -0.0011761614953582633,
+       "M4_bvc_t": -2.877307761519137,
+       "M5_bvc_cal": 0.27169526777875086,
+       "M10_bvc1m": 0.41865945909635305,
+       "M12_bvc1m_cal": 0.41565183215912804,
+       "M15_gbm_bvc1m": 0.4396368851572926
+      },
+      "C-c": {
+       "mae_a": 0.029853898349110817,
+       "mae_b": 0.03338313193096097,
+       "pct_reduction": 0.10571906761621097,
+       "mean_daily_diff": -0.0035325606787235957,
+       "t_nw7": -31.558867047159023,
+       "p_one_sided_less": 6.775383965557976e-219,
+       "days": 243
+      },
+      "C-d": {
+       "mae_a": 0.02918755733007609,
+       "mae_b": 0.029853898349110817,
+       "pct_reduction": 0.022320067256964227,
+       "mean_daily_diff": -0.0006660841911751215,
+       "t_nw7": -20.97760840565806,
+       "p_one_sided_less": 5.2522581994225504e-98,
+       "days": 243
+      }
+     }
+    },
+    "training_coins_test_period": {
+     "n_coins": 10,
+     "n_bars": 316214,
+     "r2": {
+      "M0b_median": -0.0033177971012645635,
+      "M4_bvc_t": -3.96582829255128,
+      "M5_bvc_cal": 0.31439621386976924,
+      "M10_bvc1m": 0.424239648726095,
+      "M12_bvc1m_cal": 0.42916240417834095,
+      "M15_gbm_bvc1m": 0.4679640664933348
+     },
+     "C-c": {
+      "mae_a": 0.026064118304711618,
+      "mae_b": 0.028453138288130356,
+      "pct_reduction": 0.08396332099560888,
+      "mean_daily_diff": -0.0023991042246714143,
+      "t_nw7": -36.188889898743454,
+      "p_one_sided_less": 4.5521189260743016e-287,
+      "days": 1339
+     },
+     "C-d": {
+      "mae_a": 0.025067663945332733,
+      "mae_b": 0.026064118304711618,
+      "pct_reduction": 0.03823088691240151,
+      "mean_daily_diff": -0.0009965925241244046,
+      "t_nw7": -35.07132455971526,
+      "p_one_sided_less": 9.225193751439354e-270,
+      "days": 1339
+     }
+    }
+   }
+  },
+  "funding_split_5min": {
+   "funding_times_utc": [
+    "23:55",
+    "00:00",
+    "07:55",
+    "08:00",
+    "15:55",
+    "16:00"
+   ],
+   "funding_bars": {
+    "n_coins": 260,
+    "n_bars": 163803,
+    "r2": {
+     "M0b_median": -0.0005022358764446011,
+     "M4_bvc_t": -0.03985385880690551,
+     "M5_bvc_cal": 0.301989621119777,
+     "M10_bvc1m": 0.3669540464241535,
+     "M12_bvc1m_cal": 0.3686349689072266,
+     "M15_gbm_bvc1m": 0.4034170143891789
+    },
+    "C-c": {
+     "mae_a": 0.06317901454306489,
+     "mae_b": 0.06684944342508581,
+     "pct_reduction": 0.05490590039293519
+    },
+    "C-d": {
+     "mae_a": 0.061101879039164406,
+     "mae_b": 0.06317901454306489,
+     "pct_reduction": 0.03287698484889534
+    }
+   },
+   "other_bars": {
+    "n_coins": 260,
+    "n_bars": 7698034,
+    "r2": {
+     "M0b_median": -0.0010565323745739263,
+     "M4_bvc_t": 0.09874353666917468,
+     "M5_bvc_cal": 0.31811948033047033,
+     "M10_bvc1m": 0.39139198312679935,
+     "M12_bvc1m_cal": 0.38926355094886766,
+     "M15_gbm_bvc1m": 0.4263479948810467
+    },
+    "C-c": {
+     "mae_a": 0.06628074375847261,
+     "mae_b": 0.07035969415659829,
+     "pct_reduction": 0.05797282729864117
+    },
+    "C-d": {
+     "mae_a": 0.06398214847354519,
+     "mae_b": 0.06628074375847261,
+     "pct_reduction": 0.034679684544631995
+    }
+   }
+  },
+  "C-c_all_groups": {
+   "5min": {
+    "groups_checked": 19,
+    "failing_groups": [],
+    "holds_in_all_groups": true,
+    "training_coins_row_holds": true
+   },
+   "1h": {
+    "groups_checked": 19,
+    "failing_groups": [],
+    "holds_in_all_groups": true,
+    "training_coins_row_holds": true
+   },
+   "holds_in_all_groups_both_scales": true
+  }
+ },
+ "generated_utc": "2026-12-08T08:12:40Z",
+ "funding_times": {
+  "coins_without_funding_file": [],
+  "n_coins_without_file": 0,
+  "settlements_in_test_period": 1028325,
+  "share_off_8h_grid": 0.32724479128680134,
+  "interval_share_hours": {
+   "1": 0.04088457441893265,
+   "2": 0.001412362058819238,
+   "4": 0.5807599714025864,
+   "8": 0.3769207199933856,
+   "other": 2.237212627606231e-05
+  },
+  "funding_bars": {
+   "n_coins": 260,
+   "n_bars": 243704,
+   "r2": {
+    "M0b_median": -0.0007726236226999195,
+    "M4_bvc_t": -0.019095190944199647,
+    "M5_bvc_cal": 0.2970133281366514,
+    "M10_bvc1m": 0.3654415997878073,
+    "M12_bvc1m_cal": 0.365347386700428,
+    "M15_gbm_bvc1m": 0.3989641772050002
+   },
+   "C-c": {
+    "mae_a": 0.0634542240183015,
+    "mae_b": 0.06714087059111266,
+    "pct_reduction": 0.054909126741337744
+   },
+   "C-d": {
+    "mae_a": 0.061495113901489484,
+    "mae_b": 0.0634542240183015,
+    "pct_reduction": 0.030874384599628435
+   }
+  },
+  "other_bars": {
+   "n_coins": 260,
+   "n_bars": 7618133,
+   "r2": {
+    "M0b_median": -0.0010525454265328804,
+    "M4_bvc_t": 0.09945429537708095,
+    "M5_bvc_cal": 0.3184117111539748,
+    "M10_bvc1m": 0.3916639840594007,
+    "M12_bvc1m_cal": 0.38955005465767334,
+    "M15_gbm_bvc1m": 0.4266888452512072
+   },
+   "C-c": {
+    "mae_a": 0.06630447156895941,
+    "mae_b": 0.07038718784535762,
+    "pct_reduction": 0.05800368506507236
+   },
+   "C-d": {
+    "mae_a": 0.06399977792411903,
+    "mae_b": 0.06630447156895941,
+    "pct_reduction": 0.03475924911705852
+   }
+  },
+  "rule": "funding bar = 5-minute bar whose open time equals a settlement time or the settlement time minus 5 minutes; settlement times from data/broad_universe/funding/<coin>.csv, floored to the minute; coins without a file are left out of both groups."
+ }
+}

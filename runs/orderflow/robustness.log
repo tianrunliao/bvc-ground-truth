@@ -1,0 +1,96 @@
+2026-12-08T08:19:26Z robustness start ['per_coin', 'previous_day_universe', 'negative_days', 'return_definitions', 'volume_bars', 'volume_bar_scale', 'degrees_of_freedom', 'degrees_of_freedom_training']
+2026-12-08T08:19:31Z per_coin written 5s
+2026-12-08T08:19:34Z previous_day_universe written 3s
+2026-12-08T08:19:40Z negative_days written 6s
+2026-12-08T08:19:41Z return_definitions 0 1000BONKUSDT
+2026-12-08T08:19:52Z return_definitions 20 ALCHUSDT
+2026-12-08T08:20:02Z return_definitions 40 BAKEUSDT
+2026-12-08T08:20:09Z return_definitions 60 BUSDT
+2026-12-08T08:20:20Z return_definitions 80 EDENUSDT
+2026-12-08T08:20:37Z return_definitions 100 GALAUSDT
+2026-12-08T08:20:44Z return_definitions 120 IPUSDT
+2026-12-08T08:20:50Z return_definitions 140 MAGICUSDT
+2026-12-08T08:21:01Z return_definitions 160 OGNUSDT
+2026-12-08T08:21:10Z return_definitions 180 POWERUSDT
+2026-12-08T08:21:18Z return_definitions 200 SEIUSDT
+2026-12-08T08:21:27Z return_definitions 220 TACUSDT
+2026-12-08T08:21:41Z return_definitions 240 VELVETUSDT
+2026-12-08T08:21:50Z return_definitions written 130s
+2026-12-08T08:21:52Z volume_bars train ADAUSDT {'1/288': 154405, '1/96': 58805, '1/24': 9673} 2s
+2026-12-08T08:21:54Z volume_bars train AVAXUSDT {'1/288': 162026, '1/96': 61347, '1/24': 11042} 3s
+2026-12-08T08:21:55Z volume_bars train BNBUSDT {'1/288': 151081, '1/96': 57636, '1/24': 9443} 5s
+2026-12-08T08:21:56Z volume_bars train BTCUSDT {'1/288': 154082, '1/96': 58955, '1/24': 10117} 6s
+2026-12-08T08:21:58Z volume_bars train DOGEUSDT {'1/288': 147518, '1/96': 59514, '1/24': 9736} 8s
+2026-12-08T08:21:59Z volume_bars train ETHUSDT {'1/288': 156645, '1/96': 59715, '1/24': 10308} 9s
+2026-12-08T08:22:01Z volume_bars train LINKUSDT {'1/288': 158740, '1/96': 60663, '1/24': 10281} 11s
+2026-12-08T08:22:02Z volume_bars train LTCUSDT {'1/288': 153117, '1/96': 58831, '1/24': 9781} 12s
+2026-12-08T08:22:04Z volume_bars train SOLUSDT {'1/288': 160299, '1/96': 61878, '1/24': 11233} 13s
+2026-12-08T08:22:05Z volume_bars train XRPUSDT {'1/288': 153088, '1/96': 58853, '1/24': 9749} 15s
+2026-12-08T08:22:05Z volume_bars constants {'1/288': 0.491522, '1/96': 0.491229, '1/24': 0.492452}
+2026-12-08T08:22:06Z volume_bars test 0 1000BONKUSDT {'1/288': 91651, '1/96': 35265, '1/24': 5800} 16s
+2026-12-08T08:22:11Z volume_bars test 20 ALCHUSDT {'1/288': 2130, '1/96': 741, '1/24': 28} 21s
+2026-12-08T08:22:15Z volume_bars test 40 BAKEUSDT {'1/288': 9201, '1/96': 3378, '1/24': 426} 25s
+2026-12-08T08:22:18Z volume_bars test 60 BUSDT {'1/288': 1552, '1/96': 477, '1/24': 53} 28s
+2026-12-08T08:22:23Z volume_bars test 80 EDENUSDT {'1/288': 3296, '1/96': 1067, '1/24': 186} 33s
+2026-12-08T08:22:30Z volume_bars test 100 GALAUSDT {'1/288': 65622, '1/96': 25586, '1/24': 4347} 40s
+2026-12-08T08:22:33Z volume_bars test 120 IPUSDT {'1/288': 9385, '1/96': 3697, '1/24': 624} 43s
+2026-12-08T08:22:36Z volume_bars test 140 MAGICUSDT {'1/288': 3340, '1/96': 1032, '1/24': 162} 45s
+2026-12-08T08:22:40Z volume_bars test 160 OGNUSDT {'1/288': 8007, '1/96': 3010, '1/24': 501} 50s
+2026-12-08T08:22:44Z volume_bars test 180 POWERUSDT {'1/288': 3098, '1/96': 1039, '1/24': 151} 54s
+2026-12-08T08:22:47Z volume_bars test 200 SEIUSDT {'1/288': 38392, '1/96': 14470, '1/24': 2250} 57s
+2026-12-08T08:22:51Z volume_bars test 220 TACUSDT {'1/288': 290, '1/96': 123, '1/24': 0} 61s
+2026-12-08T08:22:56Z volume_bars test 240 VELVETUSDT {'1/288': 8412, '1/96': 3010, '1/24': 651} 65s
+2026-12-08T08:23:00Z volume_bars check {"five_minute_time_bars_reproduce_pred2": {"rows": 7861837, "missing": 0, "max_abs_y_diff": 2.9802312728754998e-08, "max_abs_M10_diff": 2.9802320389293868e-08, "nan_mismatch_M10": 0}, "loop_check": {"train:ADAUSDT": {"1/288": {"identical": true, "n_bars_vectorised_loop": [154795, 154795]}, "1/96": {"identical": true, "n_bars_vectorised_loop": [58952, 58952]}, "1/24": {"identical": true, "n_bars_vectorised_loop": [15529, 15529]}}, "test:1000BONKUSDT": {"1/288": {"identical": true, "n_bars_vectorised_loop": [96485, 96485]}, "1/96": {"identical": true, "n_bars_vectorised_loop": [37519, 37519]}, "1/24": {"identical": true, "n_bars_vectorised_loop": [10050, 10050]}}}, "invariant_violations": {"viol_below_threshold": 0, "viol_reached_before_last_minute": 0, "viol_tail_ge_threshold": 0, "viol_cross_midnight": 0}, "nan_minutes_ohlcv_on_built_days": 0, "passed": true}
+2026-12-08T08:23:01Z volume_bars 1/288 {'M0b_median': (-0.0002, 0.07677), 'M4_bvc_t': (0.016, 0.07938), 'M3_bvc_normal': (-4.7197, 0.20101), 'M10_bvc1m': (0.3231, 0.06159)} n 5645037
+2026-12-08T08:23:02Z volume_bars 1/96 {'M0b_median': (-0.0001, 0.05572), 'M4_bvc_t': (-0.7482, 0.08046), 'M3_bvc_normal': (-10.8345, 0.21547), 'M10_bvc1m': (0.2524, 0.04577)} n 2174730
+2026-12-08T08:23:02Z volume_bars 1/24 {'M0b_median': (-0.0001, 0.03612), 'M4_bvc_t': (-3.4604, 0.08719), 'M3_bvc_normal': (-29.3373, 0.22717), 'M10_bvc1m': (0.0672, 0.03157)} n 373391
+2026-12-08T08:23:02Z volume_bars written 72s
+2026-12-08T08:23:02Z volume_bar_scale stored {'1/288': {'M10_bvc1m': 0.6804, 'M4_bvc_t': 0.5065}, '1/96': {'M10_bvc1m': 0.6095, 'M4_bvc_t': 0.3748}, '1/24': {'M10_bvc1m': 0.523, 'M4_bvc_t': 0.2511}}
+2026-12-08T08:23:03Z volume_bar_scale test 0 1000BONKUSDT 1s
+2026-12-08T08:23:13Z volume_bar_scale test 40 BAKEUSDT 11s
+2026-12-08T08:23:21Z volume_bar_scale test 80 EDENUSDT 19s
+2026-12-08T08:23:31Z volume_bar_scale test 120 IPUSDT 30s
+2026-12-08T08:23:38Z volume_bar_scale test 160 OGNUSDT 37s
+2026-12-08T08:23:45Z volume_bar_scale test 200 SEIUSDT 43s
+2026-12-08T08:23:53Z volume_bar_scale test 240 VELVETUSDT 51s
+2026-12-08T08:23:58Z volume_bar_scale 1/288 [(2.0, 0.521, 0.063), (4.0, 0.802, 0.441), (7.0, 0.982, 0.468), (13.0, 1.155, 0.435)]
+2026-12-08T08:23:58Z volume_bar_scale 1/96 [(3.0, 0.466, -0.154), (9.0, 0.774, 0.464), (17.0, 0.943, 0.488), (33.0, 1.084, 0.446)]
+2026-12-08T08:23:58Z volume_bar_scale 1/24 [(7.0, 0.403, -0.616), (24.0, 0.695, 0.432), (46.0, 0.84, 0.48), (86.0, 0.991, 0.442)]
+2026-12-08T08:23:58Z volume_bar_scale check {"1/288": {"n_bars": [5645037, 5645037, 0], "n_coins": [260, 260, 0], "M10_r2": [0.3231037311799311, 0.3231037311799311, 0.0], "M10_mae": [0.061588412471592996, 0.061588412471592996, 0.0], "M10_sd": [0.09392278142254042, 0.09392278142254042, 0.0], "M10_corr": [0.6467721211964214, 0.6467721211964214, 0.0], "M0b_mae": [0.07677203019640064, 0.07677203019640064, 0.0], "sd_y": [0.09880115141059977, 0.09880115141059977, 0.0], "bars_rows_differ_from_clock_minutes": 0, "ok": true}, "1/96": {"n_bars": [2174730, 2174730, 0], "n_coins": [256, 256, 0], "M10_r2": [0.25240150999700295, 0.25240150999700295, 0.0], "M10_mae": [0.04577150580543454, 0.04577150580543454, 0.0], "M10_sd": [0.0789174786077924, 0.0789174786077924, 0.0], "M10_corr": [0.6617261777737856, 0.6617261777737856, 0.0], "M0b_mae": [0.0557183223882823, 0.0557183223882823, 0.0], "sd_y": [0.07269322014853728, 0.07269322014853728, 0.0], "bars_rows_differ_from_clock_minutes": 0, "ok": true}, "1/24": {"n_bars": [373391, 373391, 0], "n_coins": [234, 234, 0], "M10_r2": [0.06716615423294303, 0.06716615423294303, 0.0], "M10_mae": [0.0315711514798656, 0.0315711514798656, 0.0], "M10_sd": [0.06149777664021598, 0.06149777664021598, 0.0], "M10_corr": [0.6743863853817071, 0.6743863853817071, 0.0], "M0b_mae": [0.03611610707087155, 0.03611610707087155, 0.0], "sd_y": [0.047690243784846556, 0.047690243784846556, 0.0], "bars_rows_differ_from_clock_minutes": 0, "ok": true}, "passed": true}
+2026-12-08T08:23:58Z volume_bar_scale written 57s
+2026-12-08T08:24:00Z degrees_of_freedom 0 1000BONKUSDT 2s
+2026-12-08T08:24:11Z degrees_of_freedom 20 ALCHUSDT 13s
+2026-12-08T08:24:21Z degrees_of_freedom 40 BAKEUSDT 23s
+2026-12-08T08:24:28Z degrees_of_freedom 60 BUSDT 30s
+2026-12-08T08:24:38Z degrees_of_freedom 80 EDENUSDT 40s
+2026-12-08T08:24:52Z degrees_of_freedom 100 GALAUSDT 54s
+2026-12-08T08:25:00Z degrees_of_freedom 120 IPUSDT 61s
+2026-12-08T08:25:06Z degrees_of_freedom 140 MAGICUSDT 67s
+2026-12-08T08:25:15Z degrees_of_freedom 160 OGNUSDT 77s
+2026-12-08T08:25:24Z degrees_of_freedom 180 POWERUSDT 86s
+2026-12-08T08:25:31Z degrees_of_freedom 200 SEIUSDT 93s
+2026-12-08T08:25:39Z degrees_of_freedom 220 TACUSDT 100s
+2026-12-08T08:25:49Z degrees_of_freedom 240 VELVETUSDT 111s
+2026-12-08T08:25:58Z degrees_of_freedom 5min {'t0.1': (0.3128, 0.07021), 't0.25': (0.3909, 0.06615), 't0.5': (0.3519, 0.06875), 't1': (0.2258, 0.07553), 't5': (-0.0511, 0.08852), 'normal': (-0.1578, 0.09313)}
+2026-12-08T08:25:59Z degrees_of_freedom 15min {'t0.1': (0.3353, 0.04625), 't0.25': (0.4181, 0.04343), 't0.5': (0.3683, 0.04553), 't1': (0.2233, 0.05057), 't5': (-0.0753, 0.05971), 'normal': (-0.1825, 0.06277)}
+2026-12-08T08:25:59Z degrees_of_freedom 1h {'t0.1': (0.3414, 0.02722), 't0.25': (0.4047, 0.02605), 't0.5': (0.3011, 0.02828), 't1': (0.0871, 0.03222), 't5': (-0.2888, 0.03837), 'normal': (-0.4061, 0.0402)}
+2026-12-08T08:25:59Z degrees_of_freedom 1d {'t0.1': (0.0508, 0.01039), 't0.25': (0.1546, 0.00962), 't0.5': (-0.0533, 0.01055), 't1': (-0.4234, 0.01221), 't5': (-0.9395, 0.01434), 'normal': (-1.0615, 0.01482)}
+2026-12-08T08:25:59Z degrees_of_freedom check {"5min": {"n_rows": 7861837, "n_rows_stored": 7861837, "r2_t0.25": 0.3909449645600782, "r2_M10_stored": 0.39094496459415073, "r2_normal": -0.15780762751060884, "r2_M11_stored": -0.15780762745851473, "max_abs_t0.25_vs_M10": 2.9802320389293868e-08, "max_abs_normal_vs_M11": 2.9802312617732696e-08, "nan_recomputed": 0, "abs_diff_r2_t0.25": 3.407252258114113e-11, "abs_diff_r2_normal": 5.209410680606652e-11, "abs_diff_mae_t0.25": 3.819375371527656e-12, "ok": true}, "15min": {"n_rows": 2620700, "n_rows_stored": 2620700, "r2_t0.25": 0.41810526039485696, "r2_M10_stored": 0.41810526019737315, "r2_normal": -0.18247481172755275, "r2_M11_stored": -0.18247481154941836, "max_abs_t0.25_vs_M10": 2.9802318946003936e-08, "max_abs_normal_vs_M11": 2.9802321499516893e-08, "nan_recomputed": 0, "abs_diff_r2_t0.25": 1.9748380708506375e-10, "abs_diff_r2_normal": 1.7813439612268667e-10, "abs_diff_mae_t0.25": 8.156350594923367e-12, "ok": true}, "1h": {"n_rows": 655178, "n_rows_stored": 655178, "r2_t0.25": 0.404655371791929, "r2_M10_stored": 0.40465537141578767, "r2_normal": -0.4060873418011275, "r2_M11_stored": -0.4060873429265206, "max_abs_t0.25_vs_M10": 2.9802281975577216e-08, "max_abs_normal_vs_M11": 2.9802283307844846e-08, "nan_recomputed": 0, "abs_diff_r2_t0.25": 3.761413402969538e-10, "abs_diff_r2_normal": 1.1253931120336347e-09, "abs_diff_mae_t0.25": 5.213617731980591e-12, "ok": true}, "1d": {"n_rows": 27285, "n_rows_stored": 27285, "r2_t0.25": 0.15459810915084982, "r2_M10_stored": 0.1545981137609952, "r2_normal": -1.0615426601596036, "r2_M11_stored": -1.0615426475367529, "max_abs_t0.25_vs_M10": 2.979267010871922e-08, "max_abs_normal_vs_M11": 2.979807567360382e-08, "nan_recomputed": 0, "abs_diff_r2_t0.25": 4.610145376560126e-09, "abs_diff_r2_normal": 1.262285076464309e-08, "abs_diff_mae_t0.25": 4.77360252021386e-11, "ok": true}, "passed": true}
+2026-12-08T08:25:59Z degrees_of_freedom written 120s
+2026-12-08T08:26:02Z degrees_of_freedom_training train BTCUSDT {'5min': 193225, '15min': 64410, '1h': 16104, '1d': 668} 3s
+2026-12-08T08:26:06Z degrees_of_freedom_training train ETHUSDT {'5min': 386450, '15min': 128820, '1h': 32208, '1d': 1336} 7s
+2026-12-08T08:26:09Z degrees_of_freedom_training train SOLUSDT {'5min': 578235, '15min': 192750, '1h': 48192, '1d': 1999} 10s
+2026-12-08T08:26:12Z degrees_of_freedom_training train XRPUSDT {'5min': 770020, '15min': 256680, '1h': 64176, '1d': 2662} 13s
+2026-12-08T08:26:15Z degrees_of_freedom_training train DOGEUSDT {'5min': 963245, '15min': 321090, '1h': 80280, '1d': 3330} 16s
+2026-12-08T08:26:19Z degrees_of_freedom_training train ADAUSDT {'5min': 1156470, '15min': 385500, '1h': 96384, '1d': 3998} 20s
+2026-12-08T08:26:22Z degrees_of_freedom_training train LINKUSDT {'5min': 1349695, '15min': 449910, '1h': 112488, '1d': 4666} 23s
+2026-12-08T08:26:25Z degrees_of_freedom_training train AVAXUSDT {'5min': 1542920, '15min': 514320, '1h': 128592, '1d': 5334} 26s
+2026-12-08T08:26:28Z degrees_of_freedom_training train LTCUSDT {'5min': 1734705, '15min': 578250, '1h': 144576, '1d': 5997} 29s
+2026-12-08T08:26:31Z degrees_of_freedom_training train BNBUSDT {'5min': 1927930, '15min': 642660, '1h': 160680, '1d': 6665} 32s
+2026-12-08T08:26:31Z degrees_of_freedom_training 5min {'t0.1': (0.3396, 1.686), 't0.25': (0.407, 0.97), 't0.5': (0.3328, 0.702), 't1': (0.1531, 0.56), 't5': (-0.2199, 0.448), 'normal': (-0.3608, 0.423)}
+2026-12-08T08:26:31Z degrees_of_freedom_training 15min {'t0.1': (0.3574, 1.647), 't0.25': (0.4255, 0.941), 't0.5': (0.331, 0.68), 't1': (0.1184, 0.543), 't5': (-0.2969, 0.438), 'normal': (-0.443, 0.416)}
+2026-12-08T08:26:31Z degrees_of_freedom_training 1h {'t0.1': (0.3443, 1.455), 't0.25': (0.3796, 0.826), 't0.5': (0.2042, 0.597), 't1': (-0.1133, 0.48), 't5': (-0.6547, 0.393), 'normal': (-0.8208, 0.376)}
+2026-12-08T08:26:31Z degrees_of_freedom_training 1d {'t0.1': (-0.0798, 1.477), 't0.25': (0.0649, 0.836), 't0.5': (-0.0065, 0.61), 't1': (-0.1982, 0.499), 't5': (-0.484, 0.426), 'normal': (-0.5466, 0.415)}
+2026-12-08T08:26:31Z degrees_of_freedom_training check {"5min": {"n_rows": [1927930, 1927930], "median_y": [0.49147645792027683, 0.49147645792027683], "cal_M12_on_t0.25": [[0.007039180327563298, 0.9701475001802417], [0.007039180327563298, 0.9701475001802417]], "max_abs_t0.25_vs_bvc1m_t": 0.0, "max_abs_normal_vs_bvc1m_n": 0.0, "nan_recomputed": 0, "abs_diff_median": 0.0, "abs_diff_cal": 0.0, "ok": true, "test_t0.25_implied_slope_vs_stored_scale_M10": [1.048563215932446, 1.0485632159516938, 1.9247714533321414e-11]}, "15min": {"n_rows": [642660, 642660], "median_y": [0.49074025521736075, 0.49074025521736075], "cal_M12_on_t0.25": [[0.020960890553952952, 0.9412018619074639], [0.020960890553952952, 0.9412018619074639]], "max_abs_t0.25_vs_bvc1m_t": 0.0, "max_abs_normal_vs_bvc1m_n": 0.0, "nan_recomputed": 0, "abs_diff_median": 0.0, "abs_diff_cal": 0.0, "ok": true, "test_t0.25_implied_slope_vs_stored_scale_M10": [1.0258348920223543, 1.0258348917537317, 2.686226796555502e-10]}, "1h": {"n_rows": [160680, 160680], "median_y": [0.4899036669941811, 0.4899036669941811], "cal_M12_on_t0.25": [[0.07814240469235119, 0.8259753629144111], [0.07814240469235119, 0.8259753629144111]], "max_abs_t0.25_vs_bvc1m_t": 0.0, "max_abs_normal_vs_bvc1m_n": 0.0, "nan_recomputed": 0, "abs_diff_median": 0.0, "abs_diff_cal": 0.0, "ok": true, "test_t0.25_implied_slope_vs_stored_scale_M10": [0.9083361813905252, 0.90833618121017, 1.8035517523884437e-10]}, "1d": {"n_rows": [6665, 6665], "median_y": [0.48932008012288924, 0.48932008012288924], "cal_M12_on_t0.25": [[0.07346478452955306, 0.8355718898349201], [0.07346478452955306, 0.8355718898349201]], "max_abs_t0.25_vs_bvc1m_t": 0.0, "max_abs_normal_vs_bvc1m_n": 0.0, "nan_recomputed": 0, "abs_diff_median": 0.0, "abs_diff_cal": 0.0, "ok": true, "test_t0.25_implied_slope_vs_stored_scale_M10": [0.7044407191225046, 0.7044407198121886, 6.896839765957452e-10]}, "passed": true, "note": "train2_log.json stores, for the training rows, n_train, the median of y and the M12 calibration fitted on the one-minute t0.25 BVC; nothing stored covers the one-minute normal BVC or the other nu on the training rows, so those are checked against the stored construction (orderflow.bars.minute_bvc bvc1m_n of the same rows) only."}
+2026-12-08T08:26:31Z degrees_of_freedom_training written 33s
+2026-12-08T08:26:31Z robustness done ['per_coin', 'previous_day_universe', 'negative_days', 'return_definitions', 'volume_bars', 'volume_bar_scale', 'degrees_of_freedom', 'degrees_of_freedom_training'] 425s

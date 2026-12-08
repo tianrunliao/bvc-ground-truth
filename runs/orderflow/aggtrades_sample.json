@@ -1,5 +1,4 @@
 {
- "spec": "jfm_paper/ANALYSIS_ADDENDUM.md, addendum F, F1",
  "seed": 0,
  "n_candidates": 260,
  "candidates": [
@@ -326,7 +325,7 @@
   "FRONTUSDT",
   "RIFUSDT"
  ],
- "excluded_a17_coin_days": [
+ "excluded_checked_coin_days": [
   "BTCUSDT:2023-03-10",
   "BTCUSDT:2024-08-05",
   "BTCUSDT:2025-10-10",
@@ -3579,13 +3578,13 @@
  "replacements": [],
  "choices": {
   "coin_draw": "rng = numpy.random.default_rng(0); rng.choice(sorted test coins, 60, replace=False); the draw order is kept (draw_order) and the days are drawn in that order.",
-  "day_draw": "per coin, one day = eligible[rng.integers(len(eligible))], eligible = the coin's sorted main-sample days (pred2_5min, set == 'main') minus the A17 um coin-days minus the days already tried for that coin; a redraw follows the failure immediately, before the next coin.",
-  "redraws": "'at most 5 times' read as at most 5 redraws after the first draw (up to 6 days per coin); a coin whose 6 days all fail would keep status 'failed' and no coin-day.",
+  "day_draw": "per coin, one day = eligible[rng.integers(len(eligible))], eligible = the coin's sorted main-sample days (pred2_5min, set == 'main') minus the um coin-days of aggtrades_check.ITEMS minus the days already tried for that coin; a redraw follows the failure immediately, before the next coin.",
+  "redraws": "at most 5 redraws after the first draw (up to 6 days per coin); a coin whose 6 days all fail would keep status 'failed' and no coin-day.",
   "missing": "a day counts as missing when the zip or its .CHECKSUM returns HTTP 404 (after the retries of broad_universe_data._get); any other download error stops the run (a rerun resumes with the same draws).",
-  "a17_coin_days": "the um coin-days of aggtrades_check.ITEMS are excluded; of those coins only NEARUSDT is a test coin (BTCUSDT is a training coin).",
-  "minute_statistics": "the dict returned by aggtrades_check.check_one, unchanged (it also holds the trade-count comparisons A17 reports).",
-  "bar_statistics": "aggTrades side: the stored minute aggregates summed into UTC 5-minute and 1-hour bins, bins with volume > 0; kline side: orderflow.bars.aggregate of orderflow.bars.load_minutes restricted to the UTC day (bars with volume > 0); compared on the bars present on both sides. y = taker_buy_volume / volume, not clipped (as in A17's minute statistics). Quantiles are pandas' linear interpolation; correlation is Pearson, None when either side is constant.",
-  "liquidity_terciles": "not computed here; the F1 summary by liquidity tercile uses the terciles of all 260 test coins stored in runs/orderflow/bybit_sample.json (same report5 B3 variable)."
+  "excluded_coin_days": "the um coin-days of aggtrades_check.ITEMS are excluded; of those coins only NEARUSDT is a test coin (BTCUSDT is a training coin).",
+  "minute_statistics": "the dict returned by aggtrades_check.check_one, unchanged (it also holds the trade-count comparisons of aggtrades_check.py).",
+  "bar_statistics": "aggTrades side: the stored minute aggregates summed into UTC 5-minute and 1-hour bins, bins with volume > 0; kline side: orderflow.bars.aggregate of orderflow.bars.load_minutes restricted to the UTC day (bars with volume > 0); compared on the bars present on both sides. y = taker_buy_volume / volume, not clipped (as in the minute statistics of aggtrades_check.py). Quantiles are pandas' linear interpolation; correlation is Pearson, None when either side is constant.",
+  "liquidity_terciles": "not computed here; the summary by liquidity tercile (descriptive.aggtrades_comparison) uses the terciles of all 260 test coins stored in runs/orderflow/bybit_sample.json (the liquidity variable of Table hetero)."
  },
  "totals": {
   "coin_days_ok": 60,

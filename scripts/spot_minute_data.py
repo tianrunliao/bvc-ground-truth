@@ -1,6 +1,6 @@
 """One-minute spot klines (with trade count and taker volume) for the five coins of
 Easley, O'Hara, Yang and Zhang (BTC, ETH, SOL, XRP, ADA against USDT), January 2021
-to July 2023, from Binance's public archive (spec A16, ideas/06 FRL letter).
+to July 2023, from Binance's public archive (Section 10, Table easley).
 
 Each monthly archive is checked against its .CHECKSUM (sha256) in memory, converted
 with ``minute_universe_data._to_parquet`` (same columns as the perpetual files), then

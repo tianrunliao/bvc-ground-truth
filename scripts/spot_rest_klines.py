@@ -1,4 +1,4 @@
-"""Binance REST minute klines for 12 symbols: data/spot/<SYMBOL>.csv (used only by part A9 of orderflow.report4).
+"""Binance REST minute klines for 12 symbols: data/spot/<SYMBOL>.csv (used by the parts bar_by_bar and spot_taker of orderflow.easley).
 
 BinanceDownloader is copied verbatim from data_processing/data_processor.py of the research
 repository, in which the CSV files in data/spot/ were produced; the exact invocation was not

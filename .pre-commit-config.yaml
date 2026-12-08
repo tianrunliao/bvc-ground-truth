@@ -1,4 +1,4 @@
-exclude: ^(runs|paper|checksums|docs/plans)/
+exclude: ^(runs|paper|checksums)/
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks

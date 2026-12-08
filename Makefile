@@ -30,16 +30,18 @@ check: lint typecheck test verify  ## Everything CI runs
 verify:  ## Render every paper table from the stored result files and compare with paper/tables
 	$(PYTHON) scripts/verify_outputs.py
 
-reproduce:  ## Steps 7-14: result files and figures from the data and the per-bar predictions, then verify
-	$(PYTHON) -m orderflow.report
-	$(PYTHON) -m orderflow.report2
-	$(PYTHON) -m orderflow.report3
-	$(PYTHON) -m orderflow.report4 A9 A10 A11 A13 A14 A12 A16 A18 A19 A20 A21
-	$(PYTHON) -m orderflow.report5
-	$(PYTHON) -m orderflow.report6 C1 C3 C4 C5
-	$(PYTHON) -m orderflow.report7
-	$(PYTHON) -m orderflow.report8
-	$(PYTHON) -m orderflow.jfm_figures
+reproduce:  ## Every section module, then the figures and verify (needs the data and the per-bar estimates)
+	$(PYTHON) -m orderflow.accuracy
+	$(PYTHON) -m orderflow.tests
+	$(PYTHON) -m orderflow.descriptive
+	$(PYTHON) -m orderflow.mechanism
+	$(PYTHON) -m orderflow.heterogeneity
+	$(PYTHON) -m orderflow.vpin
+	$(PYTHON) -m orderflow.vpin_prediction
+	$(PYTHON) -m orderflow.easley
+	$(PYTHON) -m orderflow.downstream_measures
+	$(PYTHON) -m orderflow.robustness
+	$(PYTHON) -m orderflow.figures
 	$(PYTHON) scripts/verify_outputs.py
 
 train:  ## Steps 2-6: training and per-bar predictions (needs the data)

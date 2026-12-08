@@ -8,14 +8,12 @@ __pycache__/
 venv/
 .DS_Store
 
-# Binance data (about 13 GB, rebuilt by `make data`) and the per-bar predictions (about 3.7 GB,
-# deposited separately) are not under version control.
+# Market data (about 13 GB from `make data`, plus the sources listed in README, Data) and the per-bar
+# estimates (about 3.9 GB, attached to release v1.0.0) are not under version control.
 # data/ and the per-bar estimates may be directories or symbolic links to them.
 /data
 runs/orderflow/pred_*
 runs/orderflow/pred2_*
 download_progress.json
-# Regenerated figures, and the tables and figures of the related letter (written by `make reproduce`).
+# Regenerated figures (written by `make reproduce`).
 paper/figures_rerun/
-paper/frl_tables/
-paper/frl_figures/

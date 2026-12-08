@@ -10,7 +10,7 @@ from numpy.typing import ArrayLike
 from scipy.stats import norm
 from scipy.stats import t as tdist
 
-T_DF = 0.25  # Student-t degrees of freedom of the BVC variant (research plan section 6)
+T_DF = 0.25  # Student-t degrees of freedom of the BVC variant
 DF_GRID = (0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 5.0, None)
 DF_GRID_FINE = (
     0.001,
@@ -27,7 +27,7 @@ DF_GRID_FINE = (
     2.0,
     5.0,
     None,
-)  # revision R2   # None = normal (plan revision 2026-12-02 ~05:53Z, M4b)
+)  # None = normal
 
 
 def classic(f: pd.DataFrame) -> pd.DataFrame:
@@ -69,7 +69,7 @@ def select_df(
 
 
 def fit_ols(X: np.ndarray, y: np.ndarray) -> np.ndarray:
-    """Linear regression with intercept (revision R3)."""
+    """Linear regression with intercept."""
     A = np.column_stack([np.ones(len(X)), X])
     return np.linalg.lstsq(A, y, rcond=None)[0]
 

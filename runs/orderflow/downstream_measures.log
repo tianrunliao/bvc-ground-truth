@@ -1,0 +1,6 @@
+2026-12-08T08:19:02Z downstream_measures start ['daily_order_imbalance_5min', 'daily_order_imbalance', 'signed_volume', 'flow_return']
+2026-12-08T08:19:07Z daily_order_imbalance_5min written 5s
+2026-12-08T08:19:14Z daily_order_imbalance written 7s
+2026-12-08T08:19:21Z signed_volume written 7s
+2026-12-08T08:19:25Z flow_return written 4s
+2026-12-08T08:19:25Z downstream_measures done ['daily_order_imbalance_5min', 'daily_order_imbalance', 'signed_volume', 'flow_return'] 23s

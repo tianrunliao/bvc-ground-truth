@@ -27,11 +27,9 @@ SEQ_FEATURES = ["z", "clv", "range_s", "olv", "lvol"]
 SEQ_LEN = 32
 CLIP = 5.0
 MINUTE_COLS = ["open_time", "open", "high", "low", "close", "volume", "taker_buy_volume"]
-MINUTE_WINDOW = (
-    1440  # minutes in the trailing sigma / volume window of the 1-minute BVC (revision R1)
-)
+MINUTE_WINDOW = 1440  # minutes in the trailing sigma / volume window of the 1-minute BVC
 MINUTE_MIN_PERIODS = 720
-INTRABAR_FEATURES = ["z", "clv", "range_s", "olv", "lvol", "bvc_t"]  # revision R4
+INTRABAR_FEATURES = ["z", "clv", "range_s", "olv", "lvol", "bvc_t"]  # intrabar sequence inputs
 INTRABAR_LEN = 60
 
 
@@ -125,7 +123,7 @@ def intrabar_windows(
 
 def features(bars: pd.DataFrame, rule: str, mbvc: pd.DataFrame | None = None) -> pd.DataFrame:
     """Shape features of each bar using only that bar and earlier bars, plus the target y.
-    ``mbvc`` (revision R1): output of minute_bvc for the same rule, joined as bvc1m_t / bvc1m_n."""
+    ``mbvc``: output of minute_bvc for the same rule, joined as bvc1m_t / bvc1m_n."""
     w = WINDOW[rule]
     r = cast(pd.Series, np.log(bars["close"] / bars["open"]))
     sig = r.rolling(w, min_periods=w // 2).std().shift(1)
@@ -151,9 +149,7 @@ def features(bars: pd.DataFrame, rule: str, mbvc: pd.DataFrame | None = None) ->
     f["usable"] = f[FEATURES].notna().all(axis=1) & (f["pos"] >= SEQ_LEN - 1)
     if mbvc is not None:
         f = f.join(mbvc.reindex(f.index))
-        f["usable2"] = (
-            f["usable"] & f["bvc1m_t"].notna()
-        )  # revision R1: common rows incl. 1-minute BVC
+        f["usable2"] = f["usable"] & f["bvc1m_t"].notna()  # common rows incl. 1-minute BVC
     return f
 
 

@@ -28,9 +28,8 @@ Arms differ only in which of (delta, B, C) depend on the input:
 L1, L2a, L2b and L3 form a 2 x 2 design (delta selective yes/no x B, C
 selective yes/no).
 
-Reference arm outside the ladder (research plan: external references confirm
-the level at the ends of the ladder but do not enter the mechanism-by-mechanism
-inference):
+Reference arm outside the ladder (external references confirm the level at the
+ends of the ladder but do not enter the mechanism-by-mechanism inference):
 
   LSTM   same embedding and output head, an LSTM with hidden width d_model as
          the sequence core. With d_model = 16 and n = 8 its core has 2,176
@@ -247,7 +246,7 @@ def core_parameters(model: LadderNet) -> int:
 
 
 def log_mse_loss(log_pred: torch.Tensor, rv: torch.Tensor) -> torch.Tensor:
-    """Mean squared error of log variance; minimized by log_pred = E[log rv] (pre-registered
+    """Mean squared error of log variance; minimized by log_pred = E[log rv] (the
     primary loss)."""
     return ((torch.log(rv) - log_pred) ** 2).mean()
 

@@ -1,0 +1,22 @@
+2026-12-08T08:11:46Z heterogeneity start ['groups', 'funding_times']
+2026-12-08T08:11:48Z check_predictions {"5min": {"n_rows": 7861837, "n_rows_stored": 7861837, "share_coin_days_in_universe": 1.0, "M10_bvc1m": {"mae_recomputed": 0.06615372257766719, "mae_stored": 0.06615372257766719, "rel_diff": 0.0, "match_4sig": true}, "M0b_median": {"mae_recomputed": 0.08657832011049739, "mae_stored": 0.08657832011049739, "rel_diff": 0.0, "match_4sig": true}}, "1h": {"n_rows": 655178, "n_rows_stored": 655178, "share_coin_days_in_universe": 1.0, "M10_bvc1m": {"mae_recomputed": 0.026048997327840422, "mae_stored": 0.026048997327840422, "rel_diff": 0.0, "match_4sig": true}, "M0b_median": {"mae_recomputed": 0.03398520722378694, "mae_stored": 0.03398520722378694, "rel_diff": 0.0, "match_4sig": true}}, "passed": true}
+2026-12-08T08:11:48Z collect 0 1000BONKUSDT 0s
+2026-12-08T08:11:50Z collect 20 ALCHUSDT 2s
+2026-12-08T08:11:52Z collect 40 BAKEUSDT 4s
+2026-12-08T08:11:54Z collect 60 BUSDT 6s
+2026-12-08T08:11:56Z collect 80 EDENUSDT 8s
+2026-12-08T08:11:58Z collect 100 GALAUSDT 10s
+2026-12-08T08:12:00Z collect 120 IPUSDT 12s
+2026-12-08T08:12:01Z collect 140 MAGICUSDT 13s
+2026-12-08T08:12:03Z collect 160 OGNUSDT 15s
+2026-12-08T08:12:05Z collect 180 POWERUSDT 17s
+2026-12-08T08:12:06Z collect 200 SEIUSDT 19s
+2026-12-08T08:12:08Z collect 220 TACUSDT 20s
+2026-12-08T08:12:10Z collect 240 VELVETUSDT 22s
+2026-12-08T08:12:12Z collect done {'5min': 7861837, '1h': 655178} 24s {'5min': {'max_rel_volume_diff': 0.0, 'max_abs_y_diff': 2.9802312728754998e-08, 'bars_missing_extras': 0, 'bars_with_missing_count_minute': 0}, '1h': {'max_rel_volume_diff': 0.0, 'max_abs_y_diff': 2.98022857503355e-08, 'bars_missing_extras': 0, 'bars_with_missing_count_minute': 0}}
+2026-12-08T08:12:12Z check_collected_mae {"5min_M4_bvc_t": {"mae": 0.08393917822821188, "stored": 0.08393917822821188, "ok": true}, "5min_M10_bvc1m": {"mae": 0.06615372257766719, "stored": 0.06615372257766719, "ok": true}, "5min_n_rows": {"n": 7861837, "stored": 7861837, "ok": true}, "1h_M4_bvc_t": {"mae": 0.08550517151551568, "stored": 0.08550517151551568, "ok": true}, "1h_M10_bvc1m": {"mae": 0.026048997327840422, "stored": 0.026048997327840422, "ok": true}, "1h_n_rows": {"n": 655178, "stored": 655178, "ok": true}}
+2026-12-08T08:12:26Z groups 5min done
+2026-12-08T08:12:27Z groups 1h done
+2026-12-08T08:12:27Z groups written 41s
+2026-12-08T08:12:40Z funding_times written 13s
+2026-12-08T08:12:40Z heterogeneity done ['groups', 'funding_times'] 53s

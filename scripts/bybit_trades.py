@@ -1,6 +1,6 @@
-"""Spec F2 (addendum F of the JFM analysis addendum): Bybit as a second exchange. The liquidity
-variable of report5 B3 (median over the main-sample test days of the daily sum of one-minute
-quote_volume) is computed for the 260 test coins and cut into terciles over all 260. Candidates are
+"""Bybit as a second exchange (Table bybit). The liquidity variable of Table hetero (median over
+the main-sample test days of the daily sum of one-minute quote_volume; heterogeneity.json groups)
+is computed for the 260 test coins and cut into terciles over all 260. Candidates are
 the test coins with an identically named directory in Bybit's public trade archive
 (https://public.bybit.com/trading/<SYM>/<SYM><YYYY-MM-DD>.csv.gz, USDT linear perpetuals).
 numpy.random.default_rng(1) draws 4 candidates per tercile without replacement and then, coin by
@@ -35,16 +35,15 @@ import numpy as np
 import pandas as pd
 
 from orderflow import bars as ob
-from orderflow import report5 as r5
+from orderflow import panel
 from orderflow.run import OUT, test_coins
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import aggtrades_sample as f1  # noqa: E402
+import aggtrades_sample as ags  # noqa: E402
 import broad_universe_data as bud  # noqa: E402
 
-SPEC = "jfm_paper/ANALYSIS_ADDENDUM.md, addendum F, F2"
 BASE_URL = "https://public.bybit.com/trading/"
 OUT_DIR = ROOT / "data" / "bybit_minute"
 RESULT = Path(OUT) / "bybit_sample.json"
@@ -70,15 +69,15 @@ DTYPES: Mapping[Hashable, str] = {
 BUY_TICKS = ("PlusTick", "ZeroPlusTick")
 SELL_TICKS = ("MinusTick", "ZeroMinusTick")
 CHOICES = {
-    "liquidity": "report5.daily_table(report5.minutes_ext(coin, first_month='2022-12'))['qv_day'] "
+    "liquidity": "panel.daily_table(panel.minutes_ext(coin, first_month='2022-12'))['qv_day'] "
     "(sum of one-minute quote_volume per UTC day), median over the coin's main-sample days "
-    "(pred2_5min, set == 'main'), as report5.collect / coin_characteristics compute it; compared "
-    "with the stored values in runs/orderflow/report5.json (liquidity_check).",
-    "terciles": "report5.tertiles over the 260 test coins (ranks with ties by order, equal-count "
+    "(pred2_5min, set == 'main'), as panel.collect / heterogeneity.coin_characteristics compute "
+    "it; compared with the stored values in runs/orderflow/heterogeneity.json (liquidity_check).",
+    "terciles": "panel.tertiles over the 260 test coins (ranks with ties by order, equal-count "
     "groups, T1 = least liquid).",
     "candidates": "test coins whose symbol equals a directory name of the "
     "https://public.bybit.com/trading/ listing fetched at run time; kept in sorted order.",
-    "coin_draw": "one rng = numpy.random.default_rng(1) for the whole F2 draw: "
+    "coin_draw": "one rng = numpy.random.default_rng(1) for the whole draw: "
     "rng.choice(tercile candidates, 4, replace=False) for T1, then T2, then T3; then windows coin "
     "by coin (T1 in draw order, then T2, then T3). A replacement is drawn right after a failure "
     "as candidates[rng.integers(n)] among the tercile's candidates not drawn so far (sorted) and "
@@ -86,7 +85,7 @@ CHOICES = {
     "window_draw": "one attempt = start = main_days[rng.integers(len(main_days))] (uniform over "
     "the coin's sorted main-sample days); window = 9 consecutive calendar days from the start; "
     "accepted when all 9 days are main-sample days, all 9 daily files are in the coin's Bybit "
-    "directory listing and no day overlaps an accepted window. '50 attempts' = 50 start draws per "
+    "directory listing and no day overlaps an accepted window; at most 50 start draws per "
     "coin in total. Windows are kept in acceptance order; days 1-2 are warm-up, days 3-9 "
     "evaluation.",
     "file_existence": "from the per-symbol directory listing (one GET per drawn coin); the "
@@ -118,20 +117,23 @@ CHOICES = {
 
 
 def liquidity(coins: list[str]) -> pd.Series:
-    """report5 B3 liquidity: median over main-sample days of the daily one-minute quote volume."""
+    """Liquidity of Table hetero: median over main-sample days of the daily one-minute quote
+    volume."""
     out = {}
     for c in coins:
-        daily = r5.daily_table(r5.minutes_ext(c, first_month="2022-12"))
-        out[c] = float(daily["qv_day"].reindex(pd.DatetimeIndex(f1.main_days(c))).median())
+        daily = panel.daily_table(panel.minutes_ext(c, first_month="2022-12"))
+        out[c] = float(daily["qv_day"].reindex(pd.DatetimeIndex(ags.main_days(c))).median())
     return pd.Series(out)
 
 
 def liquidity_check(liq: pd.Series) -> dict[str, Any]:
-    ref = json.loads(r5.RESULT.read_text())["B3"]["coin_characteristics"]
+    ref = json.loads((Path(OUT) / "heterogeneity.json").read_text())["groups"][
+        "coin_characteristics"
+    ]
     common = [c for c in liq.index if c in ref]
     rel = [abs(liq[c] / ref[c]["liquidity_median_daily_quote_volume"] - 1.0) for c in common]
     return {
-        "reference": "runs/orderflow/report5.json B3 coin_characteristics",
+        "reference": "runs/orderflow/heterogeneity.json groups coin_characteristics",
         "coins_compared": len(common),
         "coins_not_in_reference": [c for c in liq.index if c not in ref],
         "max_abs_rel_diff": float(max(rel)),
@@ -185,7 +187,7 @@ def select(rng: np.random.Generator, terc: pd.Series, candidates: list[str]) -> 
         tried, queue = list(initial[t]), list(initial[t])
         while queue:
             c = queue.pop(0)
-            days, available = f1.main_days(c), bybit_days(c)
+            days, available = ags.main_days(c), bybit_days(c)
             windows, attempts = draw_windows(rng, days, available)
             info = {
                 "symbol": c,
@@ -341,7 +343,7 @@ def main() -> None:
     previous = old.get("downloads", {})
     coins = test_coins()
     liq = liquidity(coins)
-    terc = r5.tertiles(liq)
+    terc = panel.tertiles(liq)
     print(f"liquidity of {len(coins)} test coins {time.time() - t0:.0f}s", flush=True)
     dirs = {x[:-1] for x in _links("") if x.endswith("/")}
     candidates = [c for c in coins if c in dirs]
@@ -359,7 +361,7 @@ def main() -> None:
         for d in w["days"]
     ]
     if max(f["day"] for f in files) > LAST_DAY:
-        raise ValueError("a selected day is after the freeze cutoff")
+        raise ValueError("a selected day is after the data cutoff")
     with ThreadPoolExecutor(max_workers=THREADS) as pool:
         sizes = list(pool.map(head_length, [f["url"] for f in files]))
     for f, n in zip(files, sizes, strict=True):
@@ -367,9 +369,8 @@ def main() -> None:
     total = sum(sizes)
     print(f"{len(files)} files selected, total Content-Length {total} bytes", flush=True)
     res: dict[str, Any] = {
-        "spec": SPEC,
         "seed": SEED,
-        "liquidity_variable": "report5 B3 liquidity_median_daily_quote_volume",
+        "liquidity_variable": "heterogeneity groups liquidity_median_daily_quote_volume",
         "liquidity": {c: float(v) for c, v in liq.items()},
         "liquidity_tercile": {c: str(v) for c, v in terc.items()},
         "tercile_ranges": {
